@@ -164,6 +164,70 @@ export function transcriptVisible(
   return mode === 'afterRepeat' && repeats >= REPEATS_FOR_SUBTITLES;
 }
 
+/**
+ * Staged subtitle removal (ROADMAP 2.1, M8-2): as the week goes on, the words that do show keep
+ * fewer of their letters ("C… I g… a fl… wh…"), so the ear has to finish them. `from` counts
+ * shifts into the save (Day 2 is 0; week 1 Monday is 0, week 2 Monday is 5). Only ever thins text
+ * the difficulty already shows: when it shows is still `transcriptVisible`.
+ */
+export const SUBTITLE_STAGES: readonly { from: number; keep: number }[] = [
+  { from: 0, keep: 1 },
+  { from: 3, keep: 0.5 }, // week 1 Thursday: after the first three days
+  { from: 5, keep: 0.34 }, // week 2 on
+];
+
+/** Shifts into the save for a rush: Day 2 (no week) is 0; Endless Rush plays the last stage. */
+export function shiftsIn(
+  w: { week?: number; shiftIndex: number; endless?: boolean } | null,
+  perWeek: number,
+): number {
+  if (!w) return 0;
+  if (w.endless) return Number.POSITIVE_INFINITY;
+  return ((w.week ?? 1) - 1) * perWeek + w.shiftIndex;
+}
+
+/** Share of each word the subtitles keep this many shifts in (1 = the whole text). */
+export function subtitleKeep(shifts: number): number {
+  let keep = 1;
+  for (const s of SUBTITLE_STAGES) if (shifts >= s.from) keep = s.keep;
+  return keep;
+}
+
+/** Each word cut to the first `keep` of its letters (at least one) plus "…" (which stands in for
+ *  a full stop right after it); 1 leaves the text. */
+export function fragmentText(text: string, keep: number): string {
+  if (keep >= 1) return text;
+  return text.replace(/([\p{L}\p{N}'’]+)(\.?)/gu, (_, w: string, stop: string) => {
+    const chars = Array.from(w);
+    const n = Math.max(1, Math.floor(chars.length * keep));
+    return n >= chars.length ? w + stop : `${chars.slice(0, n).join('')}…`;
+  });
+}
+
+/**
+ * The words on screen for an order or answer being said, or null for "Listen…". `keep` thins
+ * what the rules show; learning mode's after-the-fact transcript and an answer nobody can hear
+ * stay whole (one teaches, the other would be unplayable).
+ */
+export function listenSubtitle(
+  text: string,
+  mode: SubtitleMode,
+  keep: number,
+  learning: boolean,
+  stage: ListenStage,
+  repeats: number,
+  asText: boolean,
+): string | null {
+  if (asText || (learning && stage === 'rungUp')) return text;
+  return transcriptVisible(mode, false, stage, repeats) ? fragmentText(text, keep) : null;
+}
+
+/** Does "Subtitles: always" show more than the staged rule would here? Then it has a cost: the
+ *  shift stays off the Scores board (M8-2). Easy's first days already show everything. */
+export function alwaysSubtitlesCost(d: Difficulty, shifts: number): boolean {
+  return !(DIFFICULTY[d].subtitles === 'always' && subtitleKeep(shifts) >= 1);
+}
+
 /** Is this listening line a customer's answer to a clarifying question (not the order)? */
 export const isAnswerKey = (key: string): boolean => key.includes('.answer.');
 

@@ -23,7 +23,7 @@ import type { App } from './context';
 import { createRushFrame } from './rushView';
 import { makeIbis, prefetchDay } from './shared';
 import { reportCallbacks } from './weekWiring';
-import { weekBest } from './scores';
+import { noteSubtitleOverride, weekBest } from './scores';
 
 export function rushAct(app: App, a: RushAction): void {
   app.sfx.unlock();
@@ -46,6 +46,7 @@ export function startRush(app: App, week: RushWeek | null, rushSeed: number): vo
   app.ibis = makeIbis(app);
   sfx.setNoise(DIFFICULTY[app.listen.difficulty].noise);
   app.mode = 'rush';
+  noteSubtitleOverride(app, true); // a fresh rush has no 'intro' event (only a restart does)
   app.practice = null;
   app.hud1Root.classList.add('hide');
   app.hud3Root.classList.add('hide');

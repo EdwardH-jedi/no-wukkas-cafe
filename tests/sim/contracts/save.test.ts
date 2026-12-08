@@ -11,6 +11,8 @@ import {
   UNKNOWN_TIME,
   type Save,
 } from '../../../src/sim/contracts/save';
+import { SHIFTS_PER_WEEK } from '../../../src/core/week/progress';
+import { shiftsIn, subtitleKeep } from '../../../src/sim/listening';
 import type { ShiftSummary } from '../../../src/sim/rush';
 
 const summary: ShiftSummary = {
@@ -156,5 +158,16 @@ describe('migrate', () => {
 
   it('REGULAR_IDS are exactly the Day 2 customers', () => {
     expect([...REGULAR_IDS].sort()).toEqual(CUSTOMERS.map((c) => c.id).sort());
+  });
+});
+
+describe('staged subtitles read an old save as it is (M8-2: no save change)', () => {
+  it('a v2 save from before M8-2 loads into the stage its week and shift give', () => {
+    const s = migrate(JSON.parse(JSON.stringify(v2)));
+    const w = { week: s.week, shiftIndex: s.shift };
+    expect(subtitleKeep(shiftsIn(w, SHIFTS_PER_WEEK))).toBe(0.5); // week 1 Thursday
+    const later = migrate({ ...JSON.parse(JSON.stringify(v2)), week: 3, shift: 0 });
+    expect(subtitleKeep(shiftsIn({ week: later.week, shiftIndex: later.shift }, 5))).toBe(0.34);
+    expect(Object.keys(s)).not.toContain('subtitles');
   });
 });

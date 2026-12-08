@@ -14,7 +14,15 @@ import {
 } from '../core/rush';
 import type { Utterance } from '../core/speech';
 import { customerDef, type CustomerId } from '../data/customers';
-import { answerAsText, isAnswerKey, transcriptVisible, type ListenStage } from '../sim/listening';
+import { SHIFTS_PER_WEEK } from '../core/week/progress';
+import {
+  answerAsText,
+  isAnswerKey,
+  listenSubtitle,
+  shiftsIn,
+  subtitleKeep,
+  type ListenStage,
+} from '../sim/listening';
 import { DRINK_NAME, LUKEWARM, MILK_NAME, orderLabel, type MadeDrink } from '../sim/rush';
 import { createEventCard, EVENT_KEYS } from './eventCard';
 import { createGauges, MILK_ICON, type GaugeMode } from './gauges';
@@ -186,7 +194,8 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
   let replayHold = 0;
   /** The order/answer being said, whose transcript follows the subtitle rules. */
   let listenLine: Utterance | null = null;
-  let listenShown: boolean | null = null;
+  /** What that line's subtitle shows now ('' = "Listen…"); null until the first frame decides. */
+  let listenShown: string | null = null;
   const showLine = (speaker: string, text: string): void => {
     subFull = text;
     subShown = 0;
@@ -260,18 +269,27 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
     },
     update(r, dt) {
       // Subtitles. Orders and answers only show when the rules allow: listening is the game.
+      // As the week goes on they show fewer letters of each word (M8-2), unless always on.
+      const s = cb.settings();
+      const keep = s.subtitles === 'always' ? 1 : subtitleKeep(shiftsIn(r.week, SHIFTS_PER_WEEK));
       if (listenLine && r.speech.current === listenLine) {
         const c = listenLine ? presentSpeaker(r, listenLine.speaker) : null;
-        const s = cb.settings();
-        const vis = c
-          ? transcriptVisible(subtitleMode(s), s.learning, stageOf(c), c.listen.repeats) ||
-            answerAsText(isAnswerKey(listenLine.key), cb.audible(listenLine))
-          : true;
-        if (vis !== listenShown) {
-          listenShown = vis;
-          subFull = vis ? listenLine.text : '';
+        const shown = c
+          ? (listenSubtitle(
+              listenLine.text,
+              subtitleMode(s),
+              keep,
+              s.learning,
+              stageOf(c),
+              c.listen.repeats,
+              answerAsText(isAnswerKey(listenLine.key), cb.audible(listenLine)),
+            ) ?? '')
+          : listenLine.text;
+        if (shown !== listenShown) {
+          listenShown = shown;
+          subFull = shown;
           subShown = 0;
-          subsText.innerHTML = vis ? '' : '<i class="listen">🔊 Listen…</i>';
+          subsText.innerHTML = shown ? '' : '<i class="listen">🔊 Listen…</i>';
         }
       }
       if (replayHold > 0) replayHold -= dt;
@@ -368,7 +386,8 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
             html:
               counter.state === 'ordering'
                 ? `Listen to ${esc(counter.def.callName)}…`
-                : `Ring up what ${esc(counter.def.callName)} said. Didn't catch it? Replay${touch ? '' : ' (<kbd>R</kbd>)'}, ask them to repeat, or ask about one thing.`,
+                : // The how-to fades with the subtitles: by then the register's buttons say it.
+                  `Ring up what ${esc(counter.def.callName)} said.${keep < 1 ? '' : ` Didn't catch it? Replay${touch ? '' : ' (<kbd>R</kbd>)'}, ask them to repeat, or ask about one thing.`}`,
           };
         } else if (held && reg && b.phase === 'idle') {
           // Their order waits for the event card's answer: T would do nothing yet.

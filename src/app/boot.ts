@@ -29,6 +29,7 @@ import { installInput } from './input';
 import { replayLast, resumeAll, setPaused } from './pause';
 import { createPracticeView, startPractice } from './practiceWiring';
 import { createRushView, rushAct, startDay2, startRush } from './rushWiring';
+import { noteSubtitleOverride } from './scores';
 import { makeIbis } from './shared';
 import { createTelemetry, downloadLog, watchPageHide } from './telemetry';
 import { titleCallbacks, toTitle } from './title';
@@ -150,6 +151,7 @@ export async function boot(): Promise<void> {
     telemetry: createTelemetry({ rush: () => app.rush, trial: () => trial }),
     scores: createScoresStore(browserStorage()),
     scoreNote: null,
+    subtitleAssist: false,
     audio,
     sfx,
     music,
@@ -198,6 +200,7 @@ export async function boot(): Promise<void> {
       get: () => app.listen,
       set: (s) => {
         app.listen = s;
+        noteSubtitleOverride(app, false);
         saveListenSettings(s);
         applyA11y(s);
       },

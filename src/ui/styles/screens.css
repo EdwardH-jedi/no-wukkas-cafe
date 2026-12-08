@@ -401,7 +401,8 @@
 #rsummary .saveNote {
   margin: 8px 0 0;
   font-size: 12px;
-  color: var(--txt-dim);
+  /* Ink on the paper: --txt-dim is the dark HUD's dim and reads 2:1 here. */
+  color: var(--paper-ink);
   text-align: center;
 }
 .paper kbd {

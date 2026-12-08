@@ -5,7 +5,8 @@
 
 import type { Rush, RushWeek } from '../core/rush';
 import type { ScoresStore } from '../core/save/scores';
-import type { Difficulty } from '../sim/listening';
+import { SHIFTS_PER_WEEK } from '../core/week/progress';
+import { alwaysSubtitlesCost, shiftsIn, type Difficulty } from '../sim/listening';
 import {
   bestOf,
   fromSummary,
@@ -28,6 +29,21 @@ export function weekBest(
 ): ScoreEntry | null {
   if (week.endless) return null;
   return bestOf(scores.read(), { mode: 'week', shiftIndex: week.shiftIndex, difficulty });
+}
+
+/**
+ * The cost of "Subtitles: always" (M8-2, AGENTS §6 pillar 1): where it shows more than the staged
+ * rule would, the shift stays off the Scores board and Gaz doesn't call a new best. Sticky for the
+ * shift once on; `fresh` (a shift starting) clears it first.
+ */
+export function noteSubtitleOverride(app: App, fresh: boolean): void {
+  if (fresh) app.subtitleAssist = false;
+  const r = app.rush;
+  if (app.mode !== 'rush' || !r || r.phase === 'summary' || app.listen.subtitles !== 'always')
+    return;
+  if (!alwaysSubtitlesCost(r.difficulty, shiftsIn(r.week, SHIFTS_PER_WEEK))) return;
+  app.subtitleAssist = true;
+  if (r.week) r.week.best = null; // nothing to beat: no "new best" from Gaz
 }
 
 /** Put a finished shift on its board. Null when the rush has no report yet. */

@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../src/core/rng';
 import {
+  alwaysSubtitlesCost,
   answerAsText,
   answerFor,
   cueSpans,
   DIFFICULTY,
   difficultyScore,
+  fragmentText,
   isAnswerKey,
+  listenSubtitle,
   normaliseOrder,
   orderTier,
   pickOrder,
   REPEATS_FOR_SUBTITLES,
+  shiftsIn,
+  SUBTITLE_STAGES,
+  subtitleKeep,
   summariseListening,
   transcriptVisible,
   wrongFields,
@@ -224,5 +230,69 @@ describe('cues and summary', () => {
       repeats: 2,
       questions: 2,
     });
+  });
+});
+
+describe('staged subtitle removal (M8-2)', () => {
+  it('counts shifts into the save: Day 2 is 0, Endless is the last stage', () => {
+    expect(shiftsIn(null, 5)).toBe(0);
+    expect(shiftsIn({ shiftIndex: 0 }, 5)).toBe(0);
+    expect(shiftsIn({ week: 1, shiftIndex: 3 }, 5)).toBe(3);
+    expect(shiftsIn({ week: 2, shiftIndex: 1 }, 5)).toBe(6);
+    expect(subtitleKeep(shiftsIn({ shiftIndex: 0, endless: true }, 5))).toBe(
+      SUBTITLE_STAGES[SUBTITLE_STAGES.length - 1]?.keep,
+    );
+  });
+  it('whole text for the first three days, then fewer letters, never more', () => {
+    expect([0, 1, 2].map(subtitleKeep)).toEqual([1, 1, 1]);
+    expect(subtitleKeep(3)).toBeLessThan(1);
+    let prev = 1;
+    for (let n = 0; n < 40; n++) {
+      expect(subtitleKeep(n)).toBeLessThanOrEqual(prev);
+      prev = subtitleKeep(n);
+    }
+  });
+  it('cuts each word to its first letters, keeps short words and punctuation', () => {
+    expect(fragmentText('Can I get a flat white, mate?', 1)).toBe('Can I get a flat white, mate?');
+    expect(fragmentText('Can I get a flat white, mate?', 0.5)).toBe('C… I g… a fl… wh…, ma…?');
+    expect(fragmentText("G'day, oat milk", 0.34)).toBe('G…, o… m…');
+    expect(fragmentText('Flat white, cheers. Ta.', 0.5)).toBe('Fl… wh…, che… T…');
+    expect(fragmentText('아아 주세요', 0.5)).toBe('아… 주…');
+  });
+  it('auto never shows more than before M8-2: same visibility, text only thinner', () => {
+    const t = 'Flat white with oat, extra hot';
+    for (const d of ['easy', 'normal', 'hard'] as const)
+      for (const n of [0, 3, 5, 20])
+        for (const repeats of [0, 1, 2])
+          for (const stage of ['speaking', 'deciding', 'rungUp'] as const)
+            for (const learning of [false, true]) {
+              const mode = DIFFICULTY[d].subtitles;
+              const shown = listenSubtitle(
+                t,
+                mode,
+                subtitleKeep(n),
+                learning,
+                stage,
+                repeats,
+                false,
+              );
+              expect(shown !== null).toBe(transcriptVisible(mode, learning, stage, repeats));
+              if (shown !== null) expect(shown.length).toBeLessThanOrEqual(t.length);
+              if (n < 3 && shown !== null) expect(shown).toBe(t);
+            }
+  });
+  it('learning mode and unheard answers stay whole; Listen… otherwise', () => {
+    const t = 'Oat, thanks';
+    expect(listenSubtitle(t, 'afterRepeat', 0.34, true, 'rungUp', 0, false)).toBe(t);
+    expect(listenSubtitle(t, 'off', 0.34, false, 'speaking', 0, true)).toBe(t);
+    expect(listenSubtitle(t, 'off', 1, false, 'speaking', 2, false)).toBeNull();
+    expect(listenSubtitle(t, 'afterRepeat', 0.5, false, 'deciding', 2, false)).toBe('O…, tha…');
+  });
+  it('"Subtitles: always" costs only where it shows more than the staged rule', () => {
+    expect(alwaysSubtitlesCost('easy', 0)).toBe(false);
+    expect(alwaysSubtitlesCost('easy', 2)).toBe(false);
+    expect(alwaysSubtitlesCost('easy', 3)).toBe(true);
+    expect(alwaysSubtitlesCost('normal', 0)).toBe(true);
+    expect(alwaysSubtitlesCost('hard', 0)).toBe(true);
   });
 });

@@ -94,11 +94,12 @@ export function createAudioPanel(
       <option value="normal">Normal</option>
       <option value="hard">Hard: fast, slangy, noisy</option></select></label>
     <label class="chk"><input type="checkbox" data-l="captions"> Show subtitles</label>
+    <label class="chk"><input type="checkbox" data-l="subtitles" aria-describedby="subsFine"> Always show orders in full (accessibility)</label>
+    <p class="fine" id="subsFine">Orders lose letters as your week goes on, so your ear does more of the work. Showing more than your difficulty would keeps that shift off the Scores board.</p>
     <label class="sel"><span>Text size</span><select data-l="text" aria-label="Text size">
       <option value="s">Small</option>
       <option value="m">Medium</option>
       <option value="l">Large</option></select></label>
-    <label class="chk"><input type="checkbox" data-l="subtitles"> Subtitles: always (accessibility)</label>
     <label class="chk"><input type="checkbox" data-l="learning"> Learning mode: show what they said once you ring it up</label>
     <p class="fine">Difficulty changes start with the next shift.</p>
     <h4>Latte art</h4>

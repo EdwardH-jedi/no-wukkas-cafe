@@ -25,6 +25,8 @@ export interface ShiftReportCallbacks {
   memoryOnly(): boolean;
   /** This shift on its leaderboard board (app/scores.ts), or null. */
   score(): ScoreNote | null;
+  /** Kept off the Scores board by "Subtitles: always" (M8-2). Missing = no. */
+  offBoard?(): boolean;
 }
 
 /**
@@ -122,9 +124,12 @@ export function renderShiftReport(
   const score = cb.score();
   const best = bestLine(score);
   const note =
-    w && !w.endless && cb.memoryOnly()
+    (w && !w.endless && cb.memoryOnly()
       ? `<p class="saveNote">Progress won't be saved in this browser.</p>`
-      : '';
+      : '') +
+    (cb.offBoard?.()
+      ? `<p class="saveNote">Full subtitles were on, so this shift isn't on the Scores board.</p>`
+      : '');
   el.innerHTML = `<div class="verdictCard"><div class="paper">
     <div class="hd"><b>NO WUKKAS</b><span>${esc(head)}</span></div>
     <div class="stamp ${stamp.band}">${esc(stamp.text)}</div>

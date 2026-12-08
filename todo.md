@@ -480,8 +480,15 @@ the full E2E runs once at the end of M8, when Edward asks. Everything else defer
       affinity, no save change. Not voiced: an in-shift line moves the reviewer's pinned `THE_USUAL` count
       (`tests/review/independentAcceptanceRates.test.ts`, 888 → 889) and needs recordings. Karen has none (3.3 parked).
       Edward: check Jiwoo's "정말 감사합니다" and the ten lines in `src/data/customers.ts`.
-- [ ] M8-2 Staged subtitle removal (ROADMAP 2.1): subtitles and hints fade out as the player advances; a setting
+- [x] M8-2 Staged subtitle removal (ROADMAP 2.1): subtitles and hints fade out as the player advances; a setting
       keeps them.
+      verify: `npx vitest run tests/sim/listening.test.ts tests/app/subtitleOverride.test.ts tests/sim/contracts/save.test.ts`
+      Done: order/answer subtitles keep fewer letters per word from week 1 Thursday (½) and week 2 on (⅓)
+      (`SUBTITLE_STAGES`, from the rush's week + shift; Day 2 whole, Endless last stage). When they show is unchanged
+      (`transcriptVisible`), so auto never shows more than before. The register's "Didn't catch it?" coaching goes
+      with them. Override: the existing checkbox, now "Always show orders in full"; where it shows more than the
+      staged rule the shift stays off the Scores board (DECISIONS Q9). No save or settings change. Not done: the
+      café-noise half of ROADMAP 2.1 (2.1 stays unticked); trial and practice captions unchanged; no E2E (M8-E2E).
 - [ ] M8-3 Accessibility: colour-blind-safe palette option for HUD / state colours; full `prefers-reduced-motion`
       support plus an in-game toggle.
 
@@ -562,3 +569,4 @@ Every item here is Edward's; none is a checkbox for the autopilot. State on 2026
   T7.2 599 events, T7.3 run files tracked + `docs/runs/` + .bak ignored (`git status --short` empty), T7.4
   MILESTONES.md points here, T7.5 build 0 / build:clean 0 / deploy 0 / release:tag 1 (main ≠ origin/main).
   `npm test` 127 files / 991 tests.
+- 2026-12-08 M8-2 done on `opus/nwc-M8-2` (local): staged subtitles + Scores-board cost for the override; unit 1009. Edward: DECISIONS Q9.
