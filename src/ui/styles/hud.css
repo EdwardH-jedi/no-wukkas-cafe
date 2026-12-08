@@ -212,7 +212,7 @@
   border-right: 1px solid var(--ok, var(--gum));
 }
 html[data-palette='cb'] .bar .zone {
-  background: rgba(86, 180, 233, 0.4);
+  background: rgba(116, 198, 242, 0.4);
 }
 .bar .fill {
   position: absolute;

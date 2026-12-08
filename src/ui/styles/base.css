@@ -150,10 +150,10 @@ html[data-motion='reduce'] *::after {
    read var(--ok, <today's colour>), so the default palette is exactly as before. Shapes and words
    carry every state as well (stripes, diamonds, ticks, underlines), in both palettes. */
 html[data-palette='cb'] {
-  /* on the dark HUD glass */
-  --ok: #56b4e9;
+  /* on the dark HUD glass: ≥ 4.5:1 even where the 78% glass sits over the white counter */
+  --ok: #74c6f2;
   --warn: #f0e442;
-  --bad: #e8604c;
+  --bad: #ff9b80;
   /* on paper (tickets, report, pour card) */
   --ok-ink: #005a8c;
   --warn-ink: #b07c00;

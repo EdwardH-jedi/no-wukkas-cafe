@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STEP } from '../../src/core/clock';
 import { createCameraRig, type CameraFocus } from '../../src/world/camera';
-import { reducedMotion } from '../../src/world/motion';
+import { colourBlind, reducedMotion } from '../../src/world/motion';
 
 const setToggle = (motion?: string): void =>
   void vi.stubGlobal('document', { documentElement: { dataset: motion ? { motion } : {} } });
@@ -43,6 +43,14 @@ describe('reduced motion (M8-3)', () => {
     expect(reducedMotion()).toBe(true);
     setToggle();
     expect(reducedMotion()).toBe(false);
+  });
+
+  it('the 3D colour-blind switch follows data-palette', () => {
+    expect(colourBlind()).toBe(false);
+    vi.stubGlobal('document', { documentElement: { dataset: { palette: 'cb' } } });
+    expect(colourBlind()).toBe(true);
+    vi.stubGlobal('document', { documentElement: { dataset: { palette: 'default' } } });
+    expect(colourBlind()).toBe(false);
   });
 
   it('the camera glides to a new shot normally, and cuts to it with reduce motion on', () => {

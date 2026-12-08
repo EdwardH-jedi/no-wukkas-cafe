@@ -9,7 +9,7 @@ import { clamp, lerp, smoothstep } from '../sim/math';
 import { milkVolume, tipDepth, type SteamState } from '../sim/steam';
 import { createCoffeeSurface } from './coffeeSurface';
 import { CT, CUP, LAYOUT, liquidDrop } from './layout';
-import { reducedMotion } from './motion';
+import { colourBlind, reducedMotion } from './motion';
 import { canvasTexture, disposeTree, StaticBuilder, std } from './util';
 
 /** Inner rim radius: the pour sim's unit disc. */
@@ -435,9 +435,17 @@ transformed.xz += bend * sFall * sFall;`,
     opacity: 0.7,
     depthWrite: false,
   });
-  const AIM_MISS = new THREE.Color('#e0513f');
-  const AIM_LOW = new THREE.Color('#74a98c');
-  const AIM_HIGH = new THREE.Color('#f3c450');
+  const AIM = {
+    miss: new THREE.Color('#e0513f'),
+    low: new THREE.Color('#74a98c'),
+    high: new THREE.Color('#f3c450'),
+  };
+  // The HUD's colour-blind palette (ui/styles/base.css `data-palette='cb'`).
+  const AIM_CB = {
+    miss: new THREE.Color('#ff9b80'),
+    low: new THREE.Color('#74c6f2'),
+    high: new THREE.Color('#f0e442'),
+  };
   const aim = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 32), aimM);
   aim.rotation.x = -Math.PI / 2;
   aim.visible = false;
@@ -558,11 +566,15 @@ transformed.xz += bend * sFall * sFall;`,
       lastAttempt = t.attempt;
     }
     const e = t.espresso;
+    // Reduced motion (world/motion.ts): no buzz, flicker, shake or pulse; what moves for a reason
+    // (the cup and jug carried, the pour stream following the jug, steam rising) still moves.
+    const calm = reducedMotion();
+    const jit = calm ? 0 : 1;
 
     // --- grinder + portafilter
     const grinding = phase === 'grind' && e.grinding;
     grinder.position.set(
-      LAYOUT.grinder.x + (grinding ? Math.sin(now * 90) * 0.0012 : 0),
+      LAYOUT.grinder.x + (grinding ? Math.sin(now * 90) * 0.0012 * jit : 0),
       LAYOUT.grinder.y,
       LAYOUT.grinder.z,
     );
@@ -675,7 +687,7 @@ transformed.xz += bend * sFall * sFall;`,
       const top = IN_GROUP.y - 0.03;
       const len = Math.max(0.01, top - surfaceY);
       s.position.set(IN_GROUP.x + (s.userData.side as number) * 0.012, top, IN_GROUP.z);
-      const r = 0.0011 + 0.0004 * Math.sin(now * 40 + (s.userData.side as number));
+      const r = 0.0011 + 0.0004 * Math.sin(now * 40 + (s.userData.side as number)) * jit;
       s.scale.set(r, len, r);
     }
 
@@ -683,7 +695,7 @@ transformed.xz += bend * sFall * sFall;`,
     waterStream.visible = phase === 'water' && t.dispensing === true;
     if (waterStream.visible) {
       const len = Math.max(0.005, WATER_TAP.y - surfaceY);
-      const r = 0.0042 + 0.0004 * Math.sin(now * 33);
+      const r = 0.0042 + 0.0004 * Math.sin(now * 33) * jit;
       waterStream.position.copy(WATER_TAP);
       waterStream.scale.set(r, len, r);
     }
@@ -734,7 +746,7 @@ transformed.xz += bend * sFall * sFall;`,
       v1.set(WAND_TIP.x + 0.012, WAND_TIP.y + depth / 100 - milkY * JUG_SCALE, WAND_TIP.z + 0.01);
       if (s.done) v1.y = Math.max(CT, v1.y - 0.05);
       setJugPose(v1, STEAM_YAW, 0);
-      if (s.zone === 'screech') jug.position.x += Math.sin(now * 70) * 0.0015;
+      if (s.zone === 'screech') jug.position.x += Math.sin(now * 70) * 0.0015 * jit;
     } else {
       setJugPose(JUG_REST, STEAM_YAW, 0);
     }
@@ -803,9 +815,11 @@ transformed.xz += bend * sFall * sFall;`,
       const miss = Math.hypot(p.x, p.y) > 1.02;
       aim.position.set(cupPos.x + p.x * RIM, (miss ? CT : surfaceY) + 0.0008, cupPos.z - p.y * RIM);
       // Like the jug's shadow: wide when it's high, tight when it's right down on the coffee.
-      aim.scale.setScalar(0.0033 + 0.00055 * p.height + 0.0003 * Math.sin(now * 5));
+      aim.scale.setScalar(0.0033 + 0.00055 * p.height + 0.0003 * Math.sin(now * 5) * jit);
       aimM.opacity = flow > 0.01 ? 0.15 : 0.75;
-      aimM.color.copy(miss ? AIM_MISS : p.height <= 1.1 ? AIM_LOW : AIM_HIGH);
+      // Size already says the height (wide = high); the colour-blind palette swaps the hues.
+      const aims = colourBlind() ? AIM_CB : AIM;
+      aimM.color.copy(miss ? aims.miss : p.height <= 1.1 ? aims.low : aims.high);
     }
     plumb.visible = aim.visible && flow <= 0.01 && t.pitcher.height > 0.6;
     if (plumb.visible) {
@@ -833,7 +847,6 @@ transformed.xz += bend * sFall * sFall;`,
 
     // --- steam puffs from the wand and the hot cup. Reduced motion: a few slow puffs that rise
     // straight up (the wand still shows it's open), none swirling off sideways.
-    const calm = reducedMotion();
     const rate = calm ? 0.25 : 1;
     const drift = calm ? 0 : 1;
     if (steaming && t.steam.valveOpen) {
