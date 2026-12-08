@@ -53,14 +53,17 @@
 .ticket .tp i {
   display: block;
   height: 100%;
-  background: var(--gum);
+  background: var(--ok-ink, var(--gum));
   transition: width 0.25s linear;
 }
+/* Patience bands by pattern as well as colour (M8-3): plain, then wide stripes, then tight ones. */
 .ticket .tp i.warn {
-  background: var(--gold);
+  background: var(--warn-ink, var(--gold))
+    repeating-linear-gradient(-45deg, transparent 0 4px, rgba(0, 0, 0, 0.3) 4px 6px);
 }
 .ticket .tp i.bad {
-  background: var(--flag);
+  background: var(--bad-ink, var(--flag))
+    repeating-linear-gradient(-45deg, transparent 0 2px, rgba(255, 255, 255, 0.45) 2px 3px);
 }
 /* After a misheard hand-back: the corrected fields marked on the ticket, and what was rung up
    struck out (marks and strike-through, never colour alone). */
@@ -75,7 +78,7 @@
 .ticket .tm {
   font-size: 10.5px;
   font-weight: 700;
-  color: #a3321f;
+  color: var(--bad-ink, #a3321f);
   margin: -2px 0 6px;
 }
 .ticket .tm s {
@@ -118,7 +121,7 @@
   color: var(--txt-dim);
 }
 #pass.cold {
-  border-color: var(--flag);
+  border-color: var(--bad, var(--flag));
   color: #ffd0c8;
 }
 #ractions {
@@ -326,17 +329,20 @@
   line-height: 1.4;
 }
 :is(#posFeedback, .misheard) mark {
-  background: #cfe3c2;
+  background: var(--ok-tint, #cfe3c2);
   color: inherit;
   border-radius: 3px;
   padding: 0 2px;
 }
 :is(#posFeedback, .misheard) mark.miss {
-  background: #ffc9bd;
+  background: var(--bad-tint, #ffc9bd);
   font-weight: 700;
+  /* Not colour alone: a missed word is also underlined. */
+  text-decoration: underline wavy;
+  text-underline-offset: 2px;
 }
 #posFeedback .miss {
-  color: #a3321f;
+  color: var(--bad-ink, #a3321f);
 }
 .ticket .tb {
   display: flex;

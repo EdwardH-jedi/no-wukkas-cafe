@@ -122,8 +122,10 @@ kbd {
   display: none !important;
 }
 
-/* Reduced motion (the OS setting, Phase 7): no slides, fades or pulses; state changes land at
-   once. The 3D café does the same for the bird and the steam (src/world/motion.ts). */
+/* Reduced motion (the OS setting, Phase 7, or Settings → Reduce motion, M8-3: either one): no
+   slides, fades or pulses; state changes land at once. The 3D café does the same for the bird, the
+   steam, the people and the camera (src/world/motion.ts). A media query can't be OR-ed with a
+   selector, so the block is written twice. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -133,6 +135,31 @@ kbd {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Colour-blind-safe palette (Settings → Colour-blind-safe colours, M8-3): state colours move off the
+   red–green axis to blue / yellow / vermilion (after Okabe–Ito) and differ in lightness too. Rules
+   read var(--ok, <today's colour>), so the default palette is exactly as before. Shapes and words
+   carry every state as well (stripes, diamonds, ticks, underlines), in both palettes. */
+html[data-palette='cb'] {
+  /* on the dark HUD glass */
+  --ok: #56b4e9;
+  --warn: #f0e442;
+  --bad: #e8604c;
+  /* on paper (tickets, report, pour card) */
+  --ok-ink: #005a8c;
+  --warn-ink: #b07c00;
+  --bad-ink: #7a2a00;
+  --ok-tint: #cde5f5;
+  --bad-tint: #f6d2a8;
 }
 
 /* Subtitles off (Settings → Show subtitles, Phase 7): no caption box anywhere, orders included. */

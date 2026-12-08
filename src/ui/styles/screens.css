@@ -76,17 +76,21 @@
   margin-top: 4px;
 }
 .bandTag.hired {
-  background: #3d6b55;
+  background: var(--ok-ink, #3d6b55);
 }
 .bandTag.almost {
   background: #b8892a;
 }
 .bandTag.failed {
-  background: #8a3b1c;
+  background: var(--bad-ink, #8a3b1c);
 }
 .bandTag.disaster,
 .bandTag.invalid {
-  background: var(--flag);
+  background: var(--bad-ink, var(--flag));
+}
+/* Small light text on the tag: the palette's darker yellow-brown keeps it readable (5.2:1). */
+html[data-palette='cb'] .bandTag.almost {
+  background: #8a5a00;
 }
 .rows {
   border-top: 1px dashed var(--paper-dim);
@@ -183,19 +187,19 @@
   margin: 0 0 6px;
 }
 .verdictCard .best.new {
-  color: #3d6b55;
+  color: var(--ok-ink, #3d6b55);
 }
 .stamp.hired {
-  color: #3d6b55;
+  color: var(--ok-ink, #3d6b55);
 }
 .stamp.almost {
-  color: #b8892a;
+  color: var(--warn-ink, #b8892a);
 }
 .stamp.failed {
-  color: #8a3b1c;
+  color: var(--bad-ink, #8a3b1c);
 }
 .stamp.disaster {
-  color: var(--flag);
+  color: var(--bad-ink, var(--flag));
 }
 .verdictCard .attempts {
   display: flex;
@@ -268,13 +272,13 @@
   background: var(--txt-dim);
 }
 .dot.ok {
-  background: var(--gum);
+  background: var(--ok, var(--gum));
 }
 .dot.warn {
-  background: var(--gold);
+  background: var(--warn, var(--gold));
 }
 .dot.bad {
-  background: var(--flag);
+  background: var(--bad, var(--flag));
 }
 #audioPanel {
   position: absolute;

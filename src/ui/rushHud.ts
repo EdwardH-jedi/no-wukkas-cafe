@@ -33,6 +33,7 @@ import { createTopChips, TOP_CHIPS_HTML } from './rushTopbar';
 import { esc } from './screens';
 import { renderShiftReport, type ShiftReportCallbacks } from './screens/shiftReport';
 import { subtitleMode, type ListenSettings } from './settings';
+import { reducedMotion } from '../world/motion';
 
 export { nextTicket, railOrder } from './rushRail';
 
@@ -296,7 +297,10 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
       if (r.speech.current || replayHold > 0) {
         subHideIn = 0.35;
         if (subShown < subFull.length) {
-          subShown = Math.min(subFull.length, subShown + dt * 70);
+          // Reduced motion: the whole line at once (still when the voice starts), no typing.
+          subShown = reducedMotion()
+            ? subFull.length
+            : Math.min(subFull.length, subShown + dt * 70);
           subsText.textContent = subFull.slice(0, Math.ceil(subShown));
         }
       } else if (subHideIn > 0) {

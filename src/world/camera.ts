@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { clamp } from '../sim/math';
 import { CT, LAYOUT } from './layout';
+import { reducedMotion } from './motion';
 import { INSPECT_CUP } from './station';
 
 /** Head-look tuning (CLAUDE.md: keep it configurable). */
@@ -90,6 +91,7 @@ export function createCameraRig(): CameraRig {
   let yaw = 0;
   let pitch = 0;
   let aspect = 1;
+  let calm = false;
 
   const frame = (s: Shot, f: CameraFocus, now: number): void => {
     switch (s) {
@@ -99,11 +101,13 @@ export function createCameraRig(): CameraRig {
         wantTarget.set(0.3, 1.18, -2.6);
         wantFov = 56;
         break;
-      case 'title':
-        wantPos.set(-0.9 + Math.sin(now * 0.1) * 0.25, 1.66, 0.95);
-        wantTarget.set(-0.9 + Math.sin(now * 0.13) * 1.2, 1.3, -4.5);
+      case 'title': {
+        const d = calm ? 0 : 1; // reduced motion: the title shot holds still
+        wantPos.set(-0.9 + Math.sin(now * 0.1) * 0.25 * d, 1.66, 0.95);
+        wantTarget.set(-0.9 + Math.sin(now * 0.13) * 1.2 * d, 1.3, -4.5);
         wantFov = 55;
         break;
+      }
       case 'intro':
         wantPos.set(-0.95, 1.62, 0.95);
         wantTarget.copy(f.ownerHead).lerp(tmp.set(-0.6, CT + 0.2, -0.8), 0.38);
@@ -188,6 +192,7 @@ export function createCameraRig(): CameraRig {
   return {
     camera,
     update(phase, phaseTime, dt, now, focus, px, py, look) {
+      calm = reducedMotion();
       const s = shotFor(phase, phaseTime);
       if (s !== shot) {
         fromPos.copy(pos);
@@ -196,7 +201,7 @@ export function createCameraRig(): CameraRig {
         duration = s === 'pour' || shot === 'pour' || s === 'closeUp' || s === 'review' ? 0.9 : 1.1;
         if (shot === 'title') duration = 1.8;
         shot = s;
-        progress = 0;
+        progress = calm ? 1 : 0; // reduced motion: cut to the new shot instead of gliding
       }
       frame(shot, focus, now);
       progress = Math.min(1, progress + dt / duration);
@@ -218,7 +223,8 @@ export function createCameraRig(): CameraRig {
       camera.position.copy(pos);
       // A breath of idle sway, except over the cup: there the pointer maps through this camera,
       // so it holds perfectly still.
-      if (shot !== 'pour' && shot !== 'review') camera.position.y += Math.sin(now * 1.1) * 0.003;
+      if (shot !== 'pour' && shot !== 'review' && !calm)
+        camera.position.y += Math.sin(now * 1.1) * 0.003;
       camera.lookAt(target);
       camera.rotateY(yaw);
       camera.rotateX(pitch);

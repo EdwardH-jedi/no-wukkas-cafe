@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { Gesture, Mood } from '../sim/owner';
 import { clamp } from '../sim/math';
 import { LAYOUT } from './layout';
+import { reducedMotion } from './motion';
 import { canvasTexture, disposeTree, std } from './util';
 
 interface Pose {
@@ -550,7 +551,9 @@ export function buildOwner(scene: THREE.Scene): OwnerView {
       blend((useGesture ? POSES[gPose] : POSES[base]) as Pose, 1 - Math.exp(-dt * 7));
       thumb.visible = useGesture && gesture === 'thumbsUp';
 
-      const breathe = Math.sin(now * 1.6) * 0.008;
+      // Reduced motion: no breathing or sway; gestures, nods and the talk bob stay (they say something).
+      const still = reducedMotion() ? 0 : 1;
+      const breathe = Math.sin(now * 1.6) * 0.008 * still;
       torso.rotation.x = cur.lean + breathe * 0.5;
       torso.rotation.y = cur.twist;
       torso.position.y = 0.9 + breathe * 0.4 + cur.shrug * 0.3;
@@ -560,7 +563,7 @@ export function buildOwner(scene: THREE.Scene): OwnerView {
       lArm.shoulder.position.y = 0.56 + cur.shrug;
       rArm.elbow.rotation.x = cur.rElb;
       lArm.elbow.rotation.x = cur.lElb;
-      body.position.x = Math.sin(now * 0.5) * 0.008;
+      body.position.x = Math.sin(now * 0.5) * 0.008 * still;
 
       // Head: look at the target, plus nods/shakes.
       root.updateMatrixWorld();

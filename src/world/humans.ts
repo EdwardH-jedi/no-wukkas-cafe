@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CustomerLook } from '../data/customers';
 import type { Mood } from '../sim/owner';
+import { reducedMotion } from './motion';
 
 export interface HumanHandle {
   root: THREE.Group;
@@ -401,18 +402,21 @@ export function makeHuman(look: CustomerLook): HumanHandle {
       reactT = 0;
     },
     update(dt, walking, now) {
+      // Reduced motion: no bounce or idle breathing and sway (the walk itself and the reactions
+      // to a drink stay: they say something).
+      const m = reducedMotion() ? 0 : 1;
       if (walking) {
         walkT += dt * 7.5;
         const s = Math.sin(walkT) * 0.5;
         (legs[0] as THREE.Mesh).rotation.x = s;
         (legs[1] as THREE.Mesh).rotation.x = -s;
-        body.position.y = Math.abs(Math.cos(walkT)) * 0.025;
+        body.position.y = Math.abs(Math.cos(walkT)) * 0.025 * m;
       } else {
         for (const l of legs) l.rotation.x *= 0.8;
         // Idle: breathing plus a slow weight shift.
-        body.position.y = Math.sin(now * 1.7 + phase * 4) * 0.004;
+        body.position.y = Math.sin(now * 1.7 + phase * 4) * 0.004 * m;
       }
-      body.rotation.z = walking ? 0 : Math.sin(now * 0.45 + phase * 3) * 0.012;
+      body.rotation.z = walking ? 0 : Math.sin(now * 0.45 + phase * 3) * 0.012 * m;
       body.rotation.x = 0;
 
       // Head: toward the target (in this person's own space), within a natural range.

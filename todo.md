@@ -489,8 +489,16 @@ the full E2E runs once at the end of M8, when Edward asks. Everything else defer
       with them. Override: the existing checkbox, now "Always show orders in full"; where it shows more than the
       staged rule the shift stays off the Scores board (DECISIONS Q9). No save or settings change. Not done: the
       café-noise half of ROADMAP 2.1 (2.1 stays unticked); trial and practice captions unchanged; no E2E (M8-E2E).
-- [ ] M8-3 Accessibility: colour-blind-safe palette option for HUD / state colours; full `prefers-reduced-motion`
+- [x] M8-3 Accessibility: colour-blind-safe palette option for HUD / state colours; full `prefers-reduced-motion`
       support plus an in-game toggle.
+      verify: `npx vitest run tests/ui/settings.test.ts tests/ui/a11y.test.ts tests/world/motion.test.ts`
+      Done: Settings → Display → "Colour-blind-safe colours" (`data-palette='cb'`: blue / yellow / vermilion
+      tokens, rules read `var(--ok, <old colour>)` so the default is unchanged) and "Reduce motion"
+      (`data-motion='reduce'`, OR-ed with the OS query in CSS and `reducedMotion()`). Shape/text cues in both
+      palettes: patience stripes + valuetext, diamond pips, ✓ steps, struck-out blocked pour, wavy missed words.
+      Reduced motion now also cuts the camera, stops idle breathing/sway (customers, Gaz) and shows subtitle lines
+      whole. Settings fields optional (old blob loads unchanged, tested). DECISIONS Q9 answered: keep the
+      Scores-board cost. No E2E (M8-E2E). Edward: colour-blind warn fill on the patience track is 2.47:1 (P2).
 
 ---
 
@@ -570,3 +578,4 @@ Every item here is Edward's; none is a checkbox for the autopilot. State on 2026
   MILESTONES.md points here, T7.5 build 0 / build:clean 0 / deploy 0 / release:tag 1 (main ≠ origin/main).
   `npm test` 127 files / 991 tests.
 - 2026-12-08 M8-2 done on `opus/nwc-M8-2` (local): staged subtitles + Scores-board cost for the override; unit 1009. Edward: DECISIONS Q9.
+- 2026-12-08 M8-3 done on `opus/nwc-M8-3` (local): colour-blind palette + in-game reduce motion; Q9 answered (keep); unit 1014.
