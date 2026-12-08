@@ -4,10 +4,12 @@
 
 import type { Rush } from '../../core/rush';
 import { shiftDef } from '../../core/week/progress';
+import { customerDef } from '../../data/customers';
 import { cueSpans, summariseListening, wrongFields } from '../../sim/listening';
 import { accuracyByField } from '../../sim/listening/stats';
 import { formatCents, orderLabel, type ShiftSummary } from '../../sim/rush';
 import type { ScoreNote } from '../../sim/scores';
+import { shiftBeats } from '../../sim/story';
 import { marked } from '../pos';
 import { esc } from '../screens';
 import { menuKeys } from './keys';
@@ -84,6 +86,21 @@ function misheardList(r: Rush): string {
     : '';
 }
 
+/** Regulars whose story moved on this shift (week shifts only: Endless doesn't save affinity). */
+export function storyList(r: Rush): string {
+  const w = r.week;
+  if (!w || w.endless) return '';
+  const items = shiftBeats(w.affinity ?? {}, r.shiftEvents.affinity)
+    .map(({ id, beat }) => {
+      const d = customerDef(id);
+      return `<li><b>${esc(d.callName)}</b> “${esc(d.story?.[beat] ?? '')}”</li>`;
+    })
+    .join('');
+  return items
+    ? `<div class="regulars"><div class="mh">Your regulars</div><ul>${items}</ul></div>`
+    : '';
+}
+
 /** Draw the report for shift `r` (its summary `s`) into `el`; `quote` is Gaz's closing line. */
 export function renderShiftReport(
   el: HTMLElement,
@@ -124,6 +141,7 @@ export function renderShiftReport(
       ${eventRows(r)}
     </div>
     ${misheardList(r)}
+    ${storyList(r)}
     ${quote ? `<div class="quote">“${esc(quote)}”<br><small>— Gaz, owner</small></div>` : ''}
     ${note}
     <div class="cardBtns"><button class="btn" data-s="${main.act}">${esc(main.label)}</button><button class="btn ghost" data-s="title">Title screen</button></div>

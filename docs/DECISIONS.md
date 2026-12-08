@@ -8,6 +8,8 @@ An unanswered question is not a blocker: mark the item `[!]` and move on. Format
 - [x] SEGMENT_GATE (2026-10-17): placeholder segment fails the build → yes
 - [x] Q1 (2026-10-18, impl): the inverted reviewer test in 7586668 — keep, or have review re-issue it? → review re-issues it, asserting AFFINITY_RULE
 
+- [x] M8_WAIVER (2026-12-08): open M8 (regulars' affinity story, staged subtitle removal, accessibility) with the Edward gate waived → yes, these three items only
+
 ## Open (from RUN3_REPORT, 2026-10-18)
 - [x] Q2 (impl): delete the 21 merged local branches listed in RUN3_REPORT? (TODO rule says never delete branches) → yes, only those not checked out in a worktree; never touch origin (2026-10-20)
 - [x] Q3 (impl): the nine stale untracked renders in public/assets/voice/ break the in-checkout build — delete them? → yes, delete (voice-cache/ holds all 597 manifest clips, verified 2026-10-19) (2026-10-20)

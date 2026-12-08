@@ -467,6 +467,26 @@ Done when: `git status --short` empty, `npm test` green, every T7.x ticked.
 
 ---
 
+## M8 — From the pre-v0.1.0 deferred list  `[ ]`
+
+Edward opened M8 and waived the usual gate for these three items only (docs/DECISIONS.md M8_WAIVER). One task per
+session on `sonnet/nwc-m8-<task-id>`, local only. Gates per task: `npm run typecheck && npm run lint && npm test`;
+the full E2E runs once at the end of M8, when Edward asks. Everything else deferred stays deferred.
+
+- [x] M8-1 Regular-customer affinity story (ROADMAP 3.1): beats unlocked at affinity thresholds, in the existing
+      customer / dialogue systems.
+      verify: `npx vitest run tests/core/regularStory.test.ts`
+      Done: two beats per regular (affinity 3 and 6, `STORY_AT`) as text on the shift report; derived from the saved
+      affinity, no save change. Not voiced: an in-shift line moves the reviewer's pinned `THE_USUAL` count
+      (`tests/review/independentAcceptanceRates.test.ts`, 888 → 889) and needs recordings. Karen has none (3.3 parked).
+      Edward: check Jiwoo's "정말 감사합니다" and the ten lines in `src/data/customers.ts`.
+- [ ] M8-2 Staged subtitle removal (ROADMAP 2.1): subtitles and hints fade out as the player advances; a setting
+      keeps them.
+- [ ] M8-3 Accessibility: colour-blind-safe palette option for HUD / state colours; full `prefers-reduced-motion`
+      support plus an in-game toggle.
+
+---
+
 ## Gates (Edward) — in the order they unblock work
 
 Every item here is Edward's; none is a checkbox for the autopilot. State on 2026-10-21 04:05.

@@ -353,21 +353,21 @@
 .ticket .make:disabled {
   opacity: 0.4;
 }
-.misheard {
+:is(.misheard, .regulars) {
   font-size: 12.5px;
   margin: 8px 0;
 }
-.misheard .mh {
+:is(.misheard, .regulars) .mh {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 11px;
 }
-.misheard ul {
+:is(.misheard, .regulars) ul {
   margin: 4px 0;
   padding-left: 18px;
 }
-.misheard li {
+:is(.misheard, .regulars) li {
   margin: 4px 0;
 }
 #rsubs .listen {
