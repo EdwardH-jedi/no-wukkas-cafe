@@ -454,6 +454,13 @@
   );
   overflow-y: auto;
 }
+/* Shot + register (playtest 2026-12-08): the gauges used to sit under the register, so the one
+   moment you take an order while a shot runs you could see only one of them. While the register is
+   open the gauge column steps left of it: 16 px margin + the register's 346 px box + a 12 px gap.
+   Both are zoomed by --text-scale (base.css), so the offset scales with them. */
+:has(> #pos:not(.hide)) > #rbl > #rgauges {
+  right: calc(16px + 346px + 12px);
+}
 @media (max-width: 720px) {
   .hudcol {
     display: flex;

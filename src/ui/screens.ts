@@ -74,7 +74,7 @@ export function renderCard(el: HTMLElement, t: Trial, onAction: (a: TrialAction)
     <div class="scoreRow">
       <canvas width="264" height="264" aria-label="Your pattern, turned round, with Gaz's heart outline"></canvas>
       <div>
-        <div class="bigScore">${r.total}<small>/100</small></div>
+        <div class="bigScore">${r.valid ? r.total : '—'}<small>/100</small></div>
         ${tag}
         ${r.valid ? '' : `<div style="margin-top:6px">${esc(INVALID_TEXT[r.invalid ?? 'nothingPoured'])}</div>`}
       </div>
