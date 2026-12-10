@@ -14,10 +14,11 @@ Work out what they actually said, make it right, and do it before their patience
 
 | | |
 |---|---|
-| **Stage** | Day 1 barista trial playable in `src/` (Vite + TypeScript + Three.js) |
-| **Day 1** | Job trial at No Wukkas: grind, pull a shot, steam milk, pour a latte-art heart while Gaz the owner judges you. Three goes |
-| **Prototype** | [`prototype/game.html`](prototype/game.html): single file, Three.js r128 via CDN; reference for the customer + economy loop |
-| **Next** | Playtest the trial, then port the customer day from the prototype (Roadmap Phase 0) |
+| **Stage** | Web build playable in `src/` (Vite + TypeScript + Three.js); not published yet |
+| **Playable** | Day 1 barista trial, Day 2 morning rush, the week (Monday to Friday shifts), Endless Rush, latte art practice |
+| **Voices** | Placeholder macOS clips (personal use only); licensed voices are not recorded yet, so `npm run release:check` fails by design |
+| **Prototype** | [`prototype/game.html`](prototype/game.html): single file, Three.js r128 via CDN; design reference for the customer + economy loop |
+| **Next** | Playtest, then `/plan replan` from its findings; plan and status in [`todo.md`](todo.md) |
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full plan.
 
