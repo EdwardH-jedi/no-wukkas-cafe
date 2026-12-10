@@ -418,7 +418,8 @@ function judge(t: Trial): void {
   else if (artFault) sayQueue(t, `art.${artFault}`);
   else sayQueue(t, 'art.decent');
   // One follow-up line at most, most important first.
-  if (result.faults.includes('overflow')) sayQueue(t, 'extra.overflow');
+  if (result.faults.includes('shortCup')) sayQueue(t, 'extra.underfilled');
+  else if (result.faults.includes('overflow')) sayQueue(t, 'extra.overflow');
   else if (result.faults.includes('spill')) sayQueue(t, 'extra.spill');
   else if (sameMistake) sayQueue(t, 'extra.sameMistake');
   else if (t.streak.improved >= 2) sayQueue(t, 'extra.improvedAgain');
