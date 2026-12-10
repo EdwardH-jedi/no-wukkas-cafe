@@ -8,7 +8,7 @@ import { pitcherFlow, PITCHER_MILK, type PitcherState } from '../sim/latte/pitch
 import { clamp, lerp, smoothstep } from '../sim/math';
 import { milkVolume, tipDepth, type SteamState } from '../sim/steam';
 import { createCoffeeSurface } from './coffeeSurface';
-import { CT, CUP, LAYOUT, liquidDrop } from './layout';
+import { CT, CUP, LAYOUT, liquidDrop, POUR_MAT } from './layout';
 import { reducedMotion } from './motion';
 import { canvasTexture, disposeTree, StaticBuilder, std } from './util';
 
@@ -25,8 +25,8 @@ const JUG_SCALE = 0.8; // a small latte-art jug
 /** While pouring, the jug and arm sit between the camera and the art. The spout stays solid (you
  *  aim with it); the body fades with distance from the spout tip, the arm almost completely. */
 const GHOST_SPOUT = 0.01; // m around the spout tip that stays solid
-const GHOST_BODY = 0.035; // m from the tip where the body reaches full fade
-const ARM_GHOST = 0.92;
+const GHOST_BODY = 0.022; // m from the tip where the body reaches full fade
+const ARM_GHOST = 0.97;
 export const WAND_TIP = new THREE.Vector3(LAYOUT.wand.x, CT + 0.17, LAYOUT.wand.z);
 /** Where the espresso leaves the portafilter (locked in the left group head). */
 export const GROUP_SPOUT = new THREE.Vector3(LAYOUT.group.x, CT + 0.103, LAYOUT.machine.z + 0.27);
@@ -828,6 +828,12 @@ transformed.xz += bend * sFall * sFall;`,
         CT + 0.0015,
         LAYOUT.cup.z + (overflowed ? 0 : -(missZ / len) * off),
       );
+      // On the bar mat the puddle sits on the rubber, not under it.
+      if (
+        Math.abs(puddle.position.x - LAYOUT.cup.x) < POUR_MAT.w / 2 &&
+        Math.abs(puddle.position.z - LAYOUT.cup.z) < POUR_MAT.d / 2
+      )
+        puddle.position.y = CT + POUR_MAT.h + 0.0015;
       puddle.scale.set(s, s * 0.8, 1);
     }
 

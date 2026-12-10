@@ -1,6 +1,6 @@
 // The café room: built once, merged per material, never touched again.
 import * as THREE from 'three';
-import { CT } from './layout';
+import { CT, LAYOUT, POUR_MAT } from './layout';
 import { canvasTexture, decoRng as R, redraw, StaticBuilder, std, type Draw2D } from './util';
 
 export interface Cafe {
@@ -106,6 +106,35 @@ export function buildCafe(scene: THREE.Scene): Cafe {
     },
     [7, 1.2],
   );
+
+  const pourMatT = canvasTexture(512, 400, (g, w, h) => {
+    const rim = 26;
+    g.fillStyle = '#2a201b';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#30251f';
+    g.fillRect(rim, rim, w - rim * 2, h - rim * 2);
+    g.strokeStyle = 'rgba(255,236,214,0.10)';
+    g.lineWidth = 3;
+    g.strokeRect(rim - 4, rim - 4, w - (rim - 4) * 2, h - (rim - 4) * 2);
+    // Nubs: a dark well with a soft top highlight each, in offset rows.
+    const step = 16;
+    for (let y = rim + step / 2, row = 0; y < h - rim; y += step, row++) {
+      for (let x = rim + step / 2 + (row % 2) * (step / 2); x < w - rim; x += step) {
+        g.fillStyle = 'rgba(0,0,0,0.35)';
+        g.beginPath();
+        g.arc(x + 0.8, y + 1.2, 4.4, 0, 7);
+        g.fill();
+        g.fillStyle = '#3b2d25';
+        g.beginPath();
+        g.arc(x, y, 4, 0, 7);
+        g.fill();
+        g.fillStyle = 'rgba(255,236,214,0.08)';
+        g.beginPath();
+        g.arc(x - 1.2, y - 1.2, 1.8, 0, 7);
+        g.fill();
+      }
+    }
+  });
 
   const floorM = std({ map: floorT, roughness: 0.55 });
   const brickM = std({ map: brickT, roughness: 0.92 });
@@ -215,8 +244,17 @@ export function buildCafe(scene: THREE.Scene): Cafe {
   // Return counter on the right (where the pastry cabinet lives).
   props.box(0.7, 0.98, 1.6, counterFront, 2.75, 0.49, -0.35);
   props.box(0.8, 0.06, 1.7, top, 2.75, CT - 0.03, -0.35);
-  // Rubber mats.
-  props.box(0.26, 0.008, 0.2, std({ color: '#1f1f1f', roughness: 0.95 }), -0.16, CT + 0.004, -0.66);
+  // Rubber bar mat under the pour spot: warm espresso rubber with a moulded rim and rows of nubs,
+  // so the close pour view reads as a mat on the bench rather than a flat black slab.
+  props.box(
+    POUR_MAT.w,
+    POUR_MAT.h,
+    POUR_MAT.d,
+    std({ map: pourMatT, roughness: 0.9 }),
+    LAYOUT.cup.x,
+    CT + POUR_MAT.h / 2,
+    LAYOUT.cup.z,
+  );
   // Knock box + tamping station between grinder and machine.
   props.cyl(0.07, 0.065, 0.12, metalM, -1.55, CT + 0.06, -0.72);
   props.cyl(

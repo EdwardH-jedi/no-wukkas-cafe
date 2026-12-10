@@ -17,6 +17,10 @@ export const LAYOUT = {
   owner: new THREE.Vector3(0.62, 0, -0.12),
 };
 
+/** The rubber bar mat under the pour spot (centred on LAYOUT.cup), metres. Big enough that the
+ *  close pour camera sees only mat around the saucer, not a dark slab over the terrazzo. */
+export const POUR_MAT = { w: 0.36, d: 0.28, h: 0.008 };
+
 /** Flat-white cup, metres. The pour sim's unit disc maps onto the inner rim. */
 export const CUP = {
   rimR: 0.046,
