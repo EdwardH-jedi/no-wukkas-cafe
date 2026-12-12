@@ -281,4 +281,9 @@
     right: auto;
     left: 16px;
   }
+  /* Beside the jug-height buttons (54 px wide, in the same corner), not under them. */
+  #ptouchHeight:not(.hide) ~ #pactions.side,
+  #pactions.side:has(~ #ptouchHeight:not(.hide)) {
+    right: 78px;
+  }
 }

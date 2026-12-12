@@ -16,6 +16,7 @@
   --txt: #f6ede1;
   --txt-dim: #b9a998;
   --line: rgba(246, 237, 225, 0.14);
+  --board: rgba(22, 41, 32, 0.95); /* the painted menu board */
   --display: 'Bowlby One', 'Arial Black', Impact, sans-serif;
   --body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -55,10 +56,13 @@ body {
   pointer-events: none;
 }
 #ui button {
-  font: inherit;
-  color: inherit;
   cursor: pointer;
   pointer-events: auto;
+}
+/* No specificity of its own, so a button's class (.btn, .iconbtn …) can still set its type. */
+:where(#ui button) {
+  font: inherit;
+  color: inherit;
 }
 /* Keyboard focus is always visible: a gold ring set off from the control, so it shows on the gold
    buttons (through the gap), the paper receipts and the dark glass alike. */
@@ -77,17 +81,27 @@ body {
   border: 0;
   border-radius: 12px;
   padding: 12px 20px;
+  font-family: var(--body);
   font-weight: 800;
   font-size: 15px;
   letter-spacing: 0.01em;
-  box-shadow: 0 6px 0 #b8892a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 5px 0 #b8892a,
+    0 9px 16px rgba(0, 0, 0, 0.28);
   transition:
     transform 0.08s,
-    box-shadow 0.08s;
+    box-shadow 0.08s,
+    background-color 0.12s;
+}
+.btn:not(.ghost):not(:disabled):hover {
+  background: #f8d06a;
 }
 .btn:active {
   transform: translateY(4px);
-  box-shadow: 0 2px 0 #b8892a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 1px 0 #b8892a;
 }
 .btn.ghost {
   background: transparent;
@@ -97,6 +111,9 @@ body {
 }
 .btn.ghost:hover {
   border-color: rgba(246, 237, 225, 0.4);
+}
+.btn.ghost:active {
+  box-shadow: none;
 }
 .btn.small {
   padding: 8px 14px;
@@ -110,6 +127,11 @@ kbd {
   border-bottom-width: 2px;
   border-radius: 5px;
   padding: 0 5px;
+}
+/* Ink keycaps on the gold buttons. */
+.btn:not(.ghost) kbd {
+  background: rgba(22, 16, 12, 0.12);
+  border-color: rgba(22, 16, 12, 0.4);
 }
 
 .titleBtns {

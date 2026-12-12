@@ -11,7 +11,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  background: radial-gradient(ellipse at 50% 40%, rgba(22, 16, 12, 0.45), rgba(22, 16, 12, 0.88));
+  background: linear-gradient(rgba(18, 13, 10, 0.62), rgba(18, 13, 10, 0.86));
   pointer-events: auto;
   padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
 }
@@ -19,88 +19,127 @@
   margin: auto;
   width: min(560px, 100%);
   display: grid;
-  gap: 18px;
-  text-align: center;
+  gap: 16px;
 }
 .titleHead .kicker {
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--crema);
 }
 .titleHead h1 {
   font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(42px, 9vw, 72px);
+  font-size: clamp(38px, 11vw, 64px);
   line-height: 0.95;
-  margin: 10px 0 10px;
+  margin: 8px 0 12px;
   color: var(--paper);
-  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
 }
 .titleHead p {
-  color: var(--txt-dim);
+  color: #d9cdbf;
   line-height: 1.5;
   font-size: 15px;
-  margin: 0 auto;
+  margin: 0;
   max-width: 460px;
 }
 
-/* ---------- the menu ---------- */
+/* ---------- the menu: one board, a line per way to play ---------- */
 .modes {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border-radius: 14px;
+  background: var(--board);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(246, 237, 225, 0.16),
+    0 18px 40px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
 }
 #ui .mode {
+  position: relative;
   box-sizing: border-box;
   display: grid;
-  gap: 2px;
+  gap: 1px;
   width: 100%;
   min-height: 48px;
-  padding: 9px 16px;
-  border-radius: 12px;
-  border: 1.5px solid var(--line);
-  background: var(--glass2);
+  padding: 7px 40px 7px 18px;
+  border: 0;
+  background: transparent;
   color: var(--txt);
   text-align: left;
-  transition:
-    border-color 0.12s,
-    transform 0.08s;
+  transition: background-color 0.12s;
+}
+#ui .mode + .mode:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(246, 237, 225, 0.1);
 }
 .mode b {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 800;
 }
 .mode small {
   font-size: 12.5px;
-  color: var(--txt-dim);
+  color: #bcc9bf;
   line-height: 1.3;
 }
+/* A chevron that steps forward under the pointer. */
+.mode::after {
+  content: '';
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  opacity: 0.45;
+  transition:
+    right 0.12s,
+    opacity 0.12s;
+}
 #ui .mode:hover:not(:disabled) {
-  border-color: rgba(246, 237, 225, 0.45);
+  background: rgba(246, 237, 225, 0.09);
+}
+.mode:hover:not(:disabled)::after {
+  right: 16px;
+  opacity: 1;
 }
 #ui .mode:active:not(:disabled) {
-  transform: translateY(2px);
+  background: rgba(246, 237, 225, 0.15);
+}
+/* The ring goes inside: the board clips what sticks out. */
+#ui .mode:focus-visible {
+  outline-offset: -4px;
 }
 #ui .mode.primary {
+  min-height: 56px;
   background: var(--gold);
-  border-color: var(--gold);
   color: var(--ink);
-  box-shadow: 0 5px 0 #b8892a;
+}
+#ui .mode.primary:focus-visible {
+  outline-color: var(--ink);
+}
+#ui .mode.primary:hover {
+  background: #f8d06a;
+}
+.mode.primary b {
+  font-size: 17px;
 }
 .mode.primary small {
-  color: rgba(22, 16, 12, 0.72);
+  color: rgba(22, 16, 12, 0.78);
 }
 #ui .mode:disabled {
   cursor: default;
-  border-style: dashed;
-  background: rgba(22, 16, 12, 0.55);
+  background: rgba(0, 0, 0, 0.22);
 }
 .mode:disabled b {
-  color: var(--txt-dim);
+  color: #a9b5ac;
 }
 .mode:disabled small {
   color: var(--crema);
+}
+.mode:disabled::after {
+  display: none;
 }
 
 /* ---------- controls ---------- */
@@ -112,8 +151,7 @@
   font-size: 13px;
   color: var(--txt-dim);
   box-sizing: border-box;
-  width: min(400px, 100%);
-  margin: 0 auto;
+  width: 100%;
   background: var(--glass);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -125,35 +163,43 @@
   white-space: nowrap;
 }
 
-/* Wide screens: the story and controls on the left, the menu on the right, all in one view
+/* Wide screens: the menu down the left, the café lit up beside it, the controls in the far corner
    (1024 × 640 fits without scrolling). */
 @media (min-width: 760px) {
+  #title {
+    padding-inline: clamp(24px, 5vw, 88px);
+    background: linear-gradient(
+      90deg,
+      rgba(18, 13, 10, 0.9),
+      rgba(18, 13, 10, 0.74) 36%,
+      rgba(18, 13, 10, 0.08) 64%,
+      rgba(18, 13, 10, 0) 100%
+    );
+  }
   .titleCard {
-    width: min(960px, 100%);
-    grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+    margin: auto 0;
+    width: 100%;
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
     grid-template-areas:
-      'head modes'
-      'controls modes';
-    gap: 18px 40px;
-    align-items: center;
-    text-align: left;
+      'head .'
+      'modes controls';
+    gap: 18px 32px;
   }
   .titleHead {
     grid-area: head;
-    align-self: end;
   }
   .titleHead h1 {
-    font-size: clamp(42px, 6.4vw, 72px);
-  }
-  .titleHead p {
-    margin: 0;
+    font-size: clamp(42px, 4.7vw, 60px);
+    white-space: nowrap;
   }
   .modes {
     grid-area: modes;
   }
   .controls {
     grid-area: controls;
-    align-self: start;
-    margin: 0;
+    align-self: end;
+    justify-self: end;
+    width: auto;
+    background: rgba(22, 16, 12, 0.84);
   }
 }

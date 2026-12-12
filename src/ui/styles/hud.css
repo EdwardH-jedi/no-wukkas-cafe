@@ -89,6 +89,10 @@
   padding: 0 10px;
   font-size: 13px;
   font-weight: 700;
+  transition: background-color 0.12s;
+}
+.iconbtn:hover {
+  background: var(--glass2);
 }
 .iconbtn.off {
   opacity: 0.45;
@@ -201,6 +205,7 @@
   height: 10px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 .bar .zone {
@@ -219,7 +224,7 @@ html[data-palette='cb'] .bar .zone {
   left: 0;
   top: 0;
   bottom: 0;
-  background: var(--crema);
+  background: linear-gradient(#f3bd7d, var(--crema) 45%, #c98a45);
   border-radius: 6px;
 }
 .bar .needle {
@@ -280,6 +285,7 @@ html[data-palette='cb'] .bar .zone {
   height: 120px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 0 3px rgba(0, 0, 0, 0.55);
   overflow: hidden;
   flex: none;
 }
@@ -317,6 +323,13 @@ html[data-palette='cb'] .bar .zone {
   bottom: calc(150px + env(safe-area-inset-bottom, 0px));
   display: flex;
   gap: 10px;
+}
+/* A quiet button over the café needs its own glass: the counter behind it is nearly white. */
+:is(#actionBar, #ractions, #pactions) .btn.ghost {
+  background: var(--glass);
+}
+:is(#actionBar, #ractions, #pactions) .btn.ghost:hover {
+  background: var(--glass2);
 }
 :is(#touchHeight, #rtouchHeight, #ptouchHeight) {
   position: absolute;

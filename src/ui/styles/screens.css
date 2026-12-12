@@ -243,6 +243,17 @@ html[data-palette='cb'] .bandTag.almost {
   }
 }
 
+/* A landscape screen: the receipt goes to the right, so Gaz says his last word to your face. */
+@media (min-width: 900px) and (min-aspect-ratio: 13/10) {
+  #rsummary {
+    padding-right: 40px;
+    background: linear-gradient(90deg, rgba(22, 16, 12, 0) 30%, rgba(22, 16, 12, 0.75));
+  }
+  #rsummary .verdictCard {
+    margin-right: 0;
+  }
+}
+
 @media (max-width: 720px) {
   :is(#card, #pcard) {
     top: auto;
@@ -300,7 +311,7 @@ html[data-palette='cb'] .bandTag.almost {
   flex: none;
   margin: auto;
   width: min(420px, 100%);
-  background: var(--glass2);
+  background: #241a14; /* solid: the title reads through glass */
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 18px 20px;

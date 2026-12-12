@@ -11,17 +11,55 @@
   max-width: calc(100vw - 260px);
   pointer-events: none;
 }
+/* The steel docket rail the tickets are tucked into. */
+#rail:has(.ticket)::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  left: -6px;
+  right: -6px;
+  height: 11px;
+  border-radius: 3px;
+  background: linear-gradient(#eceeed, #a9adac 35%, #7d8281 75%, #5c6160);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+}
 .ticket {
+  position: relative;
   width: 156px;
   background: var(--paper);
   color: var(--paper-ink);
   font-family: var(--mono);
   font-size: 11.5px;
   padding: 8px 10px 10px;
-  border-radius: 3px;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
   pointer-events: auto;
   transform: rotate(-0.8deg);
+  transform-origin: 50% 0;
+}
+/* Torn off the printer. */
+.ticket::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 4px;
+  background: conic-gradient(from -45deg at 50% 100%, #0000 90deg, var(--paper) 0) 0 0 / 8px 4px;
+  pointer-events: none;
+}
+/* A new ticket feeds out from under the rail (only once: rushRail.ts marks it fresh). */
+.ticket.fresh {
+  animation: docket 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes docket {
+  from {
+    clip-path: inset(0 -20px 100%);
+    translate: 0 -12px;
+  }
+  to {
+    clip-path: inset(0 -20px -30px);
+  }
 }
 .ticket:nth-child(even) {
   transform: rotate(0.7deg);
@@ -95,7 +133,6 @@
 }
 .ticket .serve {
   width: 100%;
-  padding: 6px 8px;
   box-shadow: 0 3px 0 #b8892a;
 }
 .ticket .serve:disabled {
@@ -259,9 +296,12 @@
   min-height: 30px;
 }
 #pos .opt.on {
-  background: var(--harbour);
-  border-color: var(--harbour);
+  border-color: #8fc0e2;
+  background: #2f6f9d; /* harbour, deep enough for white text */
   color: #fff;
+}
+#pos .opt:not(.on):not(:disabled):hover {
+  background: rgba(246, 237, 225, 0.14);
 }
 #pos .opt:disabled {
   opacity: 0.4;
@@ -295,6 +335,7 @@
 #pos .ring {
   width: 100%;
   margin-top: 4px;
+  font-size: 16px; /* the panel's height is pinned (tests/e2e/phoneHud.spec.ts) */
 }
 #pos .ring:disabled {
   opacity: 0.45;
@@ -351,6 +392,8 @@
 .ticket .tb .btn {
   flex: 1;
   padding: 6px 4px;
+  border-radius: 8px;
+  font-size: 12px;
 }
 .ticket .btn.ghost.make {
   color: var(--paper-ink) !important;
