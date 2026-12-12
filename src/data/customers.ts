@@ -15,6 +15,8 @@ export interface CustomerLook {
   hairC: string;
   /** Shirt colour, or 'hivis'. */
   top: string;
+  /** Cut of the top, in that colour. Default: a jumper. */
+  outfit?: 'scrubs' | 'cardigan' | 'blazer' | 'jumper';
   legs: string;
   hat?: 'hardhat' | 'cap';
   hatC?: string;
@@ -130,6 +132,7 @@ export const CUSTOMERS: readonly CustomerDef[] = [
       hair: 'pony',
       hairC: '#18110d',
       top: '#3f8f9a',
+      outfit: 'scrubs',
       legs: '#3f8f9a',
       build: 0.95,
       height: 0.98,
@@ -172,6 +175,7 @@ export const CUSTOMERS: readonly CustomerDef[] = [
       hair: 'curly',
       hairC: '#d9d6d2',
       top: '#8a6d9a',
+      outfit: 'cardigan',
       legs: '#5b5566',
       build: 0.92,
       height: 0.93,
@@ -218,6 +222,7 @@ export const CUSTOMERS: readonly CustomerDef[] = [
       hair: 'bob',
       hairC: '#16110f',
       top: '#2e3a4c',
+      outfit: 'blazer',
       legs: '#24272d',
       build: 0.94,
       height: 0.99,
@@ -304,6 +309,7 @@ export const CUSTOMERS: readonly CustomerDef[] = [
       hair: 'bob',
       hairC: '#e6c88a',
       top: '#e9c7cf',
+      outfit: 'blazer',
       legs: '#f1efe9',
       build: 1,
       height: 1,

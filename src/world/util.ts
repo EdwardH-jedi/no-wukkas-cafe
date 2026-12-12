@@ -47,13 +47,71 @@ const tmpE = new THREE.Euler();
 const tmpS = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
 
+/** Plain paint: untextured, opaque and not glowing, so its colour can be baked into the vertices
+ *  and the geometry can share a mesh with other colours. */
+const isPaint = (m: THREE.Material): m is THREE.MeshStandardMaterial =>
+  m instanceof THREE.MeshStandardMaterial &&
+  !m.map &&
+  !m.transparent &&
+  !m.vertexColors &&
+  m.emissive.getHex() === 0;
+
+/** Every vertex of `g` in one colour. */
+export function bakeColour(g: THREE.BufferGeometry, c: THREE.Color): void {
+  const n = g.getAttribute('position').count;
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) c.toArray(col, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+}
+
+/** Box UVs in metres instead of 0–1 per face, so a texture keeps its scale on every side. */
+export function metreUVs(g: THREE.BoxGeometry, w: number, h: number, d: number): THREE.BoxGeometry {
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  // Face order: ±x, ±y, ±z, four vertices each.
+  const size = [
+    [d, h],
+    [d, h],
+    [w, d],
+    [w, d],
+    [w, h],
+    [w, h],
+  ] as const;
+  for (let i = 0; i < uv.count; i++) {
+    const [su, sv] = size[Math.floor(i / 4)] as readonly [number, number];
+    uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+  }
+  return g;
+}
+
+/** Point a plane's UVs at one picture of an atlas: (x, y, w, h) in canvas pixels, y down. */
+export function atlasUVs<T extends THREE.BufferGeometry>(
+  g: T,
+  [x, y, w, h]: readonly [number, number, number, number],
+  [tw, th]: readonly [number, number],
+): T {
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, (x + uv.getX(i) * w) / tw, 1 - (y + (1 - uv.getY(i)) * h) / th);
+  return g;
+}
+
+/** Give a geometry without an index a plain one, so it merges with the indexed rest. Shared corners
+ *  stay shared: several times fewer vertices to draw than a merge of loose triangles. */
+export function indexed(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i));
+  return g;
+}
+
 /**
  * Collects static geometry in world space and merges it per material, so the whole café costs
- * one draw call per material instead of one per prop (AGENTS.md §7).
+ * one draw call per material instead of one per prop (AGENTS.md §7). Plain paints go further: any
+ * colours that shine alike (roughness to the nearest quarter, metal or not, one- or two-sided)
+ * share one mesh.
  */
 export class StaticBuilder {
   private groups = new Map<THREE.Material, THREE.BufferGeometry[]>();
 
+  /** Takes `geo` over (it's moved into place and disposed after the merge): one per call. */
   add(
     geo: THREE.BufferGeometry,
     mat: THREE.Material,
@@ -68,9 +126,7 @@ export class StaticBuilder {
     tmpE.set(rx, ry, rz);
     tmpQ.setFromEuler(tmpE);
     tmpM.compose(tmpP.set(x, y, z), tmpQ, tmpS.set(s[0], s[1], s[2]));
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    if (g !== geo) geo.dispose();
-    g.applyMatrix4(tmpM);
+    const g = indexed(geo).applyMatrix4(tmpM);
     if (!g.getAttribute('uv')) {
       g.setAttribute(
         'uv',
@@ -113,7 +169,26 @@ export class StaticBuilder {
 
   build(parent: THREE.Object3D, cast: boolean, receive: boolean): THREE.Mesh[] {
     const out: THREE.Mesh[] = [];
+    const meshes = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    const paints = new Map<string, THREE.Material>();
     for (const [mat, list] of this.groups) {
+      if (!isPaint(mat)) {
+        meshes.set(mat, list);
+        continue;
+      }
+      const roughness = Math.round(mat.roughness * 4) / 4;
+      const metalness = mat.metalness > 0.45 ? 0.85 : 0;
+      const key = `${roughness}|${metalness}|${mat.side}`;
+      let shared = paints.get(key);
+      if (!shared) {
+        shared = std({ roughness, metalness, side: mat.side, vertexColors: true });
+        paints.set(key, shared);
+        meshes.set(shared, []);
+      }
+      for (const g of list) bakeColour(g, mat.color);
+      (meshes.get(shared) as THREE.BufferGeometry[]).push(...list);
+    }
+    for (const [mat, list] of meshes) {
       const merged = mergeGeometries(list, false);
       list.forEach((g) => g.dispose());
       if (!merged) continue;

@@ -89,6 +89,9 @@ src/
   data/              content as data: owner lines, customers, curated orders (orders.ts), voice
                      profiles + manifest + script of every spoken line (voice/), later slang, events, shop
   world/             Three.js only: scene, café build, humans, cup visual, camera look, raycast picking
+                     cafe.ts is the room (decor, surfaces, prints, street: its props and canvas textures),
+                     machine.ts the espresso machine and grinder, figure.ts the body toolkit for
+                     wardrobe.ts (customers' clothes and hair) and ownerBody.ts (Gaz)
   audio/             one AudioContext (manager.ts: voice/ambience/SFX buses, clips, replay, status),
                      synthesised SFX, browser-speech fallback (voice.ts)
   ui/                DOM HUD, docket, bar, modals, shop, cheat sheet; styles/ (index.css imports

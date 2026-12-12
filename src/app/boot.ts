@@ -71,9 +71,11 @@ export async function boot(): Promise<void> {
   pmrem.dispose();
 
   const cafe = buildCafe(scene);
-  void document.fonts.ready.then(() => cafe.refreshText());
   const station = buildStation(scene);
   const owner = buildOwner(scene);
+  void document.fonts.ready.then(() => {
+    for (const v of [cafe, station, owner]) v.refreshText();
+  });
   const crowd = createCrowd(scene);
   const ibisView = createIbisView(scene);
   const rig = createCameraRig();
@@ -246,6 +248,7 @@ export async function boot(): Promise<void> {
     requestAnimationFrame(frame);
     driver.frame((ts - last) / 1000);
     last = ts;
+    cafe.setOpen(app.mode === 'rush');
     renderer.render(scene, camera);
   };
   app.hud.onPhase('title', trial);

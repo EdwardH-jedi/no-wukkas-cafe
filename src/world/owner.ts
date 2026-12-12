@@ -7,7 +7,8 @@ import type { Gesture, Mood } from '../sim/owner';
 import { clamp } from '../sim/math';
 import { LAYOUT } from './layout';
 import { reducedMotion } from './motion';
-import { canvasTexture, disposeTree, std } from './util';
+import { buildOwnerBody } from './ownerBody';
+import { disposeTree } from './util';
 
 interface Pose {
   rShX: number;
@@ -165,6 +166,8 @@ export interface OwnerView {
   onSay(line: OwnerLine, now: number): void;
   /** `voice`: loudness of his recorded line (0..1) drives the mouth; -1 = no clip, animate. */
   update(t: OwnerScene, dt: number, now: number, look: THREE.Vector3, voice?: number): void;
+  /** Redraw the apron once web fonts are ready (AGENTS.md §8). */
+  refreshText(): void;
   dispose(): void;
 }
 
@@ -176,139 +179,7 @@ export function buildOwner(scene: THREE.Scene): OwnerView {
   root.rotation.y = -1.05;
   scene.add(root);
 
-  const skin = std({ color: '#e2ad8c', roughness: 0.6 });
-  const shirt = std({ color: '#3b4048', roughness: 0.85 });
-  const apron = std({ color: '#2f4a3a', roughness: 0.9 });
-  const denim = std({ color: '#2c3a52', roughness: 0.85 });
-  const shoe = std({ color: '#1a1410', roughness: 0.6 });
-  const hairM = std({ color: '#9a948c', roughness: 0.9 });
-
-  const body = new THREE.Group();
-  root.add(body);
-  for (const s of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.7, 6, 12), denim);
-    leg.position.set(s * 0.1, 0.45, 0);
-    body.add(leg);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.26), shoe);
-    foot.position.set(s * 0.1, 0.035, 0.05);
-    body.add(foot);
-  }
-  const torso = new THREE.Group(); // pivots at the hips
-  torso.position.y = 0.9;
-  body.add(torso);
-  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.36, 6, 16), shirt);
-  chest.position.y = 0.3;
-  chest.scale.set(1.08, 1, 0.78);
-  torso.add(chest);
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), shirt);
-  belly.position.set(0, 0.16, 0.04);
-  belly.scale.set(1, 0.9, 0.85);
-  torso.add(belly);
-  const apronLogo = canvasTexture(256, 256, (g, w, h) => {
-    g.fillStyle = '#2f4a3a';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(243,196,80,.9)';
-    g.font = '400 40px "Bowlby One", "Arial Black", sans-serif';
-    g.textAlign = 'center';
-    g.fillText('NO', w / 2, 110);
-    g.fillText('WUKKAS', w / 2, 152);
-  });
-  const apronFront = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.34, 0.62),
-    std({ map: apronLogo, roughness: 0.9 }),
-  );
-  apronFront.position.set(0, 0.18, 0.205);
-  apronFront.rotation.x = -0.05;
-  torso.add(apronFront);
-  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 16, Math.PI), apron);
-  strap.position.set(0, 0.5, 0.1);
-  strap.rotation.x = -0.6;
-  torso.add(strap);
-  const towel = new THREE.Mesh(
-    new THREE.BoxGeometry(0.1, 0.32, 0.03),
-    std({ color: '#e9eef2', roughness: 0.95 }),
-  );
-  towel.position.set(0.17, 0.48, 0.02);
-  towel.rotation.set(0.1, 0, 0.12);
-  torso.add(towel);
-  const stripeM = std({ color: '#4f8fbd' });
-  for (let i = 0; i < 3; i++) {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.102, 0.018, 0.032), stripeM);
-    stripe.position.set(0.17 + 0.01 * i, 0.42 - i * 0.05, 0.02);
-    stripe.rotation.set(0.1, 0, 0.12);
-    torso.add(stripe);
-  }
-
-  // Arms: shoulder → upper arm → elbow → forearm → hand.
-  const makeArm = (side: number) => {
-    const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.235, 0.56, 0);
-    torso.add(shoulder);
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.2, 4, 10), shirt);
-    upper.position.y = -0.14;
-    shoulder.add(upper);
-    const elbow = new THREE.Group();
-    elbow.position.y = -0.28;
-    shoulder.add(elbow);
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.047, 0.19, 4, 10), skin);
-    fore.position.y = -0.12;
-    elbow.add(fore);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), skin);
-    hand.position.y = -0.255;
-    hand.scale.set(0.9, 1.15, 0.7);
-    elbow.add(hand);
-    return { shoulder, elbow, hand };
-  };
-  const rArm = makeArm(-1); // his right is -x (he faces +z)
-  const lArm = makeArm(1);
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.035, 4, 6), skin);
-  thumb.position.set(0.035, -0.26, 0.02);
-  thumb.visible = false;
-  rArm.elbow.add(thumb);
-
-  // Head.
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 12), skin);
-  neck.position.y = 0.71;
-  torso.add(neck);
-  const headG = new THREE.Group();
-  headG.position.y = 0.82;
-  torso.add(headG);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 24, 18), skin);
-  skull.scale.set(0.95, 1.06, 1);
-  headG.add(skull);
-  // Grey short back and sides, bald on top.
-  // Hair band round the back and sides only (the front ±0.95 rad is his face).
-  const sides = new THREE.Mesh(
-    new THREE.SphereGeometry(
-      0.121,
-      24,
-      12,
-      Math.PI / 2 + 0.95,
-      Math.PI * 2 - 1.9,
-      Math.PI * 0.3,
-      Math.PI * 0.27,
-    ),
-    hairM,
-  );
-  sides.scale.set(0.97, 1.06, 1.0);
-  headG.add(sides);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.02, 8, 20), shirt);
-  collar.position.y = 0.665;
-  collar.rotation.x = Math.PI / 2;
-  torso.add(collar);
-  for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), skin);
-    ear.position.set(s * 0.115, -0.005, -0.005);
-    ear.scale.set(0.5, 1, 0.8);
-    headG.add(ear);
-  }
-  const nose = new THREE.Mesh(
-    new THREE.SphereGeometry(0.026, 12, 10),
-    std({ color: '#e19b84', roughness: 0.55 }),
-  );
-  nose.position.set(0, -0.01, 0.118);
-  nose.scale.set(0.85, 1, 1.1);
-  headG.add(nose);
+  const { body, torso, headG, rArm, lArm, thumb, refreshText } = buildOwnerBody(root);
   // Face canvas.
   const faceCanvas = document.createElement('canvas');
   faceCanvas.width = faceCanvas.height = 256;
@@ -324,7 +195,7 @@ export function buildOwner(scene: THREE.Scene): OwnerView {
       depthWrite: false,
     }),
   );
-  face.scale.copy(skull.scale);
+  face.scale.set(0.95, 1.06, 1);
   headG.add(face);
 
   // Stubble: drawn once, composited under every redraw.
@@ -617,6 +488,7 @@ export function buildOwner(scene: THREE.Scene): OwnerView {
       const gy = Math.round(clamp((rawPitch - headPitch) * 12, -4, 4)) + jy;
       drawFace(mood, mouth, now < blinkUntil, gx, gy);
     },
+    refreshText,
     dispose() {
       disposeTree(root);
       faceT.dispose();

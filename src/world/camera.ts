@@ -103,8 +103,10 @@ export function createCameraRig(): CameraRig {
         break;
       case 'title': {
         const d = calm ? 0 : 1; // reduced motion: the title shot holds still
-        wantPos.set(-0.9 + Math.sin(now * 0.1) * 0.25 * d, 1.66, 0.95);
-        wantTarget.set(-0.9 + Math.sin(now * 0.13) * 1.2 * d, 1.3, -4.5);
+        // On a wide screen the menu has the left side, so the café is framed to the right of it.
+        const wide = aspect > 1.2;
+        wantPos.set((wide ? -0.45 : -0.9) + Math.sin(now * 0.1) * 0.2 * d, 1.62, 0.95);
+        wantTarget.set((wide ? -2.2 : -0.9) + Math.sin(now * 0.13) * 0.5 * d, 1.3, -4.5);
         wantFov = 55;
         break;
       }
