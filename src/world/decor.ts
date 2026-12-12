@@ -7,8 +7,8 @@ import { CT } from './layout';
 import { decoRng as R, StaticBuilder, std } from './util';
 
 export const PAINT = {
-  frame: std({ color: '#20302b', roughness: 0.5 }),
-  cabinet: std({ color: '#2f4a40', roughness: 0.5 }),
+  frame: std({ color: '#2b3f38', roughness: 0.5 }),
+  cabinet: std({ color: '#39594c', roughness: 0.5 }),
   wood: std({ color: '#8a5f3b', roughness: 0.5 }),
   darkWood: std({ color: '#4a3324', roughness: 0.5 }),
   brass: std({ color: '#c9a45c', metalness: 0.85, roughness: 0.25 }),

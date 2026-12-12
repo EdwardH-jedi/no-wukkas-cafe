@@ -22,6 +22,7 @@ import { createCrowd } from '../world/crowd';
 import { createIbisView } from '../world/ibis';
 import { buildOwner } from '../world/owner';
 import { buildStation } from '../world/station';
+import { reflectRoom } from '../world/util';
 import type { App, LateFields } from './context';
 import { installDebugHandle } from './debug';
 import { createFrameDriver } from './frame';
@@ -65,14 +66,14 @@ export async function boot(): Promise<void> {
   scene.background = new THREE.Color('#1d1611');
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-  scene.environmentIntensity = 0.42;
+  const reflections = pmrem.fromScene(envScene, 0.04).texture;
   envScene.dispose();
   pmrem.dispose();
 
   const cafe = buildCafe(scene);
   const station = buildStation(scene);
   const owner = buildOwner(scene);
+  reflectRoom(scene, reflections);
   void document.fonts.ready.then(() => {
     for (const v of [cafe, station, owner]) v.refreshText();
   });

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { atlasUVs, metreUVs, StaticBuilder, std } from '../../src/world/util';
+import { atlasUVs, metreUVs, reflectRoom, StaticBuilder, std } from '../../src/world/util';
 
 describe('StaticBuilder', () => {
   it('merges plain paints that shine alike into one vertex-coloured mesh', () => {
@@ -65,5 +65,20 @@ describe('UV helpers', () => {
     );
     expect([uv.getX(0), uv.getY(0)]).toEqual([0.5, 1]); // top left
     expect([uv.getX(3), uv.getY(3)]).toEqual([0.75, 0.75]); // bottom right
+  });
+});
+
+describe('reflectRoom', () => {
+  it('gives the room to metal and glass only: matt surfaces are lit by the fill light', () => {
+    const env = new THREE.Texture();
+    const root = new THREE.Group();
+    const [steel, glass, wood] = [
+      std({ metalness: 0.85, roughness: 0.25 }),
+      std({ transparent: true, roughness: 0.05 }),
+      std({ roughness: 0.5 }),
+    ];
+    for (const m of [steel!, glass!, wood!]) root.add(new THREE.Mesh(new THREE.BoxGeometry(), m));
+    reflectRoom(root, env);
+    expect([steel!.envMap, glass!.envMap, wood!.envMap]).toEqual([env, env, null]);
   });
 });

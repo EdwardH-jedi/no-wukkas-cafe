@@ -329,6 +329,11 @@ export function buildCafe(scene: THREE.Scene): Cafe {
   lamps.position.copy(pendant(b, -0.2, H, -0.75));
   scene.add(lamps);
   scene.add(new THREE.HemisphereLight('#fff1dc', '#6a4c38', 0.62));
+  // What the room itself gives back, brightest from above and behind the player (fitted to the
+  // environment map that only the shiny things still reflect: reflectRoom).
+  const fill = new THREE.HemisphereLight('#ffffff', '#808080', 2.6);
+  fill.position.set(0.1, 0.75, 0.66);
+  scene.add(fill);
   // Early sun, low over the terraces: it comes in through the shop window and lies across the floor.
   const sun = new THREE.DirectionalLight('#ffcd94', 6);
   sun.target.position.set(0, 1.5, -2.6);

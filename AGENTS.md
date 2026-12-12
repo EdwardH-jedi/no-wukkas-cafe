@@ -145,6 +145,7 @@ public/assets/       audio clips, fonts, textures (bundled, never hot-linked)
 - Fewer than 150 draw calls in the café view. Merge static café geometry. Instance repeated props (cups, stools).
 - No allocations in per-frame hot paths (reuse `Vector3`s, no `.map()`/spread inside `tick`).
 - Shadow map ≤ 1024². Pixel ratio capped at 1.75.
+- Reflections are the dearest part of a pixel: only metal and glass get the environment map (`reflectRoom`, `world/util.ts`); everything else is lit by the fill light in `cafe.ts`. The sun's shadows are drawn once (`refreshShadows` when something that casts them moves).
 - Initial load under 3 MB before audio. Audio clips are lazy-loaded per day.
 
 ## 8. Known prototype issues (fix while porting)

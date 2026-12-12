@@ -41,6 +41,18 @@ export function std(p: THREE.MeshStandardMaterialParameters): THREE.MeshStandard
   return new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0, ...p });
 }
 
+/** Give what shines a room to reflect. Looking the room up is the dearest part of drawing a pixel,
+ *  so matt surfaces, where it hardly shows, go without: the fill light in cafe.ts stands in. */
+export function reflectRoom(root: THREE.Object3D, env: THREE.Texture): void {
+  root.traverse((o) => {
+    const m = o instanceof THREE.Mesh ? (o.material as THREE.Material) : null;
+    if (!(m instanceof THREE.MeshStandardMaterial)) return;
+    if (m.metalness < 0.4 && m.roughness > 0.15) return;
+    m.envMap = env;
+    m.envMapIntensity = 0.42;
+  });
+}
+
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpE = new THREE.Euler();
