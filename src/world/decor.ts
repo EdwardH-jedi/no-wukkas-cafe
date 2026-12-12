@@ -59,7 +59,7 @@ const TABLES: ReadonlyArray<{ x: number; z: number; chairs: readonly number[] }>
   // Chair angles keep the way to the door and the queue clear (crowd.ts).
   { x: -2.6, z: -3.4, chairs: [0.5, 0.5 + Math.PI] },
   { x: -0.4, z: -4.3, chairs: [-1.2, -2.7] },
-  { x: 1.9, z: -3.6, chairs: [0] },
+  { x: 3.4, z: -3.6, chairs: [0.3, 0.3 + Math.PI] },
   { x: -2.9, z: -5.5, chairs: [1.4, 1.4 + Math.PI] },
   { x: 1.2, z: -5.7, chairs: [-1.5] },
 ];
@@ -70,12 +70,12 @@ function chair(b: StaticBuilder, m: THREE.Matrix4): void {
     if (t) g.applyMatrix4(t);
     b.add(g.applyMatrix4(m), mat);
   };
-  const tube = (p: readonly THREE.Vector3[], r: number, seg = 7): THREE.BufferGeometry =>
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...p]), seg, r, 5);
+  const tube = (p: readonly THREE.Vector3[], r: number, seg = 4): THREE.BufferGeometry =>
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...p]), seg, r, 3);
   const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
-  put(new THREE.CylinderGeometry(0.185, 0.175, 0.03, 18).translate(0, 0.45, 0), PAINT.coral);
+  put(new THREE.CylinderGeometry(0.185, 0.175, 0.03, 14).translate(0, 0.45, 0), PAINT.coral);
   put(
-    new THREE.TorusGeometry(0.14, 0.008, 4, 18).rotateX(Math.PI / 2).translate(0, 0.2, 0),
+    new THREE.TorusGeometry(0.14, 0.008, 3, 10).rotateX(Math.PI / 2).translate(0, 0.2, 0),
     PAINT.iron,
   );
   for (const s of [-1, 1]) {
@@ -103,7 +103,7 @@ function chair(b: StaticBuilder, m: THREE.Matrix4): void {
           v(w, 0.45, 0.13),
         ],
         r,
-        16,
+        10,
       ),
       PAINT.iron,
     );
@@ -115,10 +115,10 @@ export function furnish(b: Builders, up: StaticBuilder, down: StaticBuilder): vo
   const q = new THREE.Quaternion();
   const one = new THREE.Vector3(1, 1, 1);
   for (const { x, z, chairs } of TABLES) {
-    b.props.cyl(0.4, 0.385, 0.028, PAINT.stone, x, 0.735, z, 40);
-    b.props.add(new THREE.TorusGeometry(0.4, 0.009, 5, 36), PAINT.brass, x, 0.735, z, Math.PI / 2);
-    b.props.cyl(0.026, 0.032, 0.7, PAINT.iron, x, 0.37, z, 12);
-    b.props.cyl(0.06, 0.24, 0.03, PAINT.iron, x, 0.02, z, 28);
+    b.props.cyl(0.4, 0.385, 0.028, PAINT.stone, x, 0.735, z, 28);
+    b.props.add(new THREE.TorusGeometry(0.4, 0.009, 3, 28), PAINT.brass, x, 0.735, z, Math.PI / 2);
+    b.props.cyl(0.026, 0.032, 0.7, PAINT.iron, x, 0.37, z, 8);
+    b.props.cyl(0.06, 0.24, 0.03, PAINT.iron, x, 0.02, z, 18);
     b.blobs.round(x, 0, z, 1.5);
     for (const a of chairs) {
       const pos = new THREE.Vector3(x + Math.sin(a) * 0.5, 0, z + Math.cos(a) * 0.5);
@@ -144,7 +144,7 @@ const LEAF = [
 
 /** One leaf, growing up from the origin, arching over toward +z. */
 function leaf(len: number, width: number, bend: number): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(1, 1, 2, 6).translate(0, 0.5, 0);
+  const g = new THREE.PlaneGeometry(1, 1, 2, 5).translate(0, 0.5, 0);
   const p = g.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {
     const t = p.getY(i);
@@ -177,7 +177,7 @@ export function plant(b: Builders, x: number, z: number, s: number): void {
     const sz = z + Math.cos(a) * stem * Math.sin(lean) * 0.8;
     const top = 0.31 * s + stem * Math.cos(lean);
     b.props.add(
-      new THREE.CylinderGeometry(0.004 * s, 0.006 * s, stem * 1.02, 5),
+      new THREE.CylinderGeometry(0.004 * s, 0.006 * s, stem * 1.02, 4, 1, true),
       LEAF[1],
       (x + sx) / 2,
       (0.31 * s + top) / 2,
@@ -218,20 +218,19 @@ export function pastryCabinet(b: Builders, x: number, z: number): void {
     const ry = R.range(-0.15, 0.15);
     props.add(new RoundedBoxGeometry(0.08, 0.055, 0.07, 1, 0.008), choc, lx, CT + 0.09, lz, 0, ry);
     for (let k = 0; k < 16; k++)
-      props.box(
-        0.008,
-        0.002,
-        0.003,
+      props.add(
+        new THREE.PlaneGeometry(0.008, 0.003).rotateX(-Math.PI / 2),
         coconut,
         lx + R.range(-0.035, 0.035),
-        CT + 0.118,
+        CT + 0.119,
         lz + R.range(-0.03, 0.03),
+        0,
         R.range(0, 3),
       );
   }
   for (let i = 0; i < 12; i++)
     props.add(
-      new THREE.SphereGeometry(0.042, 14, 4, 0, 7, 0, Math.PI / 2),
+      new THREE.SphereGeometry(0.042, 11, 3, 0, Math.PI * 2, 0, Math.PI / 2),
       oat,
       x - 0.2 + (i % 3) * 0.1,
       CT + 0.061 + (i >= 9 ? 0.013 : 0),
@@ -249,7 +248,7 @@ export function pastryCabinet(b: Builders, x: number, z: number): void {
     for (let k = -3; k <= 3; k++) {
       const a = turn + k * 0.36;
       props.add(
-        new THREE.SphereGeometry(0.034 - Math.abs(k) * 0.0055, 8, 5),
+        new THREE.SphereGeometry(0.034 - Math.abs(k) * 0.0055, 7, 4),
         k % 2 ? crustDark : crust,
         cx + Math.sin(a) * 0.065,
         CT + 0.298,
@@ -265,21 +264,20 @@ export function pastryCabinet(b: Builders, x: number, z: number): void {
 
 // ------------------------------------------------------------------ counter and shelves
 
-/** Takeaway cups, nested. */
+/** Takeaway cups, nested: the bottom one whole, then the rims of the rest up a core. */
 function cupStack(b: StaticBuilder, x: number, y: number, z: number, n: number): void {
-  b.cyl(0.04, 0.029, 0.1, PAINT.china, x, y + 0.05, z, 24);
-  b.cyl(0.0388, 0.0334, 0.048, PAINT.coral, x, y + 0.0565, z, 24);
-  for (let i = 1; i < n; i++) {
-    b.cyl(0.04, 0.0385, 0.011, PAINT.china, x, y + 0.095 + i * 0.013, z, 18);
-    b.add(
-      new THREE.TorusGeometry(0.04, 0.0018, 4, 18),
-      PAINT.china,
-      x,
-      y + 0.1005 + i * 0.013,
-      z,
-      Math.PI / 2,
-    );
-  }
+  const rims = (n - 1) * 0.013;
+  b.cyl(0.0385, 0.029, 0.1, PAINT.china, x, y + 0.05, z, 18);
+  b.cyl(0.0388, 0.0334, 0.048, PAINT.coral, x, y + 0.0565, z, 18);
+  b.add(
+    new THREE.CylinderGeometry(0.0375, 0.0375, rims, 14, 1, true),
+    PAINT.china,
+    x,
+    y + 0.1 + rims / 2,
+    z,
+  );
+  for (let i = 0; i < n; i++)
+    b.cyl(0.0422, 0.0392, 0.008, PAINT.china, x, y + 0.098 + i * 0.013, z, 14);
 }
 
 /** The customers' edge of the counter: card reader, tip jar, takeaway cups, a vase of wattle. */
@@ -290,7 +288,7 @@ export function counterTop(b: Builders): void {
   props.cyl(0.045, 0.05, 0.012, PAINT.iron, 0.2, CT + 0.006, Z, 24);
   props.cyl(0.01, 0.01, 0.07, PAINT.iron, 0.2, CT + 0.045, Z, 10);
   props.add(
-    new RoundedBoxGeometry(0.078, 0.16, 0.024, 3, 0.01),
+    new RoundedBoxGeometry(0.078, 0.16, 0.024, 2, 0.01),
     PAINT.iron,
     0.2,
     CT + 0.12,
@@ -303,7 +301,7 @@ export function counterTop(b: Builders): void {
   // Tip jar: a few coins and a fiver.
   glass.cyl(0.05, 0.046, 0.13, glassM, 0.42, CT + 0.067, Z - 0.02, 24);
   props.add(
-    new THREE.TorusGeometry(0.05, 0.003, 8, 28),
+    new THREE.TorusGeometry(0.05, 0.003, 4, 20),
     PAINT.steel,
     0.42,
     CT + 0.132,
@@ -312,7 +310,7 @@ export function counterTop(b: Builders): void {
   );
   for (let i = 0; i < 26; i++)
     props.add(
-      new THREE.CylinderGeometry(0.012, 0.012, 0.0025, 12),
+      new THREE.CylinderGeometry(0.012, 0.012, 0.0025, 7),
       i % 3 ? PAINT.brass : PAINT.steel,
       0.42 + R.range(-0.03, 0.03),
       CT + 0.008 + i * 0.0016,
@@ -370,7 +368,7 @@ export function counterTop(b: Builders): void {
       const t = 0.08 + k * 0.0145;
       const r = Math.sin(lean) * t;
       props.add(
-        new THREE.SphereGeometry(R.range(0.006, 0.0095), 6, 4),
+        new THREE.SphereGeometry(R.range(0.006, 0.0095), 5, 3),
         wattle,
         wx + Math.sin(a) * r + R.range(-0.012, 0.012),
         CT + 0.09 + Math.cos(lean) * t,
@@ -422,7 +420,7 @@ export function wallShelves(
     const bz = z - 0.72 + i * 0.155;
     const which = i % 2 ? 1 : 0;
     const paper = which ? PAINT.cabinet : PAINT.cream;
-    props.add(new RoundedBoxGeometry(0.08, 0.19, 0.12, 2, 0.012), paper, x - 0.12, 1.611, bz);
+    props.add(new RoundedBoxGeometry(0.08, 0.19, 0.12, 1, 0.012), paper, x - 0.12, 1.611, bz);
     props.box(0.014, 0.035, 0.12, paper, x - 0.12, 1.715, bz);
     label(which, x - 0.1605, 1.6, bz, 0.085, 0.108);
   }
@@ -432,7 +430,7 @@ export function wallShelves(
     const cup = i % 2 ? PAINT.china : PAINT.coral;
     props.cyl(0.048, 0.033, 0.066, cup, x - 0.12, y + 0.033, cz, 20);
     props.add(
-      new THREE.TorusGeometry(0.018, 0.005, 6, 14),
+      new THREE.TorusGeometry(0.018, 0.005, 4, 10),
       cup,
       x - 0.12,
       y + 0.035,
@@ -496,14 +494,14 @@ export function pendant(b: Builders, x: number, ceiling: number, z: number): THR
   b.quiet.cyl(0.004, 0.004, 0.9, PAINT.iron, x, ceiling - 0.45, z, 6);
   b.quiet.cyl(0.022, 0.03, 0.05, PAINT.brass, x, y + 0.225, z, 20);
   b.quiet.cyl(0.05, 0.05, 0.02, PAINT.brass, x, ceiling - 0.01, z, 24);
-  b.quiet.add(new THREE.LatheGeometry(V2([...dome].reverse()), 40), PAINT.frame, x, y, z);
-  b.quiet.add(new THREE.TorusGeometry(0.19, 0.004, 5, 40), PAINT.brass, x, y, z, Math.PI / 2);
+  b.quiet.add(new THREE.LatheGeometry(V2([...dome].reverse()), 24), PAINT.frame, x, y, z);
+  b.quiet.add(new THREE.TorusGeometry(0.19, 0.004, 3, 24), PAINT.brass, x, y, z, Math.PI / 2);
   const inner = new THREE.LatheGeometry(
     V2(dome.map(([r, h]) => [r - 0.004, h - 0.004] as const)),
-    40,
+    24,
   );
   b.glow.add(inner, shadeInsideM, x, y, z);
-  b.glow.add(new THREE.SphereGeometry(0.04, 20, 14), bulbM, x, y + 0.045, z);
+  b.glow.add(new THREE.SphereGeometry(0.04, 12, 7), bulbM, x, y + 0.045, z);
   return new THREE.Vector3(x, y - 0.03, z);
 }
 const shadeInsideM = new THREE.MeshBasicMaterial({ color: '#d9a866' });

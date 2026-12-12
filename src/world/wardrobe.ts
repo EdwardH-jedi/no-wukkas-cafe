@@ -41,7 +41,7 @@ export function dress(p: Parts, look: CustomerLook): void {
       return [-k, k];
     };
 
-  wear(top, { y: [0.83, 1.535], seg: [28, 26] });
+  wear(top, { y: [0.83, 1.535], seg: [24, 20] });
   p.put(limb([0, 1.48, 0], [0, 1.585, 0.004], 0.054, 0.048, 14), look.skin);
   wear(shade(top, 0.8), { y: [0.83, 0.855], off: 0.003, seg: [28, 1] }); // hem
 
@@ -78,7 +78,7 @@ export function dress(p: Parts, look: CustomerLook): void {
     case 'cardigan': {
       const blouse = '#f6efe2';
       p.put(
-        new THREE.TorusGeometry(0.058, 0.012, 7, 22)
+        new THREE.TorusGeometry(0.058, 0.012, 5, 18)
           .rotateX(Math.PI / 2 - 0.12)
           .translate(0, 1.515, 0.004),
         shade(top, 0.78),
@@ -108,7 +108,7 @@ export function dress(p: Parts, look: CustomerLook): void {
             0.0085,
             [Math.sin(a) * 0.075, 1.475 - Math.cos(a) * 0.035, 0.03 + Math.cos(a) * 0.062],
             [1, 1, 1],
-            8,
+            5,
           ),
           '#fbf7ee',
         );
@@ -116,8 +116,8 @@ export function dress(p: Parts, look: CustomerLook): void {
       break;
     }
     case 'blazer':
-      wear('#f7f4ee', { y: [1.1, 1.53], arc: vee(1.1, 1.5, 0.7), off: 0.006, seg: [12, 16] });
-      wear(look.skin, { y: [1.42, 1.535], arc: vee(1.42, 1.53, 0.62), off: 0.008, seg: [12, 16] });
+      wear('#f7f4ee', { y: [1.1, 1.53], arc: vee(1.1, 1.5, 0.7), off: 0.006, seg: [8, 12] });
+      wear(look.skin, { y: [1.42, 1.535], arc: vee(1.42, 1.53, 0.62), off: 0.008, seg: [8, 12] });
       for (const s of [-1, 1])
         wear(shade(top, 1.35), {
           y: [1.1, 1.5],
@@ -142,7 +142,7 @@ export function dress(p: Parts, look: CustomerLook): void {
     default:
       // A knitted jumper: ribbed neck and hem.
       p.put(
-        new THREE.TorusGeometry(0.058, 0.013, 8, 24)
+        new THREE.TorusGeometry(0.058, 0.013, 6, 20)
           .rotateX(Math.PI / 2 - 0.12)
           .translate(0, 1.515, 0.004),
         shade(top, 0.88),
@@ -229,10 +229,10 @@ const HAIR: readonly Ring[] = [
 export function head(p: Parts, look: CustomerLook): void {
   const put = (g: THREE.BufferGeometry, colour: string): void =>
     p.put(g.translate(0, -NECK, 0), colour);
-  put(ball(0.118, [0, 0, 0], [0.95, 1.06, 1], 28).translate(0, SKULL_Y, 0), look.skin);
+  put(ball(0.118, [0, 0, 0], [0.95, 1.06, 1], 20).translate(0, SKULL_Y, 0), look.skin);
   for (const s of [-1, 1]) {
-    put(ball(0.026, [s * 0.112, 1.65, -0.005], [0.5, 1, 0.8]), look.skin);
-    put(ball(0.014, [s * 0.1195, 1.65, 0.001], [0.4, 1, 0.8], 8), shade(look.skin, 0.82));
+    put(ball(0.026, [s * 0.112, 1.65, -0.005], [0.5, 1, 0.8], 8), look.skin);
+    put(ball(0.014, [s * 0.1195, 1.65, 0.001], [0.4, 1, 0.8], 6), shade(look.skin, 0.82));
   }
   put(ball(0.02, [0, 1.645, 0.115]), shade(look.skin, 0.96));
 
@@ -244,7 +244,7 @@ export function head(p: Parts, look: CustomerLook): void {
     y1: number,
     face: (y: number) => number,
     off = 0,
-    seg: [number, number] = [32, 14],
+    seg: [number, number] = [22, 8],
   ): void => {
     put(wrap(HAIR, { y: [y0, y1], arc: (y) => [face(y), Math.PI * 2 - face(y)], off, seg }), c);
     put(
@@ -259,7 +259,7 @@ export function head(p: Parts, look: CustomerLook): void {
   };
   /** The top: a cap down to a hairline that dips at the temples. */
   const crown = (line: number, off = 0): void =>
-    put(wrap(HAIR, { y: [line, 1.797], off, seg: [36, 10] }), c);
+    put(wrap(HAIR, { y: [line, 1.797], off, seg: [24, 7] }), c);
   const temple = (y: number): number => 0.72 + Math.max(0, 1.72 - y) * 4.2;
 
   switch (look.hair) {
@@ -288,7 +288,7 @@ export function head(p: Parts, look: CustomerLook): void {
             0.027 + (i % 3) * 0.004,
             [Math.sin(a) * 0.124 * k, y, Math.cos(a) * 0.124 * k - 0.006],
             [1, 1, 1],
-            7,
+            6,
           ),
           i % 4 ? c : shade(c, 0.93),
         );
@@ -301,7 +301,7 @@ export function head(p: Parts, look: CustomerLook): void {
         1.735,
         (y) => (y > 1.6 ? Math.min(1.12, temple(y)) : 1.12 + (1.6 - y) * 2.4),
         0.004,
-        [32, 22],
+        [24, 15],
       );
       break;
     case 'bob':
@@ -315,7 +315,7 @@ export function head(p: Parts, look: CustomerLook): void {
   if (look.hat === 'hardhat') {
     const shell = '#f5d23a';
     put(
-      new THREE.SphereGeometry(0.142, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)
+      new THREE.SphereGeometry(0.142, 22, 8, 0, Math.PI * 2, 0, Math.PI / 2)
         .scale(1, 0.92, 1.06)
         .translate(0, 1.7, 0),
       shell,
@@ -335,7 +335,7 @@ export function head(p: Parts, look: CustomerLook): void {
     for (const x of [-0.036, 0, 0.036])
       // ridges over the top
       put(
-        new THREE.TorusGeometry(0.143, 0.007, 6, 24, Math.PI)
+        new THREE.TorusGeometry(0.143, 0.007, 4, 16, Math.PI)
           .rotateY(Math.PI / 2)
           .scale(1, 0.92, 1.05)
           .translate(x, 1.702 - Math.abs(x) * 0.12, 0),
@@ -352,7 +352,7 @@ export function head(p: Parts, look: CustomerLook): void {
   if (look.glasses) {
     for (const s of [-1, 1]) {
       put(
-        new THREE.TorusGeometry(0.0265, 0.0034, 8, 28).translate(s * 0.043, 1.675, 0.12),
+        new THREE.TorusGeometry(0.0265, 0.0034, 5, 20).translate(s * 0.043, 1.675, 0.12),
         '#1a1a1a',
       );
       put(limb([s * 0.069, 1.68, 0.115], [s * 0.113, 1.675, 0.005], 0.003, 0.003, 6), '#1a1a1a');
@@ -364,10 +364,10 @@ export function head(p: Parts, look: CustomerLook): void {
     const up = (g: THREE.BufferGeometry): THREE.BufferGeometry =>
       g.rotateX(-0.85).translate(0, 1.762, 0.092);
     for (const s of [-1, 1]) {
-      put(up(ball(0.03, [s * 0.036, 0, 0], [1, 0.72, 0.3], 18)), '#2a211f');
+      put(up(ball(0.03, [s * 0.036, 0, 0], [1, 0.72, 0.3], 12)), '#2a211f');
       put(
         up(
-          new THREE.TorusGeometry(0.0285, 0.0035, 8, 24)
+          new THREE.TorusGeometry(0.0285, 0.0035, 5, 18)
             .scale(1, 0.74, 1)
             .translate(s * 0.036, 0, 0.002),
         ),

@@ -77,7 +77,7 @@ export function limb(a: P3, b: P3, ra: number, rb: number, seg = 12): THREE.Buff
   return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
 }
 
-export const ball = (r: number, at: P3, s: P3 = [1, 1, 1], seg = 10): THREE.BufferGeometry =>
+export const ball = (r: number, at: P3, s: P3 = [1, 1, 1], seg = 9): THREE.BufferGeometry =>
   new THREE.SphereGeometry(r, seg, Math.ceil(seg * 0.7)).scale(...s).translate(...at);
 
 // Shared by every customer; never disposed with one person.

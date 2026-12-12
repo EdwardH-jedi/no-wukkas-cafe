@@ -206,7 +206,7 @@ export function buildMachine(root: THREE.Object3D, ceramicM: THREE.Material): Ma
     for (const z of [-0.2, 0.36]) b.cyl(0.018, 0.022, 0.02, blackM, x, 0.01, z, 14);
 
   // Cup shelf: a lipped plate, its gallery rail and the cups warming on it.
-  b.add(new RoundedBoxGeometry(0.74, 0.012, 0.32, 2, 0.005), steelM, 0, 0.496, -0.06);
+  b.add(new RoundedBoxGeometry(0.74, 0.012, 0.32, 1, 0.005), steelM, 0, 0.496, -0.06);
   for (const x of [-0.35, -0.117, 0.117, 0.35])
     for (const z of [-0.2, 0.08]) b.cyl(0.004, 0.004, 0.05, steelM, x, 0.52, z, 8);
   for (const z of [-0.2, 0.08])
@@ -214,20 +214,17 @@ export function buildMachine(root: THREE.Object3D, ceramicM: THREE.Material): Ma
   for (const x of [-0.35, 0.35])
     b.add(new THREE.CylinderGeometry(0.004, 0.004, 0.28, 8), steelM, x, 0.545, -0.06, Math.PI / 2);
   const cup = [
-    [0.018, 0],
-    [0.02, 0.002],
+    [0.019, 0],
     [0.03, 0.022],
     [0.037, 0.05],
-    [0.035, 0.05],
     [0.027, 0.02],
-    [0, 0.008],
   ] as const;
   for (let i = 0; i < 7; i++)
     for (const z of [-0.14, -0.045, 0.04]) {
       if ((i * 3 + Math.round(z * 100)) % 5 === 0) continue; // a few are out being used
       const x = -0.285 + i * 0.095;
-      b.add(lathe(cup, 14), ceramicM, x, 0.503, z);
-      if ((i + (z < -0.1 ? 1 : 0)) % 2 === 0) b.add(lathe(cup, 14), ceramicM, x, 0.529, z);
+      b.add(lathe(cup, 12), ceramicM, x, 0.503, z);
+      if ((i + (z < -0.1 ? 1 : 0)) % 2 === 0) b.add(lathe(cup, 12), ceramicM, x, 0.529, z);
     }
 
   // Drip tray with a proper grate.
@@ -238,8 +235,8 @@ export function buildMachine(root: THREE.Object3D, ceramicM: THREE.Material): Ma
 
   // Group heads: a chrome bell on a neck, bolts round the collar.
   for (const x of [-0.2, 0.2]) {
-    b.add(lathe(GROUP_PROFILE, 40), steelM, x, 0, 0.27);
-    b.add(new THREE.TorusGeometry(0.0575, 0.0022, 8, 40), blackM, x, 0.174, 0.27, Math.PI / 2);
+    b.add(lathe(GROUP_PROFILE, 30), steelM, x, 0, 0.27);
+    b.add(new THREE.TorusGeometry(0.0575, 0.0022, 5, 30), blackM, x, 0.174, 0.27, Math.PI / 2);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.3;
       b.cyl(0.005, 0.005, 0.006, trayM, x + Math.sin(a) * 0.042, 0.243, 0.27 + Math.cos(a) * 0.042);
@@ -315,11 +312,11 @@ export function buildMachine(root: THREE.Object3D, ceramicM: THREE.Material): Ma
   root.add(grinder);
   const gb = new StaticBuilder();
   const bodyM = std({ color: '#201d1b', roughness: 0.4 });
-  gb.add(new RoundedBoxGeometry(0.19, 0.2, 0.2, 4, 0.03), bodyM, 0, 0.25, -0.02);
-  gb.add(new RoundedBoxGeometry(0.15, 0.2, 0.15, 4, 0.02), bodyM, 0, 0.1, -0.045);
-  gb.add(new RoundedBoxGeometry(0.2, 0.022, 0.3, 3, 0.009), bodyM, 0, 0.011, 0.03);
-  gb.add(new RoundedBoxGeometry(0.15, 0.006, 0.11, 2, 0.002), steelM, 0, 0.024, 0.115);
-  gb.add(new RoundedBoxGeometry(0.13, 0.1, 0.01, 3, 0.004), steelM, 0, 0.275, 0.081);
+  gb.add(new RoundedBoxGeometry(0.19, 0.2, 0.2, 3, 0.03), bodyM, 0, 0.25, -0.02);
+  gb.add(new RoundedBoxGeometry(0.15, 0.2, 0.15, 2, 0.02), bodyM, 0, 0.1, -0.045);
+  gb.add(new RoundedBoxGeometry(0.2, 0.022, 0.3, 2, 0.009), bodyM, 0, 0.011, 0.03);
+  gb.add(new RoundedBoxGeometry(0.15, 0.006, 0.11, 1, 0.002), steelM, 0, 0.024, 0.115);
+  gb.add(new RoundedBoxGeometry(0.13, 0.1, 0.01, 1, 0.004), steelM, 0, 0.275, 0.081);
   for (const x of [-0.03, 0.03])
     gb.add(
       new THREE.CylinderGeometry(0.011, 0.011, 0.008, 18),

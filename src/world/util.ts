@@ -167,7 +167,14 @@ export class StaticBuilder {
     this.add(new THREE.CylinderGeometry(rt, rb, h, seg), mat, x, y, z);
   }
 
-  build(parent: THREE.Object3D, cast: boolean, receive: boolean): THREE.Mesh[] {
+  /** `zone` splits the paints by where a piece stands (its centre), so a part of the room that's out
+   *  of view is skipped whole instead of drawn with the rest. */
+  build(
+    parent: THREE.Object3D,
+    cast: boolean,
+    receive: boolean,
+    zone: (x: number, z: number) => number = () => 0,
+  ): THREE.Mesh[] {
     const out: THREE.Mesh[] = [];
     const meshes = new Map<THREE.Material, THREE.BufferGeometry[]>();
     const paints = new Map<string, THREE.Material>();
@@ -178,15 +185,19 @@ export class StaticBuilder {
       }
       const roughness = Math.round(mat.roughness * 4) / 4;
       const metalness = mat.metalness > 0.45 ? 0.85 : 0;
-      const key = `${roughness}|${metalness}|${mat.side}`;
-      let shared = paints.get(key);
-      if (!shared) {
-        shared = std({ roughness, metalness, side: mat.side, vertexColors: true });
-        paints.set(key, shared);
-        meshes.set(shared, []);
+      for (const g of list) {
+        bakeColour(g, mat.color);
+        g.computeBoundingBox();
+        const c = (g.boundingBox as THREE.Box3).getCenter(tmpP);
+        const key = `${roughness}|${metalness}|${mat.side}|${zone(c.x, c.z)}`;
+        let shared = paints.get(key);
+        if (!shared) {
+          shared = std({ roughness, metalness, side: mat.side, vertexColors: true });
+          paints.set(key, shared);
+          meshes.set(shared, []);
+        }
+        (meshes.get(shared) as THREE.BufferGeometry[]).push(g);
       }
-      for (const g of list) bakeColour(g, mat.color);
-      (meshes.get(shared) as THREE.BufferGeometry[]).push(...list);
     }
     for (const [mat, list] of meshes) {
       const merged = mergeGeometries(list, false);

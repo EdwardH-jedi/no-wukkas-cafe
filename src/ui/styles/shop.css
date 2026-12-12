@@ -134,6 +134,9 @@
   color: #e6ebe4;
   box-shadow: none;
 }
+.ss-grid button[data-status='locked'] .best {
+  color: inherit; /* the paper's green ink is lost on the dark docket */
+}
 .ss-grid button[data-status='locked'] .state {
   background: rgba(10, 20, 15, 0.32);
 }

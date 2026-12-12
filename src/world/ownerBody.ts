@@ -53,7 +53,7 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
       sb.add(limb([s * 0.1, 0.47, 0.01], [s * 0.102, 0.09, 0], 0.07, 0.066, 18), denim);
       sb.add(limb([s * 0.102, 0.125, 0], [s * 0.102, 0.085, 0], 0.071, 0.07, 18), seam); // turn-ups
       sb.add(
-        new THREE.SphereGeometry(0.056, 18, 12),
+        new THREE.SphereGeometry(0.056, 12, 8),
         boot,
         s * 0.104,
         0.055,
@@ -63,7 +63,7 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
         0,
         [1, 0.9, 2.35],
       );
-      sb.add(new RoundedBoxGeometry(0.108, 0.024, 0.27, 2, 0.01), sole, s * 0.104, 0.012, 0.055);
+      sb.add(new RoundedBoxGeometry(0.108, 0.024, 0.27, 1, 0.01), sole, s * 0.104, 0.012, 0.055);
     }
   });
 
@@ -119,14 +119,14 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
   const apronM = std({ map: apronT, roughness: 0.95, side: THREE.DoubleSide });
   part(torso, (sb) => {
     const wear = (m: THREE.Material, o: Wrap): void => sb.add(wrap(TORSO, o), m);
-    wear(shirt, { y: [-0.08, 0.68], seg: [36, 24] });
-    wear(apronM, { y: [-0.34, 0.5], arc: apronArc, off: 0.013, seg: [24, 30], print: APRON_HALF });
+    wear(shirt, { y: [-0.08, 0.68], seg: [28, 18] });
+    wear(apronM, { y: [-0.34, 0.5], arc: apronArc, off: 0.013, seg: [16, 20], print: APRON_HALF });
     wear(strapM, { y: [0.1, 0.122], off: 0.0155, seg: [36, 1] }); // apron strings
     for (const s of [-1, 1])
       sb.add(limb([s * 0.104, 0.49, 0.128], [s * 0.07, 0.635, 0.035], 0.008, 0.008, 8), strapM);
     // Collar, placket and buttons above the bib.
     sb.add(
-      new THREE.TorusGeometry(0.071, 0.017, 10, 28),
+      new THREE.TorusGeometry(0.071, 0.017, 7, 22),
       shirt,
       0,
       0.665,
@@ -144,7 +144,7 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
     for (const y of [0.27, 0.3, 0.33]) towel(y, y + 0.014, stripeM, 0.0215);
     wear(linen, { y: [0.36, 0.585], arc: () => [1.95, 2.5], off: 0.016, seg: [5, 6] });
     sb.add(
-      new RoundedBoxGeometry(0.082, 0.014, 0.185, 2, 0.006),
+      new RoundedBoxGeometry(0.082, 0.014, 0.185, 1, 0.006),
       linen,
       0.112,
       0.606,
@@ -161,11 +161,11 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
     shoulder.position.set(side * 0.222, 0.545, 0);
     torso.add(shoulder);
     part(shoulder, (sb) => {
-      sb.add(new THREE.SphereGeometry(0.068, 20, 14), shirt, 0, -0.012, 0, 0, 0, 0, [0.95, 1, 1]);
+      sb.add(new THREE.SphereGeometry(0.068, 16, 10), shirt, 0, -0.012, 0, 0, 0, 0, [0.95, 1, 1]);
       sb.add(limb([0, -0.01, 0], [0, -0.25, 0], 0.066, 0.056, 20), shirt);
       // Sleeves shoved up to the elbow.
       sb.add(
-        new THREE.TorusGeometry(0.053, 0.011, 8, 24),
+        new THREE.TorusGeometry(0.053, 0.011, 6, 18),
         shirt,
         0,
         -0.25,
@@ -175,7 +175,7 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
         0,
         [1, 1, 1.5],
       );
-      sb.add(new THREE.SphereGeometry(0.048, 16, 12), skin, 0, -0.28, 0);
+      sb.add(new THREE.SphereGeometry(0.048, 12, 8), skin, 0, -0.28, 0);
     });
     const elbow = new THREE.Group();
     elbow.position.y = -0.28;
@@ -184,7 +184,7 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
       sb.add(limb([0, 0.01, 0], [0, -0.09, 0], 0.047, 0.05, 18), skin);
       sb.add(limb([0, -0.09, 0], [0, -0.225, 0], 0.05, 0.034, 18), skin);
       sb.add(
-        new THREE.SphereGeometry(0.042, 18, 14),
+        new THREE.SphereGeometry(0.042, 14, 9),
         skin,
         0,
         -0.25,
@@ -207,7 +207,7 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
           skin,
         );
         sb.add(
-          new THREE.SphereGeometry(0.0092, 10, 8),
+          new THREE.SphereGeometry(0.0092, 7, 5),
           skin,
           x * 0.92,
           -0.31 + Math.abs(i - 1.6) * 0.006,
@@ -217,7 +217,7 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
       if (side > 0) {
         // The watch he taps.
         sb.add(
-          new THREE.TorusGeometry(0.036, 0.007, 8, 24),
+          new THREE.TorusGeometry(0.036, 0.007, 5, 18),
           sole,
           0,
           -0.2,
@@ -259,7 +259,7 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
   headG.position.y = 0.82;
   torso.add(headG);
   part(headG, (sb) => {
-    sb.add(new THREE.SphereGeometry(0.118, 32, 24), skin, 0, 0, 0, 0, 0, 0, [0.95, 1.06, 1]);
+    sb.add(new THREE.SphereGeometry(0.118, 26, 18), skin, 0, 0, 0, 0, 0, 0, [0.95, 1.06, 1]);
     for (const [r, from, len] of [
       [0.1235, 0.33, 0.25],
       [0.1215, 0.29, 0.31], // a shorter layer fades the edge
@@ -267,8 +267,8 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
       sb.add(
         new THREE.SphereGeometry(
           r,
-          32,
-          12,
+          24,
+          7,
           Math.PI / 2 + 0.98,
           Math.PI * 2 - 1.96,
           Math.PI * from,
@@ -308,7 +308,7 @@ export function buildOwnerBody(root: THREE.Object3D): OwnerBody {
       );
     }
     sb.add(
-      new THREE.SphereGeometry(0.026, 18, 14),
+      new THREE.SphereGeometry(0.026, 14, 10),
       noseM,
       0,
       -0.01,

@@ -18,6 +18,17 @@ describe('StaticBuilder', () => {
     expect([colour.getX(47), colour.getZ(47)]).toEqual([0, 1]);
   });
 
+  it('splits a paint by zone, so a part of the room out of view can be culled', () => {
+    const b = new StaticBuilder();
+    const paint = std({ color: '#ff0000' });
+    for (const x of [-3, 3, 4]) b.box(1, 1, 1, paint, x, 0, 0);
+    const meshes = b.build(new THREE.Group(), false, false, (x) => (x < 0 ? 0 : 1));
+    expect(meshes.map((m) => m.geometry.index?.count)).toEqual([36, 72]);
+    meshes.forEach((m) => m.geometry.computeBoundingBox());
+    expect(meshes[0]!.geometry.boundingBox!.max.x).toBeLessThan(0);
+    expect(meshes[1]!.geometry.boundingBox!.min.x).toBeGreaterThan(0);
+  });
+
   it('keeps textured, see-through and unlit materials on their own meshes', () => {
     const b = new StaticBuilder();
     const map = new THREE.Texture();

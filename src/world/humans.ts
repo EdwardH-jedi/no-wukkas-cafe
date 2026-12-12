@@ -62,10 +62,10 @@ export function makeHuman(look: CustomerLook): HumanHandle {
   const legs: THREE.Mesh[] = [];
   for (const s of [-1, 1]) {
     const lp = new Parts();
-    lp.put(limb([0, 0.02, 0], [0, -0.4, 0.008], 0.074 * b, 0.056 * b, 14), look.legs);
-    lp.put(limb([0, -0.4, 0.008], [0, -0.775, 0], 0.056 * b, 0.05 * b, 14), look.legs);
+    lp.put(limb([0, 0.02, 0], [0, -0.4, 0.008], 0.074 * b, 0.056 * b, 10), look.legs);
+    lp.put(limb([0, -0.4, 0.008], [0, -0.775, 0], 0.056 * b, 0.05 * b, 10), look.legs);
     lp.put(
-      new THREE.SphereGeometry(0.05, 14, 8).scale(1, 0.75, 2.1).translate(0, -0.805, 0.045),
+      new THREE.SphereGeometry(0.05, 10, 6).scale(1, 0.75, 2.1).translate(0, -0.805, 0.045),
       SHOE,
     );
     lp.put(new THREE.BoxGeometry(0.092, 0.018, 0.2).translate(0, -0.85, 0.045), SOLE);
@@ -88,7 +88,7 @@ export function makeHuman(look: CustomerLook): HumanHandle {
     depthWrite: false,
   });
   const face = new THREE.Mesh(
-    new THREE.SphereGeometry(0.1205, 18, 12, Math.PI / 2 - 0.95, 1.9, Math.PI / 2 - 0.85, 1.7),
+    new THREE.SphereGeometry(0.1205, 14, 10, Math.PI / 2 - 0.95, 1.9, Math.PI / 2 - 0.85, 1.7),
     faceM,
   );
   face.position.set(0, 1.66 - NECK, 0);

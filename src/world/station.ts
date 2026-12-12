@@ -106,7 +106,7 @@ export function buildStation(scene: THREE.Scene): Station {
   root.add(porta);
   const pb = new StaticBuilder();
   pb.cyl(0.05, 0.044, 0.03, steelM, 0, 0, 0, 40);
-  pb.add(new THREE.TorusGeometry(0.05, 0.0028, 8, 40), steelM, 0, 0.014, 0, Math.PI / 2);
+  pb.add(new THREE.TorusGeometry(0.05, 0.0028, 6, 32), steelM, 0, 0.014, 0, Math.PI / 2);
   pb.cyl(0.043, 0.03, 0.014, steelM, 0, -0.021, 0, 32);
   // Handle: a chrome ferrule, then a grip that swells toward the end.
   const grip = Math.PI / 2 - 0.12;
@@ -125,7 +125,7 @@ export function buildStation(scene: THREE.Scene): Station {
       0,
       s * 0.28,
     );
-  pb.build(porta, true, false);
+  pb.build(porta, false, false);
   const mound = new THREE.Mesh(
     new THREE.SphereGeometry(0.044, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2),
     std({ color: '#3d2412', roughness: 1 }),
@@ -154,7 +154,7 @@ export function buildStation(scene: THREE.Scene): Station {
     ),
     ceramicM,
   );
-  saucer.castShadow = saucer.receiveShadow = true;
+  saucer.receiveShadow = true;
   cup.add(saucer);
   const ri = RIM;
   const cupShell = new THREE.Mesh(
@@ -177,7 +177,6 @@ export function buildStation(scene: THREE.Scene): Station {
     ),
     ceramicM,
   );
-  cupShell.castShadow = true;
   cupShell.receiveShadow = true;
   cup.add(cupShell);
   const handle = new THREE.Mesh(
@@ -224,7 +223,6 @@ export function buildStation(scene: THREE.Scene): Station {
   const jugM = steel();
   jugM.side = THREE.DoubleSide;
   const jugMesh = new THREE.Mesh(jugGeo, jugM);
-  jugMesh.castShadow = true;
   jugBody.add(jugMesh);
   const jugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 8, 16, Math.PI), jugM);
   jugHandle.position.set(-0.046, 0.06, 0);

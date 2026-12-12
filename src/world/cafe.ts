@@ -26,6 +26,8 @@ export interface Cafe {
   refreshText(): void;
   /** Chairs down for a day's trade, or still up on the tables (before opening). */
   setOpen(open: boolean): void;
+  /** Draw the sun's shadows again (they're kept between frames). */
+  refreshShadows(): void;
 }
 
 const RX = 4.6;
@@ -75,7 +77,7 @@ function buildShell(room: StaticBuilder, shell: StaticBuilder): void {
   for (const z of [-6.1, -4.4, -2.7, -1.0])
     room.box(RX * 2, 0.2, 0.13, PAINT.darkWood, 0, H - 0.1, z);
   room.add(
-    new THREE.CylinderGeometry(0.17, 0.17, DEPTH, 28),
+    new THREE.CylinderGeometry(0.17, 0.17, DEPTH, 24),
     PAINT.steel,
     3.3,
     H - 0.42,
@@ -83,7 +85,7 @@ function buildShell(room: StaticBuilder, shell: StaticBuilder): void {
     Math.PI / 2,
   );
   for (let z = FZ + 0.6; z < BZ; z += 1.1)
-    room.add(new THREE.TorusGeometry(0.172, 0.01, 4, 28), PAINT.steel, 3.3, H - 0.42, z);
+    room.add(new THREE.TorusGeometry(0.172, 0.01, 3, 18), PAINT.steel, 3.3, H - 0.42, z);
 
   // The shopfront, and above and beside it enough wall (out of sight) to keep the low sun out of
   // everywhere but the window.
@@ -132,7 +134,7 @@ function buildCounter(b: Builders): void {
   // Knock box between the grinder and the machine.
   props.cyl(0.07, 0.064, 0.12, PAINT.steel, -1.55, CT + 0.06, -0.72, 32);
   props.add(
-    new THREE.TorusGeometry(0.07, 0.005, 8, 36),
+    new THREE.TorusGeometry(0.07, 0.005, 5, 28),
     PAINT.rubber,
     -1.55,
     CT + 0.12,
@@ -260,7 +262,8 @@ export function buildCafe(scene: THREE.Scene): Cafe {
   buildShell(room, shell);
   buildCounter(b);
   counterTop(b);
-  pastryCabinet(b, 2.75, -0.35);
+  const cabinet = new StaticBuilder(); // on its own: out of view from the machine and the till
+  pastryCabinet({ ...b, props: cabinet }, 2.75, -0.35);
   furnish(b, chairsUp, chairsDown);
   for (const [x, z, s] of [
     [-4.1, -6.35, 1.45],
@@ -320,11 +323,11 @@ export function buildCafe(scene: THREE.Scene): Cafe {
   scene.add(street);
 
   // ---------------------------------------------------------------- light
-  for (const x of [-1.5, -0.2, 1.1]) {
-    const pl = new THREE.PointLight('#ffc98a', 2, 0, 2);
-    pl.position.copy(pendant(b, x, H, -0.75));
-    scene.add(pl);
-  }
+  // Three lamps, lit by one light in the middle: every light is paid for at every pixel.
+  for (const x of [-1.5, 1.1]) pendant(b, x, H, -0.75);
+  const lamps = new THREE.PointLight('#ffc98a', 5, 0, 2);
+  lamps.position.copy(pendant(b, -0.2, H, -0.75));
+  scene.add(lamps);
   scene.add(new THREE.HemisphereLight('#fff1dc', '#6a4c38', 0.62));
   // Early sun, low over the terraces: it comes in through the shop window and lies across the floor.
   const sun = new THREE.DirectionalLight('#ffcd94', 6);
@@ -345,6 +348,9 @@ export function buildCafe(scene: THREE.Scene): Cafe {
     near: 1,
     far: 24,
   });
+  // Only what stands still casts in the sun (station.ts's moving parts don't), so its shadows are
+  // drawn once and again when the chairs come down, not every frame.
+  sun.shadow.autoUpdate = false;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
@@ -366,14 +372,27 @@ export function buildCafe(scene: THREE.Scene): Cafe {
     ...shell.build(scene, true, true),
     ...ground.build(scene, false, false),
   ]);
-  behind(1, [...b.props.build(scene, true, true), ...b.quiet.build(scene, false, true)]);
+  /** The customers' floor, the counter, and what stands either side of the player. */
+  const zone = (x: number, z: number): number => (z < -1.4 ? 0 : x > 1.6 ? 1 : x < -2.4 ? 2 : 3);
+  behind(1, [
+    ...b.props.build(scene, true, true, zone),
+    ...b.quiet.build(scene, false, true, zone),
+    ...cabinet.build(scene, true, true),
+  ]);
   b.glass.build(scene, false, false);
   b.glow.build(scene, false, false);
   const up = behind(1, chairsUp.build(scene, true, true));
   const down = behind(1, chairsDown.build(scene, true, true));
+  const refreshShadows = (): void => {
+    sun.shadow.needsUpdate = true;
+  };
+  let isOpen: boolean | null = null;
   const setOpen = (open: boolean): void => {
+    if (open === isOpen) return;
+    isOpen = open;
     for (const m of up) m.visible = !open;
     for (const m of down) m.visible = open;
+    refreshShadows();
   };
   setOpen(false);
 
@@ -383,5 +402,6 @@ export function buildCafe(scene: THREE.Scene): Cafe {
       redraw(glowT, drawGlow);
     },
     setOpen,
+    refreshShadows,
   };
 }

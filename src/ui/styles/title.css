@@ -119,7 +119,7 @@
 #ui .mode.primary:focus-visible {
   outline-color: var(--ink);
 }
-#ui .mode.primary:hover {
+#ui .mode.primary:is(:hover, :active) {
   background: #f8d06a;
 }
 .mode.primary b {

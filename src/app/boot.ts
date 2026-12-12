@@ -76,6 +76,7 @@ export async function boot(): Promise<void> {
   void document.fonts.ready.then(() => {
     for (const v of [cafe, station, owner]) v.refreshText();
   });
+  canvas.addEventListener('webglcontextrestored', () => cafe.refreshShadows());
   const crowd = createCrowd(scene);
   const ibisView = createIbisView(scene);
   const rig = createCameraRig();
