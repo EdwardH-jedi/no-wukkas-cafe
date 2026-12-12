@@ -579,3 +579,8 @@ Every item here is Edward's; none is a checkbox for the autopilot. State on 2026
   `npm test` 127 files / 991 tests.
 - 2026-12-08 M8-2 done on `opus/nwc-M8-2` (local): staged subtitles + Scores-board cost for the override; unit 1009. Edward: DECISIONS Q9.
 - 2026-12-08 M8-3 done on `opus/nwc-M8-3` (local): colour-blind palette + in-game reduce motion; Q9 answered (keep); unit 1014.
+- 2026-12-12 Visual polish done on `feat/visual-polish` (local, on top of `opus/nwc-M8-3`): café, street, machine, people,
+  title, week and ticket rail. Draw calls 114 → 69 (1024×640) and 102 → 57 (390×844) with three customers; render CPU per
+  frame level with M8-3 in software GL; triangles about 2.2×. Unit 1021. E2E never green in one run here: `audioSmoke`
+  (failed clip), `listening` (sound lab) and `trialCaptions` ×2 also fail on 08011cf; `ibis`, `perf` 1024×640 and `casting`
+  time out now and then when the machine is busy, and pass alone. Not tried on a phone. Later: split `world/decor.ts` (507 lines).
