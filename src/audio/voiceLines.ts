@@ -28,6 +28,8 @@ export interface VoiceDeps {
   voiceOn(): boolean;
   voiceVolume(): number;
   paused(): boolean;
+  /** Where `speaker`'s clips connect: the voice analyser, or a spatialiser in front of it (VR). */
+  input(speaker: string): AudioNode | null;
 }
 
 export interface VoiceLines {
@@ -238,7 +240,7 @@ export function createVoiceLines(deps: VoiceDeps): VoiceLines {
         if (my !== gen || !graph) return;
         const c = graph.ctx;
         const g = c.createGain();
-        g.connect(graph.analyser);
+        g.connect(deps.input(req.speaker) ?? graph.analyser);
         const r: PlayRecord = {
           id: ids.join('+'),
           speaker: req.speaker,
@@ -322,7 +324,7 @@ export function createVoiceLines(deps: VoiceDeps): VoiceLines {
         const s = ctx.createBufferSource();
         s.buffer = buf;
         s.playbackRate.value = clip.playback.rate;
-        s.connect(g).connect(graph.analyser);
+        s.connect(g).connect(deps.input(req.speaker) ?? graph.analyser);
         const r: PlayRecord = {
           id: clip.dialogueId,
           speaker: req.speaker,

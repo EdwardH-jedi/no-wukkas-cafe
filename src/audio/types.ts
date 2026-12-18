@@ -10,6 +10,11 @@ export type Bus = 'voice' | 'music' | 'ambience' | 'sfx';
  *  audio; error: something failed; off: voice turned off; locked: before the first click. */
 export type AudioStatus = 'locked' | 'ok' | 'fallback' | 'blocked' | 'error' | 'off';
 
+/** Puts a speaker's voice somewhere in the room: given the speaker, the context and the analyser
+ *  every voice ends in, it returns the node that speaker's clips connect to (it must feed `out`).
+ *  Null by default, so the flat game's voices connect straight to the analyser as before. */
+export type VoiceRoute = (speaker: string, ctx: AudioContext, out: AudioNode) => AudioNode;
+
 export interface VoiceRequest {
   speaker: string;
   text: string;
@@ -72,6 +77,8 @@ export interface AudioManager {
   masterPeak(): number;
   /** Call from inside a user gesture. Safe to call often. */
   unlock(): void;
+  /** Route each speaker's clips (VR spatial audio, src/vr/spatialVoice.ts). Null = straight out. */
+  voiceRoute: VoiceRoute | null;
   say(req: VoiceRequest, hooks?: VoiceHooks): void;
   /** Say the last line again. Returns it, or null if nothing has been said. */
   replay(hooks?: VoiceHooks): VoiceRequest | null;
