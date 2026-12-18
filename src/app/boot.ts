@@ -239,9 +239,18 @@ export async function boot(): Promise<void> {
   let last = performance.now();
   const driver = createFrameDriver(app, sampleInput);
 
+  // `?vrpreview=1`: the VR order board and positional voices in the flat view, to look at and
+  // listen to without a headset (src/vr). Off by default; the flat game never loads src/vr.
+  let vr: { update(dt: number, now: number): void } | null = null;
+  if (params.has('vrpreview'))
+    void import('../vr').then(({ createVrPresentation }) => {
+      vr = createVrPresentation({ scene, camera }, { getRush: () => app.rush, audio, crowd });
+    });
+
   const frame = (ts: number): void => {
     requestAnimationFrame(frame);
     driver.frame((ts - last) / 1000);
+    vr?.update((ts - last) / 1000, ts / 1000);
     last = ts;
     renderer.render(scene, camera);
   };

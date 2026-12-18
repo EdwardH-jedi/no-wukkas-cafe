@@ -17,7 +17,7 @@ import { audioContextClass, createGraph, type AudioGraph } from './graph';
 import { duckLevel } from './musicPatterns';
 import { loadAudioPrefs, saveAudioPrefs } from './prefs';
 import { createStatusBoard } from './status';
-import type { AudioManager, Bus } from './types';
+import type { AudioManager, Bus, VoiceRoute } from './types';
 import { createVoiceLines } from './voiceLines';
 
 export type { AudioManager, AudioStatus, Bus, PlayRecord, VoiceHooks, VoiceRequest } from './types';
@@ -44,6 +44,7 @@ export function createAudioManager(
   let voicePref = saved.voiceOn; // what gets saved
   let graph: AudioGraph | null = null;
   let paused = false;
+  let route: VoiceRoute | null = null;
   const board = createStatusBoard();
   const clips = createClipCache(base, () => graph?.ctx ?? null);
   const okMessage = (): string =>
@@ -58,6 +59,7 @@ export function createAudioManager(
     voiceOn: () => voiceEnabled,
     voiceVolume: () => vol.voice,
     paused: () => paused,
+    input: (speaker) => (graph && route ? route(speaker, graph.ctx, graph.analyser) : null),
   });
 
   const save = (): void => {
@@ -136,6 +138,12 @@ export function createAudioManager(
       } catch (e) {
         board.set('error', `Sound failed to start: ${(e as Error).message}`);
       }
+    },
+    get voiceRoute() {
+      return route;
+    },
+    set voiceRoute(r: VoiceRoute | null) {
+      route = r;
     },
     say: voice.say,
     replay: voice.replay,
