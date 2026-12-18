@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import basicSsl from '@vitejs/plugin-basic-ssl';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { devTools } from './scripts/vite-dev-tools.ts';
@@ -20,10 +22,27 @@ export default defineConfig({
   // Pages path (/<repo>/) or "/" for a custom domain.
   base: process.env.NWC_BASE ?? '/',
   // devTools: dev-server-only plumbing for the audio review pages in dev/ (never built).
-  plugins: [voiceAssets(import.meta.dirname), devTools(import.meta.dirname), siteUrl()],
+  // NWC_HTTPS=1 (npm run dev:vr): a self-signed certificate, because WebXR needs a secure context
+  // and the Quest reaches the dev server over the LAN (docs/VR-PLAN.md §2).
+  plugins: [
+    voiceAssets(import.meta.dirname),
+    devTools(import.meta.dirname),
+    siteUrl(),
+    ...(process.env.NWC_HTTPS === '1' ? [basicSsl()] : []),
+  ],
   server: { port: DEV_PORT, strictPort: true },
   preview: { port: 4183, strictPort: true },
-  build: { target: 'es2022', chunkSizeWarningLimit: 900 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 900,
+    // Two pages: the game, and the VR prototype (vr.html → src/vr/main.ts).
+    rolldownOptions: {
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        vr: resolve(import.meta.dirname, 'vr.html'),
+      },
+    },
+  },
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
