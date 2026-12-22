@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { sydneyDay } from '../../src/app/sydneyDay';
+import { dayLabel, nextDayStart, sydneyDay } from '../../src/app/sydneyDay';
+
+describe('nextDayStart', () => {
+  it('is the very moment the day turns over, all year and when the clocks change', () => {
+    for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 2); t += 86_400_000) {
+      const day = sydneyDay(new Date(t));
+      const next = nextDayStart(day);
+      expect(sydneyDay(new Date(next - 1))).toBe(day);
+      expect(sydneyDay(new Date(next))).not.toBe(day);
+    }
+  });
+});
+
+describe('dayLabel', () => {
+  it('names the day itself, whatever the time zone here', () => {
+    expect(dayLabel('2026-12-22')).toBe('Tue 22 Dec 2026');
+    expect(dayLabel('2027-01-01')).toBe('Fri 1 Jan 2027');
+  });
+});
 
 describe('sydneyDay', () => {
   it('turns over at midnight in Sydney, in summer time and out of it', () => {

@@ -1,15 +1,19 @@
 // "Can you understand this order?": the daily listening challenge, opened by `?listen` instead of
 // the café (src/main.ts). Three orders, one at a time: hear it, choose, ring it up, see what was
-// said, next. The voice is the browser's own; if it can't speak, the order is shown to read.
+// said, next; then the day's docket (ui/listenResult.ts), which is also what opens for the rest of
+// that day. The voice is the browser's own; if it can't speak, the order is shown to read.
 // The timers here are presentation (AGENTS.md §4.3): there is no game clock on this screen.
 
 import { sydneyDay } from '../app/sydneyDay';
 import { createTts, type Tts, type TtsStyle } from '../audio/voice';
 import { createRng } from '../core/rng';
+import { createListenStore } from '../core/save/listen';
+import { browserStorage } from '../core/save/storage';
 import { CUSTOMERS } from '../data/customers';
 import { ORDER_LINES } from '../data/orders';
 import { voiceProfile } from '../data/voice/profiles';
 import { dailyChallenge, type ChallengeOrder } from '../sim/challenge';
+import { scoreOf, type DailyResult, type OrderResult } from '../sim/dailyResult';
 import { PACE_RATE, wrongFields } from '../sim/listening';
 import { applyA11y } from './a11y';
 import {
@@ -19,11 +23,11 @@ import {
   listensText,
   noVoiceHtml,
   pipsHtml,
-  resultHtml,
   roundHtml,
   ROUNDS,
   type Choice,
 } from './listenHtml';
+import { showResult } from './listenResult';
 import { loadListenSettings } from './settings';
 import './styles/listen.css';
 
@@ -49,16 +53,44 @@ export function openListen(): void {
   const root = document.createElement('main');
   root.id = 'listen';
   (document.getElementById('ui') as HTMLElement).append(root);
-  runChallenge(root, sydneyDay(), createTts());
+
+  const day = sydneyDay();
+  const tts = createTts();
+  const store = createListenStore(browserStorage());
+  const show = (result: DailyResult, practised: number | null): void =>
+    showResult(root, { result, practised, onPractise: () => practise(result) });
+  /** The same three again. The day's result, and what is sent, stay as they are. */
+  const practise = (result: DailyResult): void => {
+    runChallenge(root, day, tts, true, (orders) => {
+      show(result, scoreOf(orders));
+      root.querySelector('h1')?.focus();
+    });
+    root.querySelector<HTMLButtonElement>('[data-act="hear"]:not([hidden])')?.focus();
+  };
+
+  const kept = store.on(day);
+  if (kept) show(kept, null);
+  else
+    runChallenge(root, day, tts, false, (orders) => {
+      show(store.finish(day, orders), null);
+      root.querySelector('h1')?.focus();
+    });
 }
 
-function runChallenge(root: HTMLElement, day: string, tts: Tts): void {
+function runChallenge(
+  root: HTMLElement,
+  day: string,
+  tts: Tts,
+  practice: boolean,
+  onDone: (orders: OrderResult[]) => void,
+): void {
   const orders = dailyChallenge(day, ORDER_LINES, createRng);
-  const results: boolean[] = [];
-  let read = 0;
+  const done: OrderResult[] = [];
+  const marks = (): boolean[] => done.map((o) => o.caught);
 
   root.dataset.listenScreen = 'round';
   root.dataset.day = day;
+  delete root.dataset.score;
   root.innerHTML = roundHtml();
   const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => root.querySelector(sel) as T;
   const hear = $<HTMLButtonElement>('[data-act="hear"]');
@@ -157,14 +189,14 @@ function runChallenge(root: HTMLElement, day: string, tts: Tts): void {
 
   const startRound = (): void => {
     quiet();
-    order = orders[results.length] as ChallengeOrder;
+    order = orders[done.length] as ChallengeOrder;
     choice = freshChoice();
     listens = 0;
     asText = false;
     rung = false;
-    root.dataset.round = String(results.length + 1);
-    $('.lqNo').textContent = `Order ${results.length + 1} of ${ROUNDS}`;
-    $('.lqPips').innerHTML = pipsHtml(results, results.length);
+    root.dataset.round = String(done.length + 1);
+    $('.lqNo').textContent = `${practice ? 'Practice' : 'Order'} ${done.length + 1} of ${ROUNDS}`;
+    $('.lqPips').innerHTML = pipsHtml(marks(), done.length);
     const who = CUSTOMERS.find((c) => c.id === order.customer);
     $('.lqWho b').textContent = who?.name ?? order.customer;
     $('.lqWho span').textContent = who?.tag ?? '';
@@ -182,26 +214,27 @@ function runChallenge(root: HTMLElement, day: string, tts: Tts): void {
     if (!heard || rung) return;
     quiet();
     rung = true;
-    if (asText) read++;
-    results.push(wrongFields(heard, order.line.order).length === 0);
-    $('.lqPips').innerHTML = pipsHtml(results, results.length - 1);
+    done.push({
+      customer: order.customer,
+      caught: wrongFields(heard, order.line.order).length === 0,
+      listens,
+      read: asText,
+    });
+    $('.lqPips').innerHTML = pipsHtml(marks(), done.length - 1);
     voiceStatus.replaceChildren();
     paintHear();
     register.hidden = true;
     next.hidden = false;
     feedback.innerHTML = feedbackHtml(order.line, heard, $('.lqWho b').textContent ?? '');
-    next.textContent = results.length < ROUNDS ? 'Next order' : 'See how you went';
+    next.textContent = done.length < ROUNDS ? 'Next order' : 'See how you went';
     next.focus();
   };
 
   const finish = (): void => {
     quiet();
-    const score = results.filter(Boolean).length;
-    root.dataset.listenScreen = 'result';
-    root.dataset.score = String(score);
-    delete root.dataset.round;
-    root.innerHTML = resultHtml(score, read, location.pathname);
-    $('h1').focus();
+    window.removeEventListener('pagehide', quiet);
+    onDone(done);
+    root.scrollTo(0, 0);
   };
 
   for (const b of options)
@@ -212,7 +245,7 @@ function runChallenge(root: HTMLElement, day: string, tts: Tts): void {
   hear.onclick = say;
   ring.onclick = ringUp;
   next.onclick = () => {
-    if (results.length >= ROUNDS) return finish();
+    if (done.length >= ROUNDS) return finish();
     startRound();
     root.scrollTo(0, 0);
     (hear.hidden ? (options[0] as HTMLButtonElement) : hear).focus({ preventScroll: true });

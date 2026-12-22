@@ -123,5 +123,10 @@ for (const kind of ['missing', 'silent', 'neverStarts'] as const)
       expect(over).toBe(0);
       await page.locator('[data-act="next"]').click();
     }
-    await expect(page.locator('[data-listen-screen="result"]')).toContainText('You read them all');
+    await expect(page.locator('[data-listen-screen="result"] [data-read-only]')).toContainText(
+      'Read, not heard: this device had no voice.',
+    );
+    const over = await page.locator('#listen').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(over).toBe(0);
+    await shot(page, `${kind}-result-320`);
   });

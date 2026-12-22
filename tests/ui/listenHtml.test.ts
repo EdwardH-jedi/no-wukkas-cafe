@@ -10,7 +10,6 @@ import {
   listensText,
   marked,
   missedText,
-  resultHtml,
   roundHtml,
 } from '../../src/ui/listenHtml';
 
@@ -89,11 +88,5 @@ describe('the words on the screen', () => {
 
   it('says the voice is the browser’s, not a recording', () => {
     expect(roundHtml()).toContain('your browser’s own voice, not a recording');
-  });
-
-  it('owns up in the result when orders were read, not heard', () => {
-    expect(resultHtml(2, 0, '/')).not.toContain('read');
-    expect(resultHtml(2, 1, '/')).toContain('You read 1 of them');
-    expect(resultHtml(2, 3, '/')).toContain('You read them all');
   });
 });

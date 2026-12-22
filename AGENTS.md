@@ -77,7 +77,9 @@ Playtest log (ROADMAP 0.8): one record per shift and per Day 1 trial (served, wa
 src/
   main.ts            entry: fonts + stylesheet imports, then app/boot, or with `?listen` only the
                      daily listening challenge (ui/listen.ts, sim/challenge.ts): no three.js; keep
-                     the rush and world/ out of its imports
+                     the rush and world/ out of its imports. Its docket is ui/listenResult.ts; the
+                     day's first result is kept under `nwc.listen.v1` (core/save/listen.ts), outside
+                     the save
   app/               wiring (DOM/three glue, no game rules): boot.ts (renderer, audio, HUDs, RAF loop),
                      context.ts (the shared App state), input.ts, title.ts, trialWiring.ts,
                      rushWiring.ts + rushView.ts, practiceWiring.ts, weekWiring.ts (shift select, shop,

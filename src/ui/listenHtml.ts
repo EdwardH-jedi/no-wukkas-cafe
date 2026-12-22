@@ -168,19 +168,3 @@ export const roundHtml = (): string => `<div class="lq">
     <button type="button" class="btn lqNext" data-act="next" hidden></button>
   </div>
 </div>`;
-
-/** `read`: orders that came up as text because the device had no voice. Said out loud, so the
- *  score never claims an ear for something that was read. */
-export function resultHtml(score: number, read: number, gameUrl: string): string {
-  const note =
-    read === 0
-      ? ''
-      : `<p>${read === ROUNDS ? 'You read them all' : `You read ${read} of them`}: this device had no voice.</p>`;
-  return `<div class="lq lqResult">
-    <p class="kicker">No Wukkas Café · Surry Hills, Sydney</p>
-    <h1 tabindex="-1">${score} of ${ROUNDS}</h1>
-    <p>orders right. There are three new ones tomorrow, Sydney time.</p>
-    ${note}
-    <a class="btn" href="${esc(gameUrl)}">Work a shift in the café</a>
-  </div>`;
-}
