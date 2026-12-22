@@ -75,14 +75,20 @@ export function readNote(orders: readonly OrderResult[]): string {
   return n === orders.length ? 'read, not heard' : `${n} read, not heard`;
 }
 
-/** The message to a friend: the game and the day, a mark per order with the score, the link. It
- *  names no customer and no drink, so it spoils nothing. */
+/** Every order was listened to and none was read: only then may a score say "by ear". */
+export const allByEar = (orders: readonly OrderResult[]): boolean =>
+  orders.every((o) => o.listens > 0 && !o.read);
+
+/** The message to a friend: the game and the day, a mark per order with the score, a dare, the
+ *  link. It names no customer and no drink, so it spoils nothing. */
 export function shareText(orders: readonly OrderResult[], dayLabel: string, link: string): string {
   const marks = orders.map((o) => (o.caught ? '☕' : '✗')).join('');
   const note = readNote(orders);
+  const how = note ? ` · ${note}` : allByEar(orders) ? ' caught by ear' : ' caught';
   return [
     `No Wukkas Café · ${dayLabel}`,
-    `${marks} ${scoreOf(orders)}/${orders.length}${note && ` · ${note}`}`,
+    `${marks} ${scoreOf(orders)}/${orders.length} coffee orders${how}`,
+    'Can you catch all three?',
     link,
   ].join('\n');
 }

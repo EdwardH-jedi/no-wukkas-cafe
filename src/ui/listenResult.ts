@@ -10,7 +10,7 @@ import { resultHtml, untilText } from './listenResultHtml';
 const TICK_MS = 10_000;
 
 /** Send `text` by the first way that works here: the share sheet, the clipboard, by hand. */
-async function send(text: string, status: HTMLElement, field: HTMLTextAreaElement): Promise<void> {
+async function send(text: string, status: HTMLElement, shown: HTMLElement): Promise<void> {
   status.replaceChildren();
   if (typeof navigator.share === 'function') {
     try {
@@ -26,10 +26,8 @@ async function send(text: string, status: HTMLElement, field: HTMLTextAreaElemen
     await navigator.clipboard.writeText(text);
     status.textContent = 'Copied. Paste it to a mate.';
   } catch {
-    status.textContent = 'This browser won’t copy it for you. Copy it from here:';
-    field.hidden = false;
-    field.focus();
-    field.select();
+    status.textContent = 'This browser won’t copy it for you. It’s selected above, ready to copy.';
+    window.getSelection()?.selectAllChildren(shown);
   }
 }
 
@@ -81,8 +79,8 @@ export function showResult(
   document.addEventListener('visibilitychange', paintNext);
 
   today.onclick = () => location.reload();
-  const field = $<HTMLTextAreaElement>('[data-share-text]');
-  $('[data-act="share"]').onclick = () => void send(share, $('.lqDo .lqStatus'), field);
+  const shown = $('[data-share-text]');
+  $('[data-act="share"]').onclick = () => void send(share, $('.lqDo .lqStatus'), shown);
   $('[data-act="practise"]').onclick = () => {
     clearInterval(tick);
     document.removeEventListener('visibilitychange', paintNext);

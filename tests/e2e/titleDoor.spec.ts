@@ -26,9 +26,12 @@ for (const [width, height] of [
         ...title.querySelectorAll('h1, .hook, [data-act], #title-more, .controls summary'),
       ];
       const boxes = parts.map((e) => ({
-        name: e.getAttribute('data-act') ?? e.className ?? e.tagName,
+        name: e.getAttribute('data-act') ?? (e.className || e.tagName),
         tap: e.matches('[data-act], summary'),
-        cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1,
+        // The display font is taller than its own line; that is only cut where the box clips.
+        cut:
+          e.scrollWidth > e.clientWidth + 1 ||
+          (getComputedStyle(e).overflowY !== 'visible' && e.scrollHeight > e.clientHeight + 1),
         r: e.getBoundingClientRect(),
       }));
       const overlaps: string[] = [];

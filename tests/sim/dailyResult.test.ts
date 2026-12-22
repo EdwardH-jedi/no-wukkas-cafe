@@ -27,17 +27,17 @@ const kept = (day: string, streak: number): DailyResult => ({
 });
 
 describe('the shared text', () => {
-  it('is the game and the day, the marks with the score, and the link', () => {
+  it('is the game and the day, the marks with the score, a dare, and the link', () => {
     expect(shareText(orders([true, true, false]), 'Tue 22 Dec 2026', LINK)).toBe(
-      `No Wukkas Café · Tue 22 Dec 2026\n☕☕✗ 2/3\n${LINK}`,
+      `No Wukkas Café · Tue 22 Dec 2026\n☕☕✗ 2/3 coffee orders caught by ear\nCan you catch all three?\n${LINK}`,
     );
   });
 
   it('marks the orders in the order they came', () => {
     const line = (caught: boolean[]) => shareText(orders(caught), 'x', LINK).split('\n')[1];
-    expect(line([false, true, false])).toBe('✗☕✗ 1/3');
-    expect(line([false, false, false])).toBe('✗✗✗ 0/3');
-    expect(line([true, true, true])).toBe('☕☕☕ 3/3');
+    expect(line([false, true, false])).toBe('✗☕✗ 1/3 coffee orders caught by ear');
+    expect(line([false, false, false])).toBe('✗✗✗ 0/3 coffee orders caught by ear');
+    expect(line([true, true, true])).toBe('☕☕☕ 3/3 coffee orders caught by ear');
   });
 
   it('gives away no order, drink or customer', () => {
@@ -52,9 +52,15 @@ describe('the shared text', () => {
   it('says when orders were read, not heard', () => {
     const line = (read: number[]) =>
       shareText(orders([true, true, true], read), 'x', LINK).split('\n')[1];
-    expect(line([])).toBe('☕☕☕ 3/3');
-    expect(line([1])).toBe('☕☕☕ 3/3 · 1 read, not heard');
-    expect(line([0, 1, 2])).toBe('☕☕☕ 3/3 · read, not heard');
+    expect(line([])).toBe('☕☕☕ 3/3 coffee orders caught by ear');
+    expect(line([1])).toBe('☕☕☕ 3/3 coffee orders · 1 read, not heard');
+    expect(line([0, 1, 2])).toBe('☕☕☕ 3/3 coffee orders · read, not heard');
+  });
+
+  it('claims an ear only when every order was listened to', () => {
+    const [first, ...rest] = orders([true, true, true]);
+    const text = shareText([{ ...(first as OrderResult), listens: 0 }, ...rest], 'x', LINK);
+    expect(text.split('\n')[1]).toBe('☕☕☕ 3/3 coffee orders caught');
   });
 });
 

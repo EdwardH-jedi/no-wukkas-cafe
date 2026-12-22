@@ -67,6 +67,12 @@ describe('the result docket', () => {
     expect(html).toContain('0 of 3 orders caught');
   });
 
+  it('shows the message before it is sent', () => {
+    const html = view([order(true), order(true), order(false)], { share: 'one <b>\ntwo' });
+    expect(html).toContain('data-share-text>one &lt;b&gt;\ntwo</p>');
+    expect(html.indexOf('data-share-text')).toBeLessThan(html.indexOf('data-act="share"'));
+  });
+
   it('escapes what comes out of storage and the address', () => {
     const html = view([{ ...order(true), customer: '<img>' }, order(true), order(true)], {
       gameUrl: '/"x/',

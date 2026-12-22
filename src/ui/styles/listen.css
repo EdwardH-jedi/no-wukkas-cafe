@@ -509,16 +509,26 @@
   font-size: 15px;
   line-height: 1.4;
 }
-.lqSend {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 4px;
-  background: var(--paper);
-  color: var(--paper-ink);
-  font: 16px/1.4 var(--body); /* below 16 px iOS zooms in on it */
-  resize: none;
+/* The message as it will arrive: a chat bubble, so nobody sends something they haven't seen. */
+.lqMsg {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.lqMsg figcaption {
+  font-size: 14px;
+  color: rgba(246, 237, 225, 0.75);
+}
+#listen .lqSend {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: #2f5d4a;
+  color: #f6ede1;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
   pointer-events: auto;
   -webkit-user-select: text;
   user-select: text;

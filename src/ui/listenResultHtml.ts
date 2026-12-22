@@ -2,7 +2,13 @@
 // string builders, so they are tested without a browser.
 
 import { RESULT_LINES } from '../data/listenLines';
-import { readNote, scoreOf, type DailyResult, type OrderResult } from '../sim/dailyResult';
+import {
+  allByEar,
+  readNote,
+  scoreOf,
+  type DailyResult,
+  type OrderResult,
+} from '../sim/dailyResult';
 import { esc } from './esc';
 
 /** "11 h 5 min" until the next three, never less than a minute. */
@@ -43,7 +49,7 @@ export function resultHtml(v: ResultView): string {
   const score = scoreOf(orders);
   const total = orders.length;
   const note = readNote(orders);
-  const byEar = orders.every((o) => o.listens > 0 && !o.read);
+  const byEar = allByEar(orders);
   return `<div class="lq lqResult">
   <article class="lqDocket lqSlip" ${note ? 'data-read-only' : ''}>
     <header class="top"><b>No Wukkas Café</b><time datetime="${esc(v.result.day)}">${esc(v.dayLabel)}</time></header>
@@ -60,9 +66,12 @@ export function resultHtml(v: ResultView): string {
   <div class="lqDo">
     ${v.practised === null ? '' : `<p class="lqPractised">Practice run: ${v.practised} of ${total}. Today’s docket stays as it was.</p>`}
     <button type="button" class="btn" data-act="today" hidden>Hear today’s three</button>
+    <figure class="lqMsg">
+      <figcaption>What your mate gets</figcaption>
+      <p class="lqSend" data-share-text>${esc(v.share)}</p>
+    </figure>
     <button type="button" class="btn" data-act="share">Send my result</button>
     <div class="lqStatus" role="status"></div>
-    <textarea class="lqSend" data-share-text readonly rows="4" aria-label="Your result, ready to copy" hidden>${esc(v.share)}</textarea>
     <a class="btn ghost" data-act="play" href="${esc(v.gameUrl)}">Now make one: Day 1 in the café</a>
     <button type="button" class="lqAgain" data-act="practise">Practise these again</button>
   </div>
