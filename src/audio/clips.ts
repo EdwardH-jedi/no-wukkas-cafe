@@ -10,8 +10,7 @@ import type { VoiceRequest } from './types';
  *  them, so don't even ask the server for them there. */
 export const shipped = (c: VoiceClip): boolean =>
   import.meta.env.DEV || c.source.placeholder === false;
-export const NOT_SHIPPED =
-  'Recorded voices are development-only placeholders and are not in this build.';
+export const NOT_SHIPPED = 'Recorded voices are still to come.';
 const DECODED_CACHE = 16;
 /** Which segment clips to ask the server for. Development: every one (placeholders from
  *  voice-cache/segments/, served by the dev server). Production: only release clips the committed
