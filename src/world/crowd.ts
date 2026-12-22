@@ -26,6 +26,8 @@ const WAITING = [
   new THREE.Vector3(1.6, 0, -2.5),
 ];
 const SPEED = 1.25;
+/** Mouth height of a standing customer, metres. */
+const MOUTH_Y = 1.55;
 /** Where waiting customers watch for their drink: the pass beside the machine. */
 const PASS_LOOK = new THREE.Vector3(0.1, CT + 0.15, -0.75);
 
@@ -45,6 +47,9 @@ export interface Crowd {
   react(id: string, kind: Reaction): void;
   /** Where the customer at the register is (for Gaz's eyes); false if nobody. */
   registerPos(out: THREE.Vector3): boolean;
+  /** Where `speaker`'s mouth is now (a customer's `def.id`), for positional voice; false if they
+   *  aren't in the café. */
+  mouthPos(speaker: string, out: THREE.Vector3): boolean;
   readonly count: number;
   /** Remove everyone (mode change / restart). */
   clear(): void;
@@ -191,6 +196,14 @@ export function createCrowd(scene: THREE.Scene): Crowd {
           regHas = true;
         }
       }
+    },
+    mouthPos(speaker, out) {
+      for (const w of walkers.values()) {
+        if (w.c.def.id !== speaker) continue;
+        out.copy(w.h.root.position).y += MOUTH_Y;
+        return true;
+      }
+      return false;
     },
     registerPos(out) {
       if (!regHas) return false;
