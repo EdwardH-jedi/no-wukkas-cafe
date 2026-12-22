@@ -2,7 +2,16 @@
 
 > Decode the accent. Survive the Karens. Pull the perfect flattie. Buy the Mosman harbour-front.
 
-A first-person 3D café sim set in Surry Hills, Sydney. You stand behind the counter while a very Australian queue orders at you:
+**Can you understand this order?** You're the new barista in Surry Hills, Sydney, taking coffee orders by ear from a very Australian queue. Try three orders a day in about a minute, the same three for everybody, or step behind the counter of the first-person 3D café and make the drinks too.
+
+## Play
+
+- **Today's three orders:** https://edwardh-jedi.github.io/no-wukkas-cafe/?listen
+- **The game:** https://edwardh-jedi.github.io/no-wukkas-cafe/
+
+The voices are the browser's own for now. You hear your browser's own voice (text-to-speech), not a recording, so the customers sound different on each device, and an accent is only as good as the browser voices installed there. The public page is updated by hand: until the build with the daily challenge is published, the first link opens the game instead.
+
+## The idea
 
 > *"Oi moite! Lahj strawng flattie, sugar? Nah yeah, three. Gotta be on site in ten."*
 
@@ -23,10 +32,11 @@ See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full plan.
 
 ## How to play
 
-The web build will live at https://edwardh-jedi.github.io/no-wukkas-cafe/ once it is published. It is not live yet: Edward publishes with `npm run deploy -- --push`. Until then run it locally (see Getting started) with `npm run dev`, which opens http://localhost:5183. On a phone on the same Wi-Fi, run `npm run dev -- --host`, then open `http://<your Mac's LAN IP>:5183/` in Safari or Chrome.
+Play in the browser (links under [Play](#play)), or run it locally (see Getting started) with `npm run dev`, which opens http://localhost:5183. On a phone on the same Wi-Fi, run `npm run dev -- --host`, then open `http://<your Mac's LAN IP>:5183/` in Safari or Chrome.
 
 What's playable now:
 
+- Can you understand this order? Three orders a day by ear, about a minute, with a result to send to a friend.
 - Day 1 barista trial: one flat white with a heart for Gaz, three goes.
 - Day 2 morning rush: six customers, take every order by ear.
 - The week: Monday to Friday shifts with tips and café upgrades.

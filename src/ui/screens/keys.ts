@@ -76,7 +76,9 @@ export function menuKeys(el: HTMLElement, opts: MenuKeyOptions = {}): void {
         }
       }
     }
-    const onControl = e.target instanceof Element && e.target.closest(CONTROL) !== null;
+    // A fold's heading (the title's Controls) opens with Space or Enter too.
+    const onControl =
+      e.target instanceof Element && e.target.closest(`${CONTROL}, summary`) !== null;
     if (opts.modal || (onControl && (e.key === ' ' || e.key === 'Enter'))) e.stopPropagation();
   };
 }
