@@ -61,7 +61,7 @@ export function openListen(): void {
     showResult(root, { result, practised, onPractise: () => practise(result) });
   /** The same three again. The day's result, and what is sent, stay as they are. */
   const practise = (result: DailyResult): void => {
-    runChallenge(root, day, tts, true, (orders) => {
+    runChallenge(root, day, tts, true, (orders) => () => {
       show(result, scoreOf(orders));
       root.querySelector('h1')?.focus();
     });
@@ -72,17 +72,22 @@ export function openListen(): void {
   if (kept) show(kept, null);
   else
     runChallenge(root, day, tts, false, (orders) => {
-      show(store.finish(day, orders), null);
-      root.querySelector('h1')?.focus();
+      const result = store.finish(day, orders, sydneyDay());
+      return () => {
+        show(result, null);
+        root.querySelector('h1')?.focus();
+      };
     });
 }
 
+/** `onScored` is called as soon as the last order is marked, so closing the page on its answer loses
+ *  nothing. What it returns shows the result, once the player asks for it. */
 function runChallenge(
   root: HTMLElement,
   day: string,
   tts: Tts,
   practice: boolean,
-  onDone: (orders: OrderResult[]) => void,
+  onScored: (orders: OrderResult[]) => () => void,
 ): void {
   const orders = dailyChallenge(day, ORDER_LINES, createRng);
   const done: OrderResult[] = [];
@@ -106,6 +111,8 @@ function runChallenge(
   let listens = 0;
   let asText = false;
   let rung = false;
+  /** Set once all three are marked. */
+  let showEnd: (() => void) | null = null;
   /** The latest press of "Hear": callbacks and timers of an older one are ignored. */
   let take = 0;
   let unlocked = false;
@@ -220,6 +227,7 @@ function runChallenge(
       listens,
       read: asText,
     });
+    if (done.length >= ROUNDS) showEnd = onScored(done);
     $('.lqPips').innerHTML = pipsHtml(marks(), done.length - 1);
     voiceStatus.replaceChildren();
     paintHear();
@@ -230,10 +238,10 @@ function runChallenge(
     next.focus();
   };
 
-  const finish = (): void => {
+  const finish = (end: () => void): void => {
     quiet();
     window.removeEventListener('pagehide', quiet);
-    onDone(done);
+    end();
     root.scrollTo(0, 0);
   };
 
@@ -245,7 +253,7 @@ function runChallenge(
   hear.onclick = say;
   ring.onclick = ringUp;
   next.onclick = () => {
-    if (done.length >= ROUNDS) return finish();
+    if (showEnd) return finish(showEnd);
     startRound();
     root.scrollTo(0, 0);
     (hear.hidden ? (options[0] as HTMLButtonElement) : hear).focus({ preventScroll: true });

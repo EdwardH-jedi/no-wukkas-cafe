@@ -105,6 +105,39 @@ test('three orders by keyboard, without the café', async ({ page }) => {
   await expect(page.locator('#title')).toBeVisible();
 });
 
+test('the score is kept as soon as the third order is rung up', async ({ page }) => {
+  await stubVoice(page, 'speaks');
+  await page.goto('/?listen');
+  const root = page.locator('[data-listen-screen]');
+  const kept = () => page.evaluate(() => localStorage.getItem('nwc.listen.v1'));
+  const ringUp = async (): Promise<void> => {
+    await pick(page, 'drink', 'flatWhite').click();
+    await page.locator('[data-act="ring"]').click();
+    await expect(page.locator('[data-feedback]')).toBeVisible();
+  };
+  for (let round = 1; round <= 3; round++) {
+    await expect(root).toHaveAttribute('data-round', String(round));
+    expect(await kept()).toBeNull();
+    await ringUp();
+    if (round < 3) await page.locator('[data-act="next"]').click();
+  }
+  // Closed on the last answer, before "See how you went".
+  const first = await kept();
+  expect(first).not.toBeNull();
+  await page.reload();
+  await expect(root).toHaveAttribute('data-listen-screen', 'result');
+
+  // Practice reaches the same point and keeps nothing.
+  await page.locator('[data-act="practise"]').click();
+  for (let round = 1; round <= 3; round++) {
+    await page.locator('[data-act="hear"]').click();
+    await expect(page.getByText('Listened once')).toBeVisible();
+    await ringUp();
+    if (round < 3) await page.locator('[data-act="next"]').click();
+  }
+  expect(await kept()).toBe(first);
+});
+
 for (const kind of ['missing', 'silent', 'neverStarts'] as const)
   test(`an order can be read and finished when the voice is ${kind}`, async ({ page }) => {
     await stubVoice(page, kind);

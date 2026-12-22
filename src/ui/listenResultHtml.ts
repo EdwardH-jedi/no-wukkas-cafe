@@ -13,9 +13,9 @@ export function untilText(ms: number): string {
 }
 
 function howHeard(o: OrderResult): string {
-  if (o.read) return 'Read, not heard';
-  if (o.listens === 0) return 'Rung up without a listen';
-  return o.listens === 1 ? '1 listen' : `${o.listens} listens`;
+  if (o.listens === 0) return o.read ? 'Read, not heard' : 'Rung up without a listen';
+  const listens = o.listens === 1 ? '1 listen' : `${o.listens} listens`;
+  return o.read ? `Read · ${listens}` : listens;
 }
 
 const orderRow = (o: OrderResult, nameOf: (id: string) => string): string =>

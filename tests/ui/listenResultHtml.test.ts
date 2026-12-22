@@ -42,6 +42,13 @@ describe('the result docket', () => {
     expect(one).toContain('1 read, not heard: this device had no voice.');
   });
 
+  it('gives the listens of an order that was read and heard as well', () => {
+    const html = view([order(true, 1, true), order(true, 2, true), order(true, 0, true)]);
+    const rows = [...html.matchAll(/<\/b> <span>([^<]*)</g)].map((m) => m[1]);
+    expect(rows).toEqual(['Read · 1 listen', 'Read · 2 listens', 'Read, not heard']);
+    expect(html).toContain('data-read-only');
+  });
+
   it('claims an ear only when every order was listened to', () => {
     expect(view([order(true), order(false, 2), order(true)])).toContain('caught by ear');
     expect(view([order(true), order(true, 1, true), order(true)])).not.toContain('by ear');

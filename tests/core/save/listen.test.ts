@@ -31,6 +31,26 @@ describe('the kept daily result', () => {
     expect(createListenStore(storage).on(DAY)?.orders[0]?.caught).toBe(false);
   });
 
+  it('is not replaced by an older day finished late in another tab', () => {
+    const storage = fakeStorage();
+    createListenStore(storage).finish('2026-12-21', orders(true));
+    const today = createListenStore(storage).finish(DAY, orders(true));
+    const late = createListenStore(storage);
+    // The old tab still shows what was played there, and nothing of it is kept.
+    const shown = late.finish('2026-12-20', orders(false), DAY);
+    expect(shown).toMatchObject({ day: '2026-12-20', orders: orders(false), streak: 1 });
+    expect(late.on(DAY)).toEqual(today);
+    expect(createListenStore(storage).on(DAY)).toEqual(today);
+    expect(createListenStore(storage).finish('2026-12-23', orders(true)).streak).toBe(3);
+  });
+
+  it('is replaced when it is from the future: the clock was wrong then', () => {
+    const storage = fakeStorage();
+    createListenStore(storage).finish('2027-12-22', orders(true));
+    const result = createListenStore(storage).finish(DAY, orders(false), DAY);
+    expect(createListenStore(storage).on(DAY)).toEqual(result);
+  });
+
   it('counts days in a row, and a damaged value starts afresh', () => {
     const storage = fakeStorage();
     createListenStore(storage).finish('2026-12-21', orders(true));

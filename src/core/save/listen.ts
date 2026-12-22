@@ -9,8 +9,10 @@ export const LISTEN_KEY = 'nwc.listen.v1';
 export interface ListenStore {
   /** The result kept for this day, or null when it isn't finished yet. */
   on(day: string): DailyResult | null;
-  /** Keep a finished day and return what is kept: the first result of a day stays. */
-  finish(day: string, orders: readonly OrderResult[]): DailyResult;
+  /** Keep a finished day and return the result to show. The first result of a day stays. A tab left
+   *  open since an earlier day never replaces a newer result: its own is returned but not kept.
+   *  `today` tells that apart from a kept day in the future, when the clock was wrong. */
+  finish(day: string, orders: readonly OrderResult[], today?: string): DailyResult;
 }
 
 export function createListenStore(storage: KeyValueStorage | null): ListenStore {
@@ -30,8 +32,10 @@ export function createListenStore(storage: KeyValueStorage | null): ListenStore 
       const kept = read();
       return kept?.day === day ? kept : null;
     },
-    finish(day, orders) {
+    finish(day, orders, today = day) {
       const prev = read();
+      // YYYY-MM-DD sorts by date.
+      if (prev && prev.day > day && prev.day <= today) return finishDay(null, day, orders);
       mem = finishDay(prev, day, orders);
       if (mem !== prev && !broken && storage) {
         try {
