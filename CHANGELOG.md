@@ -29,6 +29,7 @@ The first public web build: the Day 1 trial, the Day 2 rush, a playable week and
 
 ### Listening and service
 
+- The daily listening challenge, at `?listen`: three spoken orders (easy, normal, hard), the same three for everybody that day in Sydney. Hear it, ring it up, see what was said. It opens without the 3D café, uses the browser's own voice and says so, and shows the order to read when the device has no voice.
 - Replay, repeat (slow) and clarify at the register, with each one's patience cost shown on the button.
 - Docket rail in arrival order with a patience bar per ticket; a misheard field is marked after a hand-back.
 - Returning regulars show by name on their ticket.

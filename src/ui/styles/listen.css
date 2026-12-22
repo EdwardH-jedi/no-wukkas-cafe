@@ -1,0 +1,435 @@
+/* The daily listening challenge (ui/listen.ts), loaded only with it. The customer is on the painted
+   menu board, the choices on the register, and what was said comes back on a paper docket. */
+
+#listen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  box-sizing: border-box;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(20px, env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(120% 70% at 30% 0, #3a281c, var(--ink) 70%);
+}
+#listen [hidden] {
+  display: none;
+}
+#listen :is(a, h1):focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+#listen p {
+  margin: 0;
+}
+.lqSr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lq {
+  margin: auto;
+  width: min(480px, 100%);
+  display: grid;
+  gap: 14px;
+}
+.lq .kicker {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--crema);
+}
+.lq h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(26px, 8vw, 34px);
+  line-height: 1.05;
+  margin: 6px 0 8px;
+  color: var(--paper);
+  text-wrap: balance;
+}
+.lqHead p:last-child {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #d9cdbf;
+}
+
+/* ---------- the customer ---------- */
+.lqHear {
+  --gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--board);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(246, 237, 225, 0.16),
+    0 18px 40px rgba(0, 0, 0, 0.4);
+}
+.lqTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+}
+.lqPips {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lqPips li {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 1.5px solid rgba(246, 237, 225, 0.3);
+  font-size: 12px;
+  font-weight: 800;
+  color: #bcc9bf;
+}
+.lqPips .now {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.lqPips .yes {
+  background: var(--ok, #a9d3b9);
+  border-color: transparent;
+  color: var(--ink);
+}
+.lqPips .no {
+  background: var(--bad, #ffb3a6);
+  border-color: transparent;
+  color: var(--ink);
+}
+.lqWho {
+  font-size: 14px;
+  color: #bcc9bf;
+}
+.lqWho b {
+  margin-right: 4px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--txt);
+}
+.lqPlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 68px;
+  font-size: 20px;
+}
+.lqPlay.ghost {
+  min-height: 56px;
+  font-size: 17px;
+  border-color: rgba(246, 237, 225, 0.4);
+}
+.lqBars {
+  flex: none;
+  fill: currentColor;
+}
+.lqBars rect {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.lqPlay[data-voice='starting'] .lqBars {
+  opacity: 0.45;
+}
+.lqPlay[data-voice='speaking'] .lqBars rect {
+  animation: lqBar 0.7s ease-in-out infinite alternate;
+}
+.lqPlay[data-voice='speaking'] .lqBars rect:nth-child(even) {
+  animation-delay: -0.35s;
+}
+.lqPlay[data-voice='speaking'] .lqBars rect:nth-child(3) {
+  animation-delay: -0.55s;
+}
+@keyframes lqBar {
+  from {
+    transform: scaleY(0.4);
+  }
+  to {
+    transform: scaleY(1.25);
+  }
+}
+.lqCount {
+  font-size: 14px;
+  color: var(--txt);
+}
+.lqNote {
+  font-size: 13px;
+  color: #bcc9bf;
+}
+.lqStatus:empty {
+  margin-top: calc(-1 * var(--gap, 0px)); /* an empty live region takes no gap */
+}
+.lqNoVoice {
+  font-size: 14px;
+  color: var(--gold);
+}
+#listen .lqRead {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+/* ---------- the register ---------- */
+.lqReg {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--harbour);
+  background: var(--glass2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.lqReg .ph {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--txt-dim);
+}
+.lqReg .ph b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: #7fb4db; /* harbour, light enough to read at this size */
+}
+.lqReg .row {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.lqReg .k {
+  font-size: 13px;
+  color: var(--txt-dim);
+}
+.lqReg .opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lqReg .opt {
+  flex: 1 1 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 9px;
+  border: 1px solid rgba(246, 237, 225, 0.24);
+  border-radius: 9px;
+  background: rgba(246, 237, 225, 0.06);
+  font-size: 15px;
+  font-weight: 600;
+}
+.lqReg [data-row='drink'] .opt {
+  flex-basis: 0;
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.lqReg [data-row='temp'] .opt,
+.lqReg [data-row='heart'] .opt {
+  flex-basis: 0;
+}
+.lqReg .opt:not([aria-pressed='true']):hover {
+  background: rgba(246, 237, 225, 0.14);
+}
+.lqReg .opt[aria-pressed='true'] {
+  border-color: #8fc0e2;
+  background: #2f6f9d; /* harbour, deep enough for white text */
+  color: #fff;
+}
+.lqRing,
+.lqNext {
+  width: 100%;
+  min-height: 52px;
+  font-size: 17px;
+}
+#ui .lqRing:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- what they said: a docket ---------- */
+.lqAfter {
+  display: grid;
+  gap: 20px;
+}
+.lqDocket {
+  position: relative;
+  padding: 14px 18px 16px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+  animation: lqDocket 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+/* Torn off the printer, like the rush's tickets (rush.css). */
+.lqDocket::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 5px;
+  background: conic-gradient(from -45deg at 50% 100%, #0000 90deg, var(--paper) 0) 0 0 / 10px 5px;
+}
+/* It drops into place, readable from the first frame. */
+@keyframes lqDocket {
+  from {
+    translate: 0 -6px;
+  }
+}
+.lqDocket h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+}
+.lqDocket h2.yes {
+  color: var(--ok-ink, #2f6b4b);
+}
+.lqDocket h2.no {
+  color: var(--bad-ink, #a3321f);
+}
+#listen .lqDocket .verdict {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 800;
+}
+#listen .lqDocket .from {
+  margin-top: 12px;
+  font-size: 14px;
+  color: #6a5d4f;
+}
+.lqDocket .said {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.lqDocket mark {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--ok-tint, #cfe3c2);
+  color: inherit;
+  font-weight: 700;
+}
+/* Not colour alone: a missed word is also underlined. */
+.lqDocket mark.miss {
+  background: var(--bad-tint, #ffc9bd);
+  text-decoration: underline wavy;
+  text-underline-offset: 3px;
+}
+.lqDocket ul {
+  margin: 12px 0 0;
+  padding: 10px 0 0 18px;
+  border-top: 1.5px dashed #c9bda8;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* ---------- the result ---------- */
+.lqResult {
+  text-align: center;
+  justify-items: center;
+}
+.lqResult h1 {
+  font-size: clamp(56px, 18vw, 88px);
+  margin: 0;
+}
+.lqResult .btn {
+  display: inline-grid;
+  place-items: center;
+  min-height: 52px;
+  box-sizing: border-box;
+  margin-top: 6px;
+  text-decoration: none;
+}
+
+/* Laptops: the customer on the left, the register (then the docket) beside them. */
+@media (min-width: 860px) {
+  .lq:not(.lqResult) {
+    width: min(1080px, 100%);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'head side'
+      'hear side';
+    grid-template-rows: auto 1fr;
+    gap: 24px 48px;
+  }
+  .lqHead {
+    grid-area: head;
+  }
+  .lqHear {
+    grid-area: hear;
+    align-self: start;
+    --gap: 14px;
+    padding: 20px 22px;
+  }
+  .lqReg,
+  .lqAfter {
+    grid-area: side;
+    align-self: center;
+  }
+  .lq:not(.lqResult) h1 {
+    font-size: clamp(38px, 4.2vw, 56px);
+    margin: 10px 0 14px;
+  }
+  .lqHead p:last-child {
+    font-size: 18px;
+  }
+  .lqPlay {
+    min-height: 84px;
+    font-size: 24px;
+  }
+  .lqPlay.ghost {
+    min-height: 64px;
+    font-size: 19px;
+  }
+  .lqReg {
+    padding: 20px 22px 24px;
+    gap: 16px;
+  }
+  .lqReg .row {
+    grid-template-columns: 58px 1fr;
+  }
+  .lqReg .k {
+    font-size: 15px;
+  }
+  .lqReg .opt {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .lqReg [data-row='drink'] .opt {
+    min-height: 68px;
+    font-size: 19px;
+  }
+  .lqDocket {
+    padding: 24px 28px 28px;
+  }
+  .lqDocket h2 {
+    font-size: 34px;
+  }
+  .lqDocket .said {
+    font-size: 23px;
+  }
+  .lqDocket ul {
+    font-size: 17px;
+  }
+}
