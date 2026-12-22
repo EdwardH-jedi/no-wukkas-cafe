@@ -6,8 +6,11 @@ import { FINDING_TEXT } from '../data/coaching';
 import { BAND_TEXT, FAULT_TEXT, INVALID_TEXT } from '../data/tips';
 import { ATTEMPTS, POINTS, type AttemptResult, type Fault } from '../sim/attempt';
 import type { Finding, FindingId } from '../sim/latte/coach';
+import { esc } from './esc';
 import { keysHtml } from './lesson';
 import { drawPattern } from './pattern';
+
+export { esc }; // its own file so the listening challenge can use it without these panels
 
 /** The diagnosis findings that can explain each art fault (both come from the same pattern score;
  *  the diagnosis also knows how the pour was done). */
@@ -40,12 +43,6 @@ export function cardFaults(
     return { label: t.label, tip: t.fix };
   });
 }
-
-export const esc = (s: string): string =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
-  );
 
 const pct = (v: number): number => Math.round(Math.max(0, Math.min(1, v)) * 100);
 

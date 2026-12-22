@@ -90,6 +90,9 @@ export interface App {
   readonly scores: ScoresStore;
   /** The shift that just reached its report, on its board (app/scores.ts); null before then. */
   scoreNote: ScoreNote | null;
+  /** "Subtitles: always" was on during this shift where it shows more than the staged rule
+   *  (M8-2): the shift stays off the Scores board. Reset when a shift starts. */
+  subtitleAssist: boolean;
 
   // Audio.
   readonly audio: AudioManager;

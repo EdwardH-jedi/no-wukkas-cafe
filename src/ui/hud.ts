@@ -8,6 +8,7 @@ import { instruction } from './instructions';
 import { createLesson } from './lesson';
 import { esc, renderCard, renderVerdict } from './screens';
 import { renderTitle, type TitleCallbacks } from './screens/title';
+import { reducedMotion } from '../world/motion';
 
 export interface HudCallbacks {
   action(a: TrialAction): void;
@@ -171,7 +172,10 @@ export function createHud(root: HTMLElement, cb: HudCallbacks): Hud {
       if (t.speech.current || replayHold > 0) {
         subHideIn = 0.35;
         if (subShown < subFull.length) {
-          subShown = Math.min(subFull.length, subShown + dt * 70);
+          // Reduced motion: the whole line at once (still when the voice starts), no typing.
+          subShown = reducedMotion()
+            ? subFull.length
+            : Math.min(subFull.length, subShown + dt * 70);
           subsText.textContent = subFull.slice(0, Math.ceil(subShown));
         }
       } else if (subHideIn > 0) {

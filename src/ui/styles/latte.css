@@ -77,11 +77,11 @@
   margin-top: 2px;
 }
 .lesson li.done {
-  color: var(--gum);
+  color: var(--ok, var(--gum));
 }
 .lesson li.done > i {
   background: rgba(116, 169, 140, 0.25);
-  border-color: var(--gum);
+  border-color: var(--ok, var(--gum));
   font-size: 0;
 }
 .lesson li.done > i::after {
@@ -116,10 +116,13 @@
 }
 .lesson .hk.warn {
   opacity: 1;
-  color: var(--flag);
+  color: var(--bad, var(--flag));
+  /* Not colour alone: a blocked pour is struck out, its key dashed. */
+  text-decoration: line-through;
 }
 .lesson .hk.warn kbd {
-  border-color: var(--flag);
+  border-color: var(--bad, var(--flag));
+  border-style: dashed;
 }
 .lesson .hcm {
   font-family: var(--mono);
@@ -187,10 +190,10 @@
   margin-left: 4px;
 }
 #pcard em.up {
-  color: #2f7d55;
+  color: var(--ok-ink, #2f7d55);
 }
 #pcard em.down {
-  color: #b33a2e;
+  color: var(--bad-ink, #b33a2e);
 }
 #pcard .legend {
   display: flex;
@@ -230,7 +233,7 @@
   font-weight: 600;
 }
 #pcard .faults .f.ok b {
-  color: #2f7d55;
+  color: var(--ok-ink, #2f7d55);
 }
 #pcard .attempts {
   display: flex;
@@ -277,5 +280,10 @@
   #actionBar.side {
     right: auto;
     left: 16px;
+  }
+  /* Beside the jug-height buttons (54 px wide, in the same corner), not under them. */
+  #ptouchHeight:not(.hide) ~ #pactions.side,
+  #pactions.side:has(~ #ptouchHeight:not(.hide)) {
+    right: 78px;
   }
 }

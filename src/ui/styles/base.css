@@ -16,6 +16,7 @@
   --txt: #f6ede1;
   --txt-dim: #b9a998;
   --line: rgba(246, 237, 225, 0.14);
+  --board: rgba(22, 41, 32, 0.95); /* the painted menu board */
   --display: 'Bowlby One', 'Arial Black', Impact, sans-serif;
   --body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -55,10 +56,13 @@ body {
   pointer-events: none;
 }
 #ui button {
-  font: inherit;
-  color: inherit;
   cursor: pointer;
   pointer-events: auto;
+}
+/* No specificity of its own, so a button's class (.btn, .iconbtn …) can still set its type. */
+:where(#ui button) {
+  font: inherit;
+  color: inherit;
 }
 /* Keyboard focus is always visible: a gold ring set off from the control, so it shows on the gold
    buttons (through the gap), the paper receipts and the dark glass alike. */
@@ -77,17 +81,27 @@ body {
   border: 0;
   border-radius: 12px;
   padding: 12px 20px;
+  font-family: var(--body);
   font-weight: 800;
   font-size: 15px;
   letter-spacing: 0.01em;
-  box-shadow: 0 6px 0 #b8892a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 5px 0 #b8892a,
+    0 9px 16px rgba(0, 0, 0, 0.28);
   transition:
     transform 0.08s,
-    box-shadow 0.08s;
+    box-shadow 0.08s,
+    background-color 0.12s;
+}
+.btn:not(.ghost):not(:disabled):hover {
+  background: #f8d06a;
 }
 .btn:active {
   transform: translateY(4px);
-  box-shadow: 0 2px 0 #b8892a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 1px 0 #b8892a;
 }
 .btn.ghost {
   background: transparent;
@@ -97,6 +111,9 @@ body {
 }
 .btn.ghost:hover {
   border-color: rgba(246, 237, 225, 0.4);
+}
+.btn.ghost:active {
+  box-shadow: none;
 }
 .btn.small {
   padding: 8px 14px;
@@ -111,6 +128,11 @@ kbd {
   border-radius: 5px;
   padding: 0 5px;
 }
+/* Ink keycaps on the gold buttons. */
+.btn:not(.ghost) kbd {
+  background: rgba(22, 16, 12, 0.12);
+  border-color: rgba(22, 16, 12, 0.4);
+}
 
 .titleBtns {
   display: flex;
@@ -122,8 +144,10 @@ kbd {
   display: none !important;
 }
 
-/* Reduced motion (the OS setting, Phase 7): no slides, fades or pulses; state changes land at
-   once. The 3D café does the same for the bird and the steam (src/world/motion.ts). */
+/* Reduced motion (the OS setting, Phase 7, or Settings → Reduce motion, M8-3: either one): no
+   slides, fades or pulses; state changes land at once. The 3D café does the same for the bird, the
+   steam, the people and the camera (src/world/motion.ts). A media query can't be OR-ed with a
+   selector, so the block is written twice. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -133,6 +157,31 @@ kbd {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Colour-blind-safe palette (Settings → Colour-blind-safe colours, M8-3): state colours move off the
+   red–green axis to blue / yellow / vermilion (after Okabe–Ito) and differ in lightness too. Rules
+   read var(--ok, <today's colour>), so the default palette is exactly as before. Shapes and words
+   carry every state as well (stripes, diamonds, ticks, underlines), in both palettes. */
+html[data-palette='cb'] {
+  /* on the dark HUD glass: ≥ 4.5:1 even where the 78% glass sits over the white counter */
+  --ok: #74c6f2;
+  --warn: #f0e442;
+  --bad: #ff9b80;
+  /* on paper (tickets, report, pour card) */
+  --ok-ink: #005a8c;
+  --warn-ink: #b07c00;
+  --bad-ink: #7a2a00;
+  --ok-tint: #cde5f5;
+  --bad-tint: #f6d2a8;
 }
 
 /* Subtitles off (Settings → Show subtitles, Phase 7): no caption box anywhere, orders included. */

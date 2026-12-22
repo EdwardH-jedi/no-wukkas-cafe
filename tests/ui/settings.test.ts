@@ -32,6 +32,8 @@ describe('listening settings (localStorage)', () => {
       pourSensitivity: 1,
       captions: true,
       textSize: 'm',
+      colourBlind: false,
+      reduceMotion: false,
     });
   });
 
@@ -48,6 +50,8 @@ describe('listening settings (localStorage)', () => {
       pourSensitivity: 1,
       captions: true,
       textSize: 'm',
+      colourBlind: false,
+      reduceMotion: false,
     });
   });
 
@@ -67,6 +71,8 @@ describe('listening settings (localStorage)', () => {
       pourSensitivity: 1.4,
       captions: true,
       textSize: 'm',
+      colourBlind: false,
+      reduceMotion: false,
     });
   });
 
@@ -83,6 +89,8 @@ describe('listening settings (localStorage)', () => {
       pourSensitivity: POUR_SENSITIVITY.default,
       captions: true,
       textSize: 'm',
+      colourBlind: false,
+      reduceMotion: false,
     });
   });
 
@@ -107,6 +115,39 @@ describe('listening settings (localStorage)', () => {
     expect(loadListenSettings().captions).toBe(true);
     store.set(KEY, JSON.stringify({ version: 2, difficulty: 'easy' }));
     expect(loadListenSettings().captions).toBe(true);
+  });
+
+  it('M8-3: a settings blob from before the colour-blind and motion toggles loads unchanged', () => {
+    const old = {
+      version: 2,
+      difficulty: 'hard',
+      subtitles: 'always',
+      learning: true,
+      pourSensitivity: 1.3,
+      captions: false,
+      textSize: 'l',
+    };
+    store.set(KEY, JSON.stringify(old));
+    expect(loadListenSettings()).toEqual({ ...old, colourBlind: false, reduceMotion: false });
+  });
+
+  it('M8-3: colour-blind colours and reduce motion round-trip; only true turns them on', () => {
+    const load = (v: unknown) => {
+      store.set(KEY, JSON.stringify({ version: 2, colourBlind: v, reduceMotion: v }));
+      const s = loadListenSettings();
+      return [s.colourBlind, s.reduceMotion];
+    };
+    expect(load(true)).toEqual([true, true]);
+    expect([load(false), load('yes'), load(1), load(undefined)]).toEqual([
+      [false, false],
+      [false, false],
+      [false, false],
+      [false, false],
+    ]);
+    store.clear();
+    saveListenSettings({ ...loadListenSettings(), colourBlind: true, reduceMotion: true });
+    const back = loadListenSettings();
+    expect([back.colourBlind, back.reduceMotion]).toEqual([true, true]);
   });
 
   it('pour sensitivity is clamped to the slider range; junk gives the default', () => {

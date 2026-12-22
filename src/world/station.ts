@@ -9,7 +9,8 @@ import { clamp, lerp, smoothstep } from '../sim/math';
 import { milkVolume, tipDepth, type SteamState } from '../sim/steam';
 import { createCoffeeSurface } from './coffeeSurface';
 import { CT, CUP, LAYOUT, liquidDrop } from './layout';
-import { reducedMotion } from './motion';
+import { buildMachine, steel } from './machine';
+import { colourBlind, reducedMotion } from './motion';
 import { canvasTexture, disposeTree, StaticBuilder, std } from './util';
 
 /** Inner rim radius: the pour sim's unit disc. */
@@ -70,6 +71,8 @@ export interface Station {
   /** World position of the milk jug's spout tip (tests: is the jug on screen?). */
   readonly jugTip: THREE.Vector3;
   update(t: StationView, dt: number, now: number): void;
+  /** Redraw text textures once web fonts are ready (AGENTS.md §8). */
+  refreshText(): void;
   dispose(): void;
 }
 
@@ -83,138 +86,46 @@ interface Puff {
   size: number;
 }
 
-const steel = (): THREE.MeshStandardMaterial =>
-  std({ color: '#c7ccd1', metalness: 0.9, roughness: 0.25 });
-
 export function buildStation(scene: THREE.Scene): Station {
   const root = new THREE.Group();
   scene.add(root);
   const steelM = steel();
   const blackM = std({ color: '#141414', roughness: 0.5 });
-  const redM = std({ color: '#b33a2e', roughness: 0.4 });
   const ceramicM = std({ color: '#f7f4ee', roughness: 0.22 });
   ceramicM.side = THREE.DoubleSide;
 
-  // ------------------------------------------------------------ espresso machine (static)
-  const machine = new THREE.Group();
-  machine.position.copy(LAYOUT.machine);
-  root.add(machine);
-  const mb = new StaticBuilder();
-  mb.box(0.86, 0.44, 0.5, steelM, 0, 0.26, 0);
-  mb.box(0.88, 0.045, 0.52, redM, 0, 0.5, 0);
-  mb.box(0.72, 0.02, 0.3, std({ color: '#555', metalness: 0.6, roughness: 0.4 }), 0, 0.53, 0);
-  for (let i = 0; i < 4; i++)
-    mb.cyl(0.035, 0.03, 0.07, ceramicM, -0.25 + i * 0.16, 0.575, -0.05, 14);
-  mb.box(
-    0.82,
-    0.03,
-    0.24,
-    std({ color: '#2b2b2b', metalness: 0.7, roughness: 0.35 }),
-    0,
-    0.016,
-    0.3,
-  );
-  const grateM = std({ color: '#6d7176', metalness: 0.7, roughness: 0.45 });
-  for (let i = 0; i < 9; i++) mb.box(0.012, 0.004, 0.2, grateM, -0.36 + i * 0.09, 0.034, 0.3);
-  for (const x of [-0.2, 0.2]) {
-    mb.cyl(0.058, 0.052, 0.08, steelM, x, 0.19, 0.27, 18);
-    mb.box(0.12, 0.05, 0.03, blackM, x, 0.36, 0.255);
-  }
-  // Steam wand + knob on the right, hot-water tap on the left.
-  mb.cyl(0.02, 0.02, 0.05, blackM, 0.45, 0.42, 0.22, 10);
-  const wandLen = Math.hypot(0.25, 0.08);
-  mb.add(
-    new THREE.CylinderGeometry(0.0055, 0.0055, wandLen, 8),
-    steelM,
-    0.45,
-    0.295,
-    0.28,
-    -Math.atan2(0.08, 0.25),
-  );
-  mb.cyl(0.02, 0.02, 0.05, blackM, -0.45, 0.42, 0.22, 10);
-  mb.add(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 8), steelM, -0.45, 0.32, 0.27, 0, 0, -0.2);
-  mb.build(machine, true, true);
-  const gaugeT = canvasTexture(128, 128, (g) => {
-    g.fillStyle = '#f4f1ea';
-    g.beginPath();
-    g.arc(64, 64, 60, 0, 7);
-    g.fill();
-    g.strokeStyle = '#b33a2e';
-    g.lineWidth = 6;
-    g.beginPath();
-    g.arc(64, 64, 48, 2.5, 4.2);
-    g.stroke();
-    g.strokeStyle = '#111';
-    g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(64, 64);
-    g.lineTo(100, 40);
-    g.stroke();
-  });
-  const gaugeM = new THREE.MeshBasicMaterial({ map: gaugeT });
-  for (const x of [-0.14, 0.14]) {
-    const gm = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), gaugeM);
-    gm.position.set(x, 0.4, 0.251);
-    machine.add(gm);
-  }
-  const shotLightM = new THREE.MeshStandardMaterial({
-    color: '#331100',
-    emissive: '#ff8a3a',
-    emissiveIntensity: 0,
-  });
-  const shotLight = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), shotLightM);
-  shotLight.position.set(-0.2, 0.36, 0.272);
-  machine.add(shotLight);
-
-  // ------------------------------------------------------------ grinder
-  const grinder = new THREE.Group();
-  grinder.position.copy(LAYOUT.grinder);
-  root.add(grinder);
-  const gb = new StaticBuilder();
-  gb.box(0.2, 0.36, 0.26, std({ color: '#1a1a1a', roughness: 0.35, metalness: 0.3 }), 0, 0.18, 0);
-  gb.box(0.08, 0.05, 0.06, blackM, 0, 0.24, 0.14);
-  gb.box(0.16, 0.012, 0.12, steelM, 0, 0.006, 0.13);
-  gb.build(grinder, true, true);
-  const hopper = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.105, 0.05, 0.24, 18, 1, true),
-    new THREE.MeshStandardMaterial({
-      color: '#6b3b1c',
-      transparent: true,
-      opacity: 0.55,
-      roughness: 0.15,
-      side: THREE.DoubleSide,
-    }),
-  );
-  hopper.position.set(0, 0.48, 0);
-  grinder.add(hopper);
-  const beans = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.048, 0.13, 16),
-    std({ color: '#3a1f0e', roughness: 0.8 }),
-  );
-  beans.position.set(0, 0.425, 0);
-  grinder.add(beans);
-  const groundsStream = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.004, 0.006, 0.07, 6),
-    std({ color: '#4a2a14', roughness: 0.9 }),
-  );
-  groundsStream.position.set(0, 0.185, 0.14);
-  grinder.add(groundsStream);
+  const {
+    grinder,
+    groundsStream,
+    shotLight: shotLightM,
+    refreshText,
+  } = buildMachine(root, ceramicM);
 
   // ------------------------------------------------------------ portafilter
   const porta = new THREE.Group();
   root.add(porta);
   const pb = new StaticBuilder();
-  pb.cyl(0.05, 0.044, 0.03, steelM, 0, 0, 0, 20);
-  pb.add(
-    new THREE.CylinderGeometry(0.014, 0.017, 0.17, 10),
-    blackM,
-    0,
-    -0.004,
-    0.13,
-    Math.PI / 2 - 0.12,
-  );
-  for (const s of [-1, 1]) pb.cyl(0.004, 0.003, 0.02, steelM, s * 0.012, -0.024, 0.0, 8);
-  pb.build(porta, true, false);
+  pb.cyl(0.05, 0.044, 0.03, steelM, 0, 0, 0, 40);
+  pb.add(new THREE.TorusGeometry(0.05, 0.0028, 6, 32), steelM, 0, 0.014, 0, Math.PI / 2);
+  pb.cyl(0.043, 0.03, 0.014, steelM, 0, -0.021, 0, 32);
+  // Handle: a chrome ferrule, then a grip that swells toward the end.
+  const grip = Math.PI / 2 - 0.12;
+  pb.add(new THREE.CylinderGeometry(0.0115, 0.013, 0.04, 20), steelM, 0, 0.001, 0.066, grip);
+  pb.add(new THREE.CylinderGeometry(0.0165, 0.0125, 0.075, 24), blackM, 0, -0.005, 0.121, grip);
+  pb.add(new THREE.CylinderGeometry(0.0145, 0.0165, 0.045, 24), blackM, 0, -0.012, 0.181, grip);
+  pb.add(new THREE.SphereGeometry(0.0145, 20, 12), blackM, 0, -0.015, 0.203);
+  for (const s of [-1, 1])
+    pb.add(
+      new THREE.CylinderGeometry(0.0048, 0.004, 0.02, 14),
+      steelM,
+      s * 0.011,
+      -0.03,
+      0,
+      0,
+      0,
+      s * 0.28,
+    );
+  pb.build(porta, false, false);
   const mound = new THREE.Mesh(
     new THREE.SphereGeometry(0.044, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2),
     std({ color: '#3d2412', roughness: 1 }),
@@ -239,11 +150,11 @@ export function buildStation(scene: THREE.Scene): Station {
         new THREE.Vector2(0.048, 0.006),
         new THREE.Vector2(0, 0.006),
       ],
-      40,
+      72,
     ),
     ceramicM,
   );
-  saucer.castShadow = saucer.receiveShadow = true;
+  saucer.receiveShadow = true;
   cup.add(saucer);
   const ri = RIM;
   const cupShell = new THREE.Mesh(
@@ -262,15 +173,14 @@ export function buildStation(scene: THREE.Scene): Station {
         new THREE.Vector2(0.026, CUP_BASE_Y + 0.009),
         new THREE.Vector2(0, CUP_BASE_Y + 0.008),
       ],
-      48,
+      72,
     ),
     ceramicM,
   );
-  cupShell.castShadow = true;
   cupShell.receiveShadow = true;
   cup.add(cupShell);
   const handle = new THREE.Mesh(
-    new THREE.TorusGeometry(0.017, 0.0045, 8, 16, Math.PI * 1.25),
+    new THREE.TorusGeometry(0.017, 0.0045, 12, 28, Math.PI * 1.25),
     ceramicM,
   );
   handle.position.set(CUP.rimR + 0.006, CUP_BASE_Y + 0.036, 0);
@@ -313,7 +223,6 @@ export function buildStation(scene: THREE.Scene): Station {
   const jugM = steel();
   jugM.side = THREE.DoubleSide;
   const jugMesh = new THREE.Mesh(jugGeo, jugM);
-  jugMesh.castShadow = true;
   jugBody.add(jugMesh);
   const jugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 8, 16, Math.PI), jugM);
   jugHandle.position.set(-0.046, 0.06, 0);
@@ -435,9 +344,17 @@ transformed.xz += bend * sFall * sFall;`,
     opacity: 0.7,
     depthWrite: false,
   });
-  const AIM_MISS = new THREE.Color('#e0513f');
-  const AIM_LOW = new THREE.Color('#74a98c');
-  const AIM_HIGH = new THREE.Color('#f3c450');
+  const AIM = {
+    miss: new THREE.Color('#e0513f'),
+    low: new THREE.Color('#74a98c'),
+    high: new THREE.Color('#f3c450'),
+  };
+  // The HUD's colour-blind palette (ui/styles/base.css `data-palette='cb'`).
+  const AIM_CB = {
+    miss: new THREE.Color('#ff9b80'),
+    low: new THREE.Color('#74c6f2'),
+    high: new THREE.Color('#f0e442'),
+  };
   const aim = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 32), aimM);
   aim.rotation.x = -Math.PI / 2;
   aim.visible = false;
@@ -558,11 +475,15 @@ transformed.xz += bend * sFall * sFall;`,
       lastAttempt = t.attempt;
     }
     const e = t.espresso;
+    // Reduced motion (world/motion.ts): no buzz, flicker, shake or pulse; what moves for a reason
+    // (the cup and jug carried, the pour stream following the jug, steam rising) still moves.
+    const calm = reducedMotion();
+    const jit = calm ? 0 : 1;
 
     // --- grinder + portafilter
     const grinding = phase === 'grind' && e.grinding;
     grinder.position.set(
-      LAYOUT.grinder.x + (grinding ? Math.sin(now * 90) * 0.0012 : 0),
+      LAYOUT.grinder.x + (grinding ? Math.sin(now * 90) * 0.0012 * jit : 0),
       LAYOUT.grinder.y,
       LAYOUT.grinder.z,
     );
@@ -675,7 +596,7 @@ transformed.xz += bend * sFall * sFall;`,
       const top = IN_GROUP.y - 0.03;
       const len = Math.max(0.01, top - surfaceY);
       s.position.set(IN_GROUP.x + (s.userData.side as number) * 0.012, top, IN_GROUP.z);
-      const r = 0.0011 + 0.0004 * Math.sin(now * 40 + (s.userData.side as number));
+      const r = 0.0011 + 0.0004 * Math.sin(now * 40 + (s.userData.side as number)) * jit;
       s.scale.set(r, len, r);
     }
 
@@ -683,7 +604,7 @@ transformed.xz += bend * sFall * sFall;`,
     waterStream.visible = phase === 'water' && t.dispensing === true;
     if (waterStream.visible) {
       const len = Math.max(0.005, WATER_TAP.y - surfaceY);
-      const r = 0.0042 + 0.0004 * Math.sin(now * 33);
+      const r = 0.0042 + 0.0004 * Math.sin(now * 33) * jit;
       waterStream.position.copy(WATER_TAP);
       waterStream.scale.set(r, len, r);
     }
@@ -734,7 +655,7 @@ transformed.xz += bend * sFall * sFall;`,
       v1.set(WAND_TIP.x + 0.012, WAND_TIP.y + depth / 100 - milkY * JUG_SCALE, WAND_TIP.z + 0.01);
       if (s.done) v1.y = Math.max(CT, v1.y - 0.05);
       setJugPose(v1, STEAM_YAW, 0);
-      if (s.zone === 'screech') jug.position.x += Math.sin(now * 70) * 0.0015;
+      if (s.zone === 'screech') jug.position.x += Math.sin(now * 70) * 0.0015 * jit;
     } else {
       setJugPose(JUG_REST, STEAM_YAW, 0);
     }
@@ -803,9 +724,11 @@ transformed.xz += bend * sFall * sFall;`,
       const miss = Math.hypot(p.x, p.y) > 1.02;
       aim.position.set(cupPos.x + p.x * RIM, (miss ? CT : surfaceY) + 0.0008, cupPos.z - p.y * RIM);
       // Like the jug's shadow: wide when it's high, tight when it's right down on the coffee.
-      aim.scale.setScalar(0.0033 + 0.00055 * p.height + 0.0003 * Math.sin(now * 5));
+      aim.scale.setScalar(0.0033 + 0.00055 * p.height + 0.0003 * Math.sin(now * 5) * jit);
       aimM.opacity = flow > 0.01 ? 0.15 : 0.75;
-      aimM.color.copy(miss ? AIM_MISS : p.height <= 1.1 ? AIM_LOW : AIM_HIGH);
+      // Size already says the height (wide = high); the colour-blind palette swaps the hues.
+      const aims = colourBlind() ? AIM_CB : AIM;
+      aimM.color.copy(miss ? aims.miss : p.height <= 1.1 ? aims.low : aims.high);
     }
     plumb.visible = aim.visible && flow <= 0.01 && t.pitcher.height > 0.6;
     if (plumb.visible) {
@@ -833,7 +756,6 @@ transformed.xz += bend * sFall * sFall;`,
 
     // --- steam puffs from the wand and the hot cup. Reduced motion: a few slow puffs that rise
     // straight up (the wand still shows it's open), none swirling off sideways.
-    const calm = reducedMotion();
     const rate = calm ? 0.25 : 1;
     const drift = calm ? 0 : 1;
     if (steaming && t.steam.valveOpen) {
@@ -885,6 +807,7 @@ transformed.xz += bend * sFall * sFall;`,
       return surfaceYNow;
     },
     update,
+    refreshText,
     dispose() {
       coffee.dispose();
       disposeTree(root);

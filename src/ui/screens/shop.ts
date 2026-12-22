@@ -1,9 +1,10 @@
 // The café upgrade shop, opened from shift select: every upgrade with its price and what it does,
 // owned or not, and the till. A buy the till can't cover is refused with the reason in a status
-// line; a buy that goes through updates the till and the row in place (focus stays put). Built
-// with textContent only.
+// line; a buy that goes through updates the till and the row in place (focus stays put). Text goes
+// in with textContent only.
 
 import type { Save } from '../../sim/contracts/save';
+import { UPGRADE_ICON } from './icons';
 import { focusQuietly, menuKeys } from './keys';
 import { shopLines, tillLine, type ShopLine } from './labels';
 
@@ -72,6 +73,10 @@ export function renderShop(
   for (const line of shopLines(save)) {
     const li = document.createElement('li');
     li.dataset.upgrade = line.id;
+    const icon = document.createElement('span');
+    icon.className = 'icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = UPGRADE_ICON[line.id] ?? ''; // our own markup, never data
     const name = document.createElement('b');
     name.textContent = line.name;
     const price = document.createElement('span');
@@ -90,7 +95,7 @@ export function renderShop(
     });
     buttons.set(line.id, b);
     paintRow(b, line);
-    li.append(name, price, effect, b);
+    li.append(icon, name, price, effect, b);
     list.append(li);
   }
   const back = document.createElement('button');

@@ -94,13 +94,18 @@ export function createAudioPanel(
       <option value="normal">Normal</option>
       <option value="hard">Hard: fast, slangy, noisy</option></select></label>
     <label class="chk"><input type="checkbox" data-l="captions"> Show subtitles</label>
+    <label class="chk"><input type="checkbox" data-l="subtitles" aria-describedby="subsFine"> Always show orders in full (accessibility)</label>
+    <p class="fine" id="subsFine">Orders lose letters as your week goes on, so your ear does more of the work. Showing more than your difficulty would keeps that shift off the Scores board.</p>
+    <label class="chk"><input type="checkbox" data-l="learning"> Learning mode: show what they said once you ring it up</label>
+    <p class="fine">Difficulty changes start with the next shift.</p>
+    <h4>Display</h4>
     <label class="sel"><span>Text size</span><select data-l="text" aria-label="Text size">
       <option value="s">Small</option>
       <option value="m">Medium</option>
       <option value="l">Large</option></select></label>
-    <label class="chk"><input type="checkbox" data-l="subtitles"> Subtitles: always (accessibility)</label>
-    <label class="chk"><input type="checkbox" data-l="learning"> Learning mode: show what they said once you ring it up</label>
-    <p class="fine">Difficulty changes start with the next shift.</p>
+    <label class="chk"><input type="checkbox" data-l="palette"> Colour-blind-safe colours</label>
+    <label class="chk"><input type="checkbox" data-l="motion" aria-describedby="motionFine"> Reduce motion</label>
+    <p class="fine" id="motionFine">Also on whenever your device asks for less motion.</p>
     <h4>Latte art</h4>
     <label class="slider"><span>Pour sensitivity</span><input type="range" min="${POUR_SENSITIVITY.min}" max="${POUR_SENSITIVITY.max}" step="${POUR_SENSITIVITY.step}" data-l="pour" aria-label="Pour sensitivity"><output data-out="pour"></output></label>
     <p class="fine">How strongly the jug answers your hand: lower for a gentler pour, higher for a quicker one. 1.0× is as tuned.</p>
@@ -128,6 +133,8 @@ export function createAudioPanel(
   const textSel = panel.querySelector('[data-l="text"]') as HTMLSelectElement;
   const subChk = panel.querySelector('[data-l="subtitles"]') as HTMLInputElement;
   const learnChk = panel.querySelector('[data-l="learning"]') as HTMLInputElement;
+  const paletteChk = panel.querySelector('[data-l="palette"]') as HTMLInputElement;
+  const motionChk = panel.querySelector('[data-l="motion"]') as HTMLInputElement;
   const pourIn = panel.querySelector('[data-l="pour"]') as HTMLInputElement;
   const pourOut = panel.querySelector('[data-out="pour"]') as HTMLElement;
   const syncListen = (): void => {
@@ -137,6 +144,8 @@ export function createAudioPanel(
     textSel.value = l.textSize ?? 'm';
     subChk.checked = l.subtitles === 'always';
     learnChk.checked = l.learning;
+    paletteChk.checked = l.colourBlind === true;
+    motionChk.checked = l.reduceMotion === true;
     pourIn.value = String(roundPourSensitivity(l.pourSensitivity));
     pourOut.textContent = pourSensitivityLabel(l.pourSensitivity);
   };
@@ -152,6 +161,8 @@ export function createAudioPanel(
       learning: learnChk.checked,
       captions: capChk.checked,
       textSize: textSel.value as TextSize,
+      colourBlind: paletteChk.checked,
+      reduceMotion: motionChk.checked,
     });
   };
   diffSel.onchange =
@@ -159,6 +170,8 @@ export function createAudioPanel(
     textSel.onchange =
     subChk.onchange =
     learnChk.onchange =
+    paletteChk.onchange =
+    motionChk.onchange =
       setListen;
   const log = cb.log ? bindLogSection(panel, cb.log) : null;
   const cancelKey = cb.keys ? bindKeys(panel, cb.keys) : null;

@@ -27,8 +27,10 @@ describe('index.html share tags', () => {
     expect(html.match(/<title>([^<]*)<\/title>/)?.[1]).toBe('No Wukkas Café');
   });
 
-  it('describes the week of morning rushes', () => {
+  it('opens with the hook, then the café and the week, in 160 characters', () => {
     const d = meta('description');
+    expect(d).toMatch(/^Can you understand this order\?/);
+    expect(d?.length).toBeLessThanOrEqual(160);
     expect(d).toMatch(/Surry Hills/);
     expect(d).toMatch(/week/i);
   });

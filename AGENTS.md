@@ -11,7 +11,7 @@ Keep it true. If you change a command, folder or rule, update this file in the s
 
 - **Platform:** web first (desktop + mobile browsers, iOS Safari included). Static build, no backend.
 - **Stack (target):** Vite · TypeScript (strict) · Three.js (npm, latest) · Vitest · Playwright.
-- **Current state:** `src/` holds the Vite + TypeScript game. Playable days: the **Day 1 barista trial** (grind, shot, steam, pour a heart for Gaz the owner) and **Day 2, the morning rush** (six customers whose spoken orders you ring up by ear, tickets, serving, shift report). **The week** (title → "The week: shifts") runs the same rush as five shifts from `data/week.ts` with generated orders, shift events and an autosaved save (version 3 since Phase 7: v2 plus the player's keys; stored under `nwc.save.v2`, read through `migrate`; only the current shift is playable), plus Endless Rush, and a no-pressure **latte-art practice** mode from the title screen (pour, review with reasons, reset, Gaz's demo; see `LATTE_V2_REPORT.md`). Dialogue is pre-rendered voice clips played through Web Audio (placeholder macOS voices for now; see `OVERNIGHT_REPORT.md`); see `docs/ROADMAP.md` → "Day 1" / "Day 2". The single-file prototype in `prototype/game.html` (Three.js r128 from a CDN, about 1,800 lines of plain JS) is still the **design reference** for the customer/economy loop that Phase 0 will port.
+- **Current state:** `src/` holds the Vite + TypeScript game. The way in is the **daily listening challenge** ("Can you understand this order?", `?listen`, the title's first button): three spoken orders a day, the same for everybody, about a minute, then a result to share; it opens without the café and uses the browser's own voice. Playable days: the **Day 1 barista trial** (grind, shot, steam, pour a heart for Gaz the owner) and **Day 2, the morning rush** (six customers whose spoken orders you ring up by ear, tickets, serving, shift report). **The week** (title → "The week: shifts") runs the same rush as five shifts from `data/week.ts` with generated orders, shift events and an autosaved save (version 3 since Phase 7: v2 plus the player's keys; stored under `nwc.save.v2`, read through `migrate`; only the current shift is playable), plus Endless Rush, and a no-pressure **latte-art practice** mode from the title screen (pour, review with reasons, reset, Gaz's demo; see `LATTE_V2_REPORT.md`). Dialogue is pre-rendered voice clips played through Web Audio (placeholder macOS voices for now; see `OVERNIGHT_REPORT.md`); see `docs/ROADMAP.md` → "Day 1" / "Day 2". The single-file prototype in `prototype/game.html` (Three.js r128 from a CDN, about 1,800 lines of plain JS) is still the **design reference** for the customer/economy loop that Phase 0 will port.
 - **Owner:** Edward. Solo project with AI pair-programming.
 
 ## 2. Roles and working agreement
@@ -42,7 +42,7 @@ npm run deploy         # GitHub Pages: build:clean with base /<repo>/, dist/ + .
 npm run typecheck      # tsc --noEmit
 npm run lint           # eslint + prettier --check
 npm test               # vitest (sim + data unit tests)
-npm run test:e2e       # playwright: Day 1 trial, Day 2 shift, the week (+ weekUi: browser bot passes Monday), audio specs, dev review pages, phone HUD layout, draw-call budget (~32 min; 36 run + 17 skipped: the opt-in evidence specs below); E2E_PORT=… to run beside another checkout; WEEK_UI_SHOTS=<dir> to write the week UI screenshots there
+npm run test:e2e       # playwright: Day 1 trial, Day 2 shift, the week (+ weekUi: browser bot passes Monday), audio specs, dev review pages, phone HUD layout, draw-call budget, the ?listen challenge (~32 min; 40 run + 17 skipped: the opt-in evidence specs below); E2E_PORT=… to run beside another checkout; WEEK_UI_SHOTS=<dir> to write the week UI screenshots there, LISTEN_SHOTS=<dir> the challenge's
 npm run test:e2e -- --config tests/review/playwright.ipv6.config.ts   # the same suite on [::1] (an unrelated server holds 127.0.0.1:5196 here); tests/review/playwright.probes.config.ts runs the review's three caption probes
 POLISH_SHOTS=<dir> POLISH_COMMIT=<sha> npm run test:e2e -- polishEvidence   # opt-in: Phase 1.5 evidence, exact 390×844 + 1024×640 PNGs with JSON sidecars (A11Y_SHOTS=… a11yEvidence: Phase 7 accessibility)
 npm run balance        # headless week 1 × {novice, average, expert} bots × 30 seeds → reports/balance.csv + first-try pass table (~3 min; -- --seeds N, -- --out path)
@@ -75,7 +75,11 @@ Playtest log (ROADMAP 0.8): one record per shift and per Day 1 trial (served, wa
 
 ```
 src/
-  main.ts            entry: fonts + stylesheet imports, then app/boot
+  main.ts            entry: fonts + stylesheet imports, then app/boot, or with `?listen` only the
+                     daily listening challenge (ui/listen.ts, sim/challenge.ts): no three.js; keep
+                     the rush and world/ out of its imports. Its docket is ui/listenResult.ts; the
+                     day's first result is kept under `nwc.listen.v1` (core/save/listen.ts), outside
+                     the save
   app/               wiring (DOM/three glue, no game rules): boot.ts (renderer, audio, HUDs, RAF loop),
                      context.ts (the shared App state), input.ts, title.ts, trialWiring.ts,
                      rushWiring.ts + rushView.ts, practiceWiring.ts, weekWiring.ts (shift select, shop,
@@ -89,6 +93,9 @@ src/
   data/              content as data: owner lines, customers, curated orders (orders.ts), voice
                      profiles + manifest + script of every spoken line (voice/), later slang, events, shop
   world/             Three.js only: scene, café build, humans, cup visual, camera look, raycast picking
+                     cafe.ts is the room (decor, surfaces, prints, street: its props and canvas textures),
+                     machine.ts the espresso machine and grinder, figure.ts the body toolkit for
+                     wardrobe.ts (customers' clothes and hair) and ownerBody.ts (Gaz)
   audio/             one AudioContext (manager.ts: voice/ambience/SFX buses, clips, replay, status),
                      synthesised SFX, browser-speech fallback (voice.ts)
   ui/                DOM HUD, docket, bar, modals, shop, cheat sheet; styles/ (index.css imports
@@ -142,6 +149,7 @@ public/assets/       audio clips, fonts, textures (bundled, never hot-linked)
 - Fewer than 150 draw calls in the café view. Merge static café geometry. Instance repeated props (cups, stools).
 - No allocations in per-frame hot paths (reuse `Vector3`s, no `.map()`/spread inside `tick`).
 - Shadow map ≤ 1024². Pixel ratio capped at 1.75.
+- Reflections are the dearest part of a pixel: only metal and glass get the environment map (`reflectRoom`, `world/util.ts`); everything else is lit by the fill light in `cafe.ts`. The sun's shadows are drawn once (`refreshShadows` when something that casts them moves).
 - Initial load under 3 MB before audio. Audio clips are lazy-loaded per day.
 
 ## 8. Known prototype issues (fix while porting)

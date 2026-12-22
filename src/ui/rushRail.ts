@@ -118,6 +118,13 @@ export interface Rail {
   clear(): void;
 }
 
+/** The patience band in words, for screen readers (the bar shows it by colour and stripes). */
+const PATIENCE_TEXT = {
+  ok: 'Patient',
+  warn: 'Getting impatient',
+  bad: 'About to walk out',
+} as const;
+
 interface TicketView {
   bar: HTMLElement;
   meter: HTMLElement;
@@ -130,6 +137,8 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
   const fixed = new Map<string, OrderField[]>();
   const views = new Map<string, TicketView>();
   const list: RushCustomer[] = [];
+  /** Tickets already up: the rail is rebuilt on every change, only a new one prints in. */
+  const seen = new Set<string>();
   let key = '';
 
   const ticketHtml = (
@@ -162,7 +171,8 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
     views.clear();
     list.forEach((c, i) => {
       const t = document.createElement('div');
-      t.className = `ticket${isRegular(r, c) ? ' regular' : ''}${fixed.has(c.key) ? ' fixed' : ''}`;
+      t.className = `ticket${isRegular(r, c) ? ' regular' : ''}${fixed.has(c.key) ? ' fixed' : ''}${seen.has(c.key) ? '' : ' fresh'}`;
+      seen.add(c.key);
       t.innerHTML = ticketHtml(r, c, i, ready, canMake);
       (t.querySelector('.serve') as HTMLButtonElement).onclick = () => cb.serve(c.key);
       (t.querySelector('.make') as HTMLButtonElement).onclick = () => cb.make(c);
@@ -189,6 +199,7 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
     reset() {
       printed.clear();
       fixed.clear();
+      seen.clear();
     },
     update(r) {
       fillRail(r, list);
@@ -212,7 +223,10 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
         v.bar.style.width = `${pct}%`;
         v.meter.setAttribute('aria-valuenow', String(pct));
         const cls = f > 0.5 ? 'ok' : f > 0.22 ? 'warn' : 'bad';
-        if (cls !== v.cls) v.bar.className = v.cls = cls;
+        if (cls !== v.cls) {
+          v.bar.className = v.cls = cls;
+          v.meter.setAttribute('aria-valuetext', PATIENCE_TEXT[cls]);
+        }
       }
     },
     clear() {

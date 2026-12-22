@@ -86,7 +86,7 @@ See `OVERNIGHT_REPORT.md` for evidence and what is still placeholder.
 
 ## Phase 3: People and consequences
 
-- [ ] **3.1 Regular affinity:** each regular remembers service quality; affinity unlocks their small story arc (e.g. Jiwoo's last day before flying home, Nan Beryl's 1987 story)
+- [ ] **3.1 Regular affinity:** each regular remembers service quality; affinity unlocks their small story arc (e.g. Jiwoo's last day before flying home, Nan Beryl's 1987 story) *(M8-1: built as text on the shift report; tick after the M8 E2E)*
 - [ ] **3.2 Review feed:** Google reviews as readable text, pinned by date; they affect the next day's foot traffic
 - [ ] **3.3 Karen as a recurring boss:** escalates across the week and remembers how you handled her last time
 - [ ] **3.4 Rival café:** "Third Wave Collective" opens across Crown St; weekly rating battle

@@ -38,4 +38,14 @@ describe('applyA11y', () => {
     applyA11y({ ...base, textSize: 's' }, r);
     expect([r.dataset.text, r.style.props['--text-scale']]).toEqual(['s', '0.9']);
   });
+
+  it('M8-3: colour-blind palette and in-game reduce motion (missing = off)', () => {
+    const r = root();
+    applyA11y(base, r);
+    expect([r.dataset.palette, r.dataset.motion]).toEqual(['default', 'auto']);
+    applyA11y({ ...base, colourBlind: true, reduceMotion: true }, r);
+    expect([r.dataset.palette, r.dataset.motion]).toEqual(['cb', 'reduce']);
+    applyA11y({ ...base, colourBlind: false, reduceMotion: false }, r);
+    expect([r.dataset.palette, r.dataset.motion]).toEqual(['default', 'auto']);
+  });
 });

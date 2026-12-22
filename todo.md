@@ -467,6 +467,41 @@ Done when: `git status --short` empty, `npm test` green, every T7.x ticked.
 
 ---
 
+## M8 — From the pre-v0.1.0 deferred list  `[ ]`
+
+Edward opened M8 and waived the usual gate for these three items only (docs/DECISIONS.md M8_WAIVER). One task per
+session on `sonnet/nwc-m8-<task-id>`, local only. Gates per task: `npm run typecheck && npm run lint && npm test`;
+the full E2E runs once at the end of M8, when Edward asks. Everything else deferred stays deferred.
+
+- [x] M8-1 Regular-customer affinity story (ROADMAP 3.1): beats unlocked at affinity thresholds, in the existing
+      customer / dialogue systems.
+      verify: `npx vitest run tests/core/regularStory.test.ts`
+      Done: two beats per regular (affinity 3 and 6, `STORY_AT`) as text on the shift report; derived from the saved
+      affinity, no save change. Not voiced: an in-shift line moves the reviewer's pinned `THE_USUAL` count
+      (`tests/review/independentAcceptanceRates.test.ts`, 888 → 889) and needs recordings. Karen has none (3.3 parked).
+      Edward: check Jiwoo's "정말 감사합니다" and the ten lines in `src/data/customers.ts`.
+- [x] M8-2 Staged subtitle removal (ROADMAP 2.1): subtitles and hints fade out as the player advances; a setting
+      keeps them.
+      verify: `npx vitest run tests/sim/listening.test.ts tests/app/subtitleOverride.test.ts tests/sim/contracts/save.test.ts`
+      Done: order/answer subtitles keep fewer letters per word from week 1 Thursday (½) and week 2 on (⅓)
+      (`SUBTITLE_STAGES`, from the rush's week + shift; Day 2 whole, Endless last stage). When they show is unchanged
+      (`transcriptVisible`), so auto never shows more than before. The register's "Didn't catch it?" coaching goes
+      with them. Override: the existing checkbox, now "Always show orders in full"; where it shows more than the
+      staged rule the shift stays off the Scores board (DECISIONS Q9). No save or settings change. Not done: the
+      café-noise half of ROADMAP 2.1 (2.1 stays unticked); trial and practice captions unchanged; no E2E (M8-E2E).
+- [x] M8-3 Accessibility: colour-blind-safe palette option for HUD / state colours; full `prefers-reduced-motion`
+      support plus an in-game toggle.
+      verify: `npx vitest run tests/ui/settings.test.ts tests/ui/a11y.test.ts tests/world/motion.test.ts`
+      Done: Settings → Display → "Colour-blind-safe colours" (`data-palette='cb'`: blue / yellow / vermilion
+      tokens, rules read `var(--ok, <old colour>)` so the default is unchanged) and "Reduce motion"
+      (`data-motion='reduce'`, OR-ed with the OS query in CSS and `reducedMotion()`). Shape/text cues in both
+      palettes: patience stripes + valuetext, diamond pips, ✓ steps, struck-out blocked pour, wavy missed words.
+      Reduced motion now also cuts the camera, stops idle breathing/sway (customers, Gaz) and shows subtitle lines
+      whole. Settings fields optional (old blob loads unchanged, tested). DECISIONS Q9 answered: keep the
+      Scores-board cost. No E2E (M8-E2E). Edward: colour-blind warn fill on the patience track is 2.47:1 (P2).
+
+---
+
 ## Gates (Edward) — in the order they unblock work
 
 Every item here is Edward's; none is a checkbox for the autopilot. State on 2026-10-21 04:05.
@@ -542,3 +577,10 @@ Every item here is Edward's; none is a checkbox for the autopilot. State on 2026
   T7.2 599 events, T7.3 run files tracked + `docs/runs/` + .bak ignored (`git status --short` empty), T7.4
   MILESTONES.md points here, T7.5 build 0 / build:clean 0 / deploy 0 / release:tag 1 (main ≠ origin/main).
   `npm test` 127 files / 991 tests.
+- 2026-12-08 M8-2 done on `opus/nwc-M8-2` (local): staged subtitles + Scores-board cost for the override; unit 1009. Edward: DECISIONS Q9.
+- 2026-12-08 M8-3 done on `opus/nwc-M8-3` (local): colour-blind palette + in-game reduce motion; Q9 answered (keep); unit 1014.
+- 2026-12-12 Visual polish done on `feat/visual-polish` (local, on top of `opus/nwc-M8-3`): café, street, machine, people,
+  title, week and ticket rail. Draw calls 114 → 69 (1024×640) and 102 → 57 (390×844) with three customers; render CPU per
+  frame level with M8-3 in software GL; triangles about 2.2×. Unit 1021. E2E never green in one run here: `audioSmoke`
+  (failed clip), `listening` (sound lab) and `trialCaptions` ×2 also fail on 08011cf; `ibis`, `perf` 1024×640 and `casting`
+  time out now and then when the machine is busy, and pass alone. Not tried on a phone. Later: split `world/decor.ts` (507 lines).

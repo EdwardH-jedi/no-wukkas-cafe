@@ -1,33 +1,52 @@
 # No Wukkas Café ☕🇦🇺
 
-> Decode the accent. Survive the Karens. Pull the perfect flattie. Buy the Mosman harbour-front.
+**Your first day as a barista in Sydney. The customers are friendly, the coffee is good, and you cannot understand a word.**
 
-A first-person 3D café sim set in Surry Hills, Sydney. You stand behind the counter while a very Australian queue orders at you:
+![The café at 6:40 am: a red espresso machine, jacarandas and terrace houses through the window, and the question "Can you understand this order?"](docs/title.jpg)
 
-> *"Oi moite! Lahj strawng flattie, sugar? Nah yeah, three. Gotta be on site in ten."*
+A 3D café game in the browser, about an accent. Take three orders a day by ear in about a minute, the same three for everybody. Or step behind the counter, where Gaz the owner gives you three goes at one flat white with a heart on it.
 
-Work out what they actually said, make it right, and do it before their patience runs out. By 2 pm the day's receipt prints: rent, wages, beans and milk, the ATO. Whatever's left buys upgrades, a ute, a terrace, and one day a harbour-front in Mosman.
+**Play:** [today's three orders](https://edwardh-jedi.github.io/no-wukkas-cafe/?listen) · [the game](https://edwardh-jedi.github.io/no-wukkas-cafe/) · or `npm install && npm run dev`
 
-![Prototype screenshot](docs/prototype-screenshot.png)
+| | |
+|---|---|
+| ![Gaz, the owner, opens the morning rush](docs/gaz.jpg) | ![Milk blooming in a cup, with the outline of a heart to follow](docs/latte.jpg) |
+| The morning rush: six customers, every order by ear | The pour: height, flow and aim decide whether it is a heart |
+
+## How I used AI
+
+Claude Code writes the game and Codex tries to break it. They work from the same rules in [AGENTS.md](AGENTS.md), and I decide what the game is, what feels right in the hand, and what ships.
+
+- **The reviewer has to prove it.** Codex may not say "this looks risky". It writes a test that fails, and the test stays in the repo ([tests/review](tests/review)). Nine of its ten reviews in October did: 44 failing tests, each one then made to pass. The worst was a storage error at the wrong moment that replaced a week of progress with a new game.
+- **The rules can be tested without a screen.** Orders, scoring, patience and money run in plain Node from one seed, and a lint rule stops the game logic from touching the browser. So a day can be replayed exactly, by me or by an agent.
+- **Bots check the difficulty.** Three made-up players work through week one, 30 seeds each. The beginner passes Monday 90% of the time and never passes Thursday, which is written down as a problem to solve and not hidden ([DEVLOG](docs/DEVLOG.md)).
+- **A green test is not a good pour.** Every score was right while pushing the mouse straight up moved the jug to the right. The camera and the lesson were rebuilt around the hand, without touching a single score ([report](LATTE_V2_REPORT.md)).
+
+## Honest limits
+
+- The voices are your browser's own text-to-speech, not recordings, so customers sound different on each device and an accent is only as good as the voices installed there.
+- The public page is updated by hand. Until the build with the daily orders is up, the first link opens the game instead.
+- Nobody outside has playtested it yet, and it has not been checked on a real phone.
 
 ## Status
 
 | | |
 |---|---|
-| **Stage** | Web build playable in `src/` (Vite + TypeScript + Three.js); not published yet |
-| **Playable** | Day 1 barista trial, Day 2 morning rush, the week (Monday to Friday shifts), Endless Rush, latte art practice |
+| **Stage** | Playable in `src/` (Vite + TypeScript + Three.js). The public page still shows an older build |
+| **Playable** | Today's three orders, Day 1 barista trial, Day 2 morning rush, the week (Monday to Friday shifts), Endless Rush, latte art practice |
 | **Voices** | Placeholder macOS clips (personal use only); licensed voices are not recorded yet, so `npm run release:check` fails by design |
 | **Prototype** | [`prototype/game.html`](prototype/game.html): single file, Three.js r128 via CDN; design reference for the customer + economy loop |
-| **Next** | Playtest, then `/plan replan` from its findings; plan and status in [`todo.md`](todo.md) |
+| **Next** | Playtest with people who have never seen it; plan and status in [`todo.md`](todo.md) |
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full plan.
 
 ## How to play
 
-The web build will live at https://edwardh-jedi.github.io/no-wukkas-cafe/ once it is published. It is not live yet: Edward publishes with `npm run deploy -- --push`. Until then run it locally (see Getting started) with `npm run dev`, which opens http://localhost:5183. On a phone on the same Wi-Fi, run `npm run dev -- --host`, then open `http://<your Mac's LAN IP>:5183/` in Safari or Chrome.
+Play in the browser (links at the top), or run it locally (see Getting started) with `npm run dev`, which opens http://localhost:5183. On a phone on the same Wi-Fi, run `npm run dev -- --host`, then open `http://<your Mac's LAN IP>:5183/` in Safari or Chrome.
 
 What's playable now:
 
+- Can you understand this order? Three orders a day by ear, about a minute, with a result to send to a friend.
 - Day 1 barista trial: one flat white with a heart for Gaz, three goes.
 - Day 2 morning rush: six customers, take every order by ear.
 - The week: Monday to Friday shifts with tips and café upgrades.
@@ -122,19 +141,6 @@ no-wukkas-cafe/
 ## Tech stack
 
 Vite · TypeScript (strict) · Three.js · Vitest · Playwright. Static build, deployable to any static host (Vercel, Netlify, GitHub Pages, Cloudflare Pages).
-
-## Kickoff: your first Claude Code session
-
-From the repo root:
-
-```bash
-git init && git add -A && git commit -m "chore: project docs + prototype"
-claude
-```
-
-Then paste:
-
-> Read AGENTS.md, CLAUDE.md and docs/ROADMAP.md. Start Phase 0, task 0.1: scaffold the Vite + TypeScript project with the exact npm scripts from AGENTS.md §3, strict tsconfig, ESLint + Prettier, Vitest and Playwright. Don't port any game code yet. Show me the plan in Korean first.
 
 ## Licence
 

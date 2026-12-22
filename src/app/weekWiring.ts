@@ -118,5 +118,6 @@ export function reportCallbacks(app: App, again: () => void): ShiftReportCallbac
     title: () => app.nav.toTitle(),
     memoryOnly: () => app.store.memoryOnly,
     score: () => app.scoreNote,
+    offBoard: () => app.subtitleAssist,
   };
 }

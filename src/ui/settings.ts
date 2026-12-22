@@ -23,6 +23,11 @@ export interface ListenSettings {
   captions?: boolean;
   /** HUD and subtitle text size (accessibility, Phase 7). Missing = 'm', the size as designed. */
   textSize?: TextSize;
+  /** Colour-blind-safe state colours (accessibility, M8-3; `data-palette`). Missing = off. */
+  colourBlind?: boolean;
+  /** Reduce motion in-game (accessibility, M8-3; `data-motion`), on top of the OS setting.
+   *  Missing = off. */
+  reduceMotion?: boolean;
 }
 
 export type TextSize = 's' | 'm' | 'l';
@@ -60,6 +65,8 @@ export function loadListenSettings(): ListenSettings {
     pourSensitivity: POUR_SENSITIVITY.default,
     captions: true,
     textSize: 'm',
+    colourBlind: false,
+    reduceMotion: false,
   };
   try {
     const raw = localStorage.getItem(KEY);
@@ -81,6 +88,8 @@ export function loadListenSettings(): ListenSettings {
       pourSensitivity: pourSensitivityOf(s.pourSensitivity),
       captions: s.captions !== false,
       textSize: textSizeOf(s.textSize),
+      colourBlind: s.colourBlind === true,
+      reduceMotion: s.reduceMotion === true,
     };
   } catch {
     return d;

@@ -8,9 +8,11 @@
 // The spawner must call dispose() (CLAUDE.md; fixes the prototype's removeHuman() leak).
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CustomerLook } from '../data/customers';
 import type { Mood } from '../sim/owner';
+import { limb, Parts } from './figure';
+import { reducedMotion } from './motion';
+import { dress, head, NECK } from './wardrobe';
 
 export interface HumanHandle {
   root: THREE.Group;
@@ -30,208 +32,24 @@ export interface HumanHandle {
 export type Reaction = 'nod' | 'shake' | 'cheer' | 'huff';
 type Mouth = 'closed' | 'open' | 'wide';
 
-/** Neck pivot height (before the per-person height scale). */
-const NECK = 1.54;
 const REACT_TIME: Record<Reaction, number> = { nod: 1.1, shake: 1.2, cheer: 1.0, huff: 1.0 };
 
-// Shared by every customer; never disposed with one person.
-let bodyMat: THREE.MeshStandardMaterial | null = null;
-const material = (): THREE.MeshStandardMaterial =>
-  (bodyMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
-
-const tmpM = new THREE.Matrix4();
-const tmpQ = new THREE.Quaternion();
-const tmpE = new THREE.Euler();
-const tmpS = new THREE.Vector3();
-const tmpP = new THREE.Vector3();
-const tmpC = new THREE.Color();
 const tmpV = new THREE.Vector3();
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-class Parts {
-  list: THREE.BufferGeometry[] = [];
-  add(
-    geo: THREE.BufferGeometry,
-    color: string,
-    x: number,
-    y: number,
-    z: number,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-    s: [number, number, number] = [1, 1, 1],
-  ): void {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    if (g !== geo) geo.dispose();
-    tmpE.set(rx, ry, rz);
-    tmpQ.setFromEuler(tmpE);
-    tmpM.compose(tmpP.set(x, y, z), tmpQ, tmpS.set(s[0], s[1], s[2]));
-    g.applyMatrix4(tmpM);
-    g.deleteAttribute('uv');
-    tmpC.set(color);
-    const n = g.getAttribute('position').count;
-    const c = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      c[i * 3] = tmpC.r;
-      c[i * 3 + 1] = tmpC.g;
-      c[i * 3 + 2] = tmpC.b;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    this.list.push(g);
-  }
-  mesh(): THREE.Mesh {
-    const merged = mergeGeometries(this.list, false) as THREE.BufferGeometry;
-    this.list.forEach((g) => g.dispose());
-    this.list = [];
-    return new THREE.Mesh(merged, material());
-  }
-}
-
-const SHOE = '#1d1a18';
+const SHOE = '#2a2522';
+const SOLE = '#e8e2d6';
 
 export function makeHuman(look: CustomerLook): HumanHandle {
   const root = new THREE.Group();
   const b = look.build;
-  const top = look.top === 'hivis' ? '#f36f1c' : look.top;
 
-  // ---- static body: torso, arms, head, hair, hat, accessories
+  // ---- static body: torso, arms, clothes, then head, hair, hat
   const p = new Parts();
-  p.add(new THREE.CapsuleGeometry(0.135 * b, 0.44, 4, 12), top, 0, 1.2, 0, 0, 0, 0, [1.12, 1, 0.7]);
-  if (look.top === 'hivis') {
-    for (const y of [1.12, 1.3])
-      p.add(
-        new THREE.CylinderGeometry(0.168 * b, 0.168 * b, 0.035, 14, 1, true),
-        '#d8dde0',
-        0,
-        y,
-        0,
-        0,
-        0,
-        0,
-        [1.05, 1, 0.73],
-      );
-  }
-  for (const s of [-1, 1]) {
-    p.add(
-      new THREE.CapsuleGeometry(0.048 * b, 0.42, 4, 8),
-      top,
-      s * 0.215 * b,
-      1.13,
-      0.02,
-      0.12,
-      0,
-      s * 0.1,
-    );
-    p.add(new THREE.SphereGeometry(0.043, 8, 6), look.skin, s * 0.22 * b, 0.87, 0.06);
-  }
-  p.add(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 10), look.skin, 0, 1.53, 0);
-  // Head parts are built relative to the neck pivot so the head can turn.
+  dress(p, look);
+  // The head's parts are built around the neck pivot so it can turn.
   const hp = new Parts();
-  const head = (
-    geo: THREE.BufferGeometry,
-    color: string,
-    x: number,
-    y: number,
-    z: number,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-    sc: [number, number, number] = [1, 1, 1],
-  ): void => hp.add(geo, color, x, y - NECK, z, rx, ry, rz, sc);
-  head(new THREE.SphereGeometry(0.118, 16, 12), look.skin, 0, 1.66, 0, 0, 0, 0, [0.95, 1.06, 1]);
-  for (const s of [-1, 1])
-    head(
-      new THREE.SphereGeometry(0.026, 8, 6),
-      look.skin,
-      s * 0.112,
-      1.65,
-      -0.005,
-      0,
-      0,
-      0,
-      [0.5, 1, 0.8],
-    );
-  head(new THREE.SphereGeometry(0.02, 8, 6), look.skin, 0, 1.645, 0.115);
-  const hairCap = (theta: number, tilt = -0.25): void =>
-    head(
-      new THREE.SphereGeometry(0.124, 16, 8, 0, Math.PI * 2, 0, theta),
-      look.hairC,
-      0,
-      1.665,
-      0,
-      tilt,
-      0,
-      0,
-      [0.98, 1.08, 1.03],
-    );
-  switch (look.hair) {
-    case 'short':
-      hairCap(1.15);
-      break;
-    case 'pony':
-      hairCap(1.25);
-      head(new THREE.SphereGeometry(0.045, 8, 6), look.hairC, 0, 1.69, -0.13);
-      head(new THREE.CylinderGeometry(0.03, 0.015, 0.2, 8), look.hairC, 0, 1.58, -0.16, 0.3);
-      break;
-    case 'curly':
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * Math.PI * 2;
-        const e = 0.25 + (i % 3) * 0.35;
-        head(
-          new THREE.SphereGeometry(0.045, 8, 6),
-          look.hairC,
-          Math.sin(e) * Math.cos(a) * 0.12,
-          1.665 + Math.cos(e) * 0.12,
-          Math.sin(e) * Math.sin(a) * 0.12 - 0.02,
-        );
-      }
-      break;
-    case 'long':
-      hairCap(1.3, -0.2);
-      head(new THREE.BoxGeometry(0.24, 0.34, 0.05), look.hairC, 0, 1.52, -0.1);
-      break;
-    case 'bob':
-      hairCap(1.3, -0.2);
-      head(
-        new THREE.CylinderGeometry(0.135, 0.145, 0.16, 16, 1, true, Math.PI * 0.32, Math.PI * 1.36),
-        look.hairC,
-        0,
-        1.6,
-        0,
-      );
-      break;
-    default:
-      break;
-  }
-  if (look.hat === 'hardhat') {
-    head(
-      new THREE.SphereGeometry(0.142, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-      '#f5d23a',
-      0,
-      1.69,
-      0,
-    );
-    head(new THREE.CylinderGeometry(0.17, 0.17, 0.014, 16), '#f5d23a', 0, 1.69, 0.02);
-  } else if (look.hat === 'cap') {
-    head(
-      new THREE.SphereGeometry(0.132, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-      look.hatC ?? '#223',
-      0,
-      1.69,
-      0,
-    );
-    head(new THREE.BoxGeometry(0.15, 0.012, 0.11), look.hatC ?? '#223', 0, 1.7, 0.15);
-  }
-  if (look.glasses) {
-    for (const s of [-1, 1])
-      head(new THREE.TorusGeometry(0.026, 0.004, 6, 14), '#1a1a1a', s * 0.043, 1.675, 0.118);
-    head(new THREE.BoxGeometry(0.03, 0.005, 0.005), '#1a1a1a', 0, 1.678, 0.122);
-  }
-  if (look.sunnies)
-    for (const s of [-1, 1])
-      head(new THREE.BoxGeometry(0.06, 0.03, 0.02), '#111', s * 0.044, 1.775, 0.085, -0.6);
-  if (look.bag)
-    p.add(new THREE.BoxGeometry(0.06, 0.32, 0.26), look.bag, 0.2 * b, 1.0, -0.02, 0, 0, 0.08);
+  head(hp, look);
   const body = p.mesh();
   root.add(body);
   const headG = new THREE.Group();
@@ -244,8 +62,13 @@ export function makeHuman(look: CustomerLook): HumanHandle {
   const legs: THREE.Mesh[] = [];
   for (const s of [-1, 1]) {
     const lp = new Parts();
-    lp.add(new THREE.CapsuleGeometry(0.066 * b, 0.68, 4, 8), look.legs, 0, -0.41, 0);
-    lp.add(new THREE.BoxGeometry(0.1, 0.07, 0.22), SHOE, 0, -0.81, 0.04);
+    lp.put(limb([0, 0.02, 0], [0, -0.4, 0.008], 0.074 * b, 0.056 * b, 10), look.legs);
+    lp.put(limb([0, -0.4, 0.008], [0, -0.775, 0], 0.056 * b, 0.05 * b, 10), look.legs);
+    lp.put(
+      new THREE.SphereGeometry(0.05, 10, 6).scale(1, 0.75, 2.1).translate(0, -0.805, 0.045),
+      SHOE,
+    );
+    lp.put(new THREE.BoxGeometry(0.092, 0.018, 0.2).translate(0, -0.85, 0.045), SOLE);
     const leg = lp.mesh();
     leg.position.set(s * 0.09 * b, 0.86, 0);
     root.add(leg);
@@ -265,7 +88,7 @@ export function makeHuman(look: CustomerLook): HumanHandle {
     depthWrite: false,
   });
   const face = new THREE.Mesh(
-    new THREE.SphereGeometry(0.1205, 18, 12, Math.PI / 2 - 0.95, 1.9, Math.PI / 2 - 0.85, 1.7),
+    new THREE.SphereGeometry(0.1205, 14, 10, Math.PI / 2 - 0.95, 1.9, Math.PI / 2 - 0.85, 1.7),
     faceM,
   );
   face.position.set(0, 1.66 - NECK, 0);
@@ -401,18 +224,21 @@ export function makeHuman(look: CustomerLook): HumanHandle {
       reactT = 0;
     },
     update(dt, walking, now) {
+      // Reduced motion: no bounce or idle breathing and sway (the walk itself and the reactions
+      // to a drink stay: they say something).
+      const m = reducedMotion() ? 0 : 1;
       if (walking) {
         walkT += dt * 7.5;
         const s = Math.sin(walkT) * 0.5;
         (legs[0] as THREE.Mesh).rotation.x = s;
         (legs[1] as THREE.Mesh).rotation.x = -s;
-        body.position.y = Math.abs(Math.cos(walkT)) * 0.025;
+        body.position.y = Math.abs(Math.cos(walkT)) * 0.025 * m;
       } else {
         for (const l of legs) l.rotation.x *= 0.8;
         // Idle: breathing plus a slow weight shift.
-        body.position.y = Math.sin(now * 1.7 + phase * 4) * 0.004;
+        body.position.y = Math.sin(now * 1.7 + phase * 4) * 0.004 * m;
       }
-      body.rotation.z = walking ? 0 : Math.sin(now * 0.45 + phase * 3) * 0.012;
+      body.rotation.z = walking ? 0 : Math.sin(now * 0.45 + phase * 3) * 0.012 * m;
       body.rotation.x = 0;
 
       // Head: toward the target (in this person's own space), within a natural range.

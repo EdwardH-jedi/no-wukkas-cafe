@@ -15,6 +15,8 @@ export interface CustomerLook {
   hairC: string;
   /** Shirt colour, or 'hivis'. */
   top: string;
+  /** Cut of the top, in that colour. Default: a jumper. */
+  outfit?: 'scrubs' | 'cardigan' | 'blazer' | 'jumper';
   legs: string;
   hat?: 'hardhat' | 'cap';
   hatC?: string;
@@ -61,7 +63,13 @@ export interface CustomerDef {
   /** Satisfaction multiplier: under 1 is harder to please. */
   tolerance: number;
   lines: CustomerLines;
+  /** Their story, one short line per STORY_AT threshold. Shown on the shift report, not voiced: a
+   *  line in the rush would shift its timing (and needs a recording). */
+  story?: readonly string[];
 }
+
+/** Affinity at which the next part of a regular's story opens. */
+export const STORY_AT: readonly number[] = [3, 6];
 
 /** The same delighted words whatever the drink. */
 const anyDrink = (text: string): Record<Reaction, string> => ({
@@ -92,6 +100,10 @@ export const CUSTOMERS: readonly CustomerDef[] = [
     patience: 120,
     tipCents: 300,
     tolerance: 1,
+    story: [
+      "Me daughter drew our crane on me lunchbox. Don't tell the boys I kept it.",
+      'We topped out the tower yesterday. Reckon your coffee built the top three floors.',
+    ],
     lines: {
       impatient: "Mate, I've got a crane waiting on me.",
       angry: 'Strewth. Any day now, champ.',
@@ -120,6 +132,7 @@ export const CUSTOMERS: readonly CustomerDef[] = [
       hair: 'pony',
       hairC: '#18110d',
       top: '#3f8f9a',
+      outfit: 'scrubs',
       legs: '#3f8f9a',
       build: 0.95,
       height: 0.98,
@@ -130,6 +143,10 @@ export const CUSTOMERS: readonly CustomerDef[] = [
     patience: 115,
     tipCents: 200,
     tolerance: 1.05,
+    story: [
+      'On a long night, I count down the hours to this cup.',
+      "I got the day job I applied for. I'm still coming here. I'm not training a new barista.",
+    ],
     lines: {
       impatient: 'Sorry… is mine nearly ready? I might fall asleep standing up.',
       angry: "Please. I'm about to fall asleep on your counter.",
@@ -158,6 +175,7 @@ export const CUSTOMERS: readonly CustomerDef[] = [
       hair: 'curly',
       hairC: '#d9d6d2',
       top: '#8a6d9a',
+      outfit: 'cardigan',
       legs: '#5b5566',
       build: 0.92,
       height: 0.93,
@@ -169,6 +187,10 @@ export const CUSTOMERS: readonly CustomerDef[] = [
     patience: 130,
     tipCents: 100,
     tolerance: 1.12,
+    story: [
+      'I first came in here in 1987, love. My Les spilt his coffee all down my best frock.',
+      'He shouted me a fresh one to say sorry. Nearly forty years on, I still come back.',
+    ],
     lines: {
       impatient: 'No rush, love. Well… a little rush.',
       angry: "I'm not getting any younger, darl.",
@@ -200,6 +222,7 @@ export const CUSTOMERS: readonly CustomerDef[] = [
       hair: 'bob',
       hairC: '#16110f',
       top: '#2e3a4c',
+      outfit: 'blazer',
       legs: '#24272d',
       build: 0.94,
       height: 0.99,
@@ -211,6 +234,10 @@ export const CUSTOMERS: readonly CustomerDef[] = [
     patience: 115,
     tipCents: 250,
     tolerance: 1,
+    story: [
+      "Hang on, I'm on mute. This is the one quiet minute of my day.",
+      'We launched last night. No calls this morning. I might even drink this sitting down.',
+    ],
     lines: {
       impatient: "Sorry, how long will it be? I've got a meeting in five.",
       angry: "I really can't wait much longer.",
@@ -251,6 +278,10 @@ export const CUSTOMERS: readonly CustomerDef[] = [
     patience: 120,
     tipCents: 100,
     tolerance: 1,
+    story: [
+      'I practise my English here. You never make me feel shy.',
+      'I booked my flight home. Before I go, thank you for everything. 정말 감사합니다.',
+    ],
     lines: {
       impatient: 'Um, sorry, is my coffee coming soon? My shift starts at eight.',
       angry: 'Sorry, I really have to go soon…',
@@ -278,6 +309,7 @@ export const CUSTOMERS: readonly CustomerDef[] = [
       hair: 'bob',
       hairC: '#e6c88a',
       top: '#e9c7cf',
+      outfit: 'blazer',
       legs: '#f1efe9',
       build: 1,
       height: 1,

@@ -76,17 +76,21 @@
   margin-top: 4px;
 }
 .bandTag.hired {
-  background: #3d6b55;
+  background: var(--ok-ink, #3d6b55);
 }
 .bandTag.almost {
   background: #b8892a;
 }
 .bandTag.failed {
-  background: #8a3b1c;
+  background: var(--bad-ink, #8a3b1c);
 }
 .bandTag.disaster,
 .bandTag.invalid {
-  background: var(--flag);
+  background: var(--bad-ink, var(--flag));
+}
+/* Small light text on the tag: the palette's darker yellow-brown keeps it readable (5.2:1). */
+html[data-palette='cb'] .bandTag.almost {
+  background: #8a5a00;
 }
 .rows {
   border-top: 1px dashed var(--paper-dim);
@@ -183,19 +187,19 @@
   margin: 0 0 6px;
 }
 .verdictCard .best.new {
-  color: #3d6b55;
+  color: var(--ok-ink, #3d6b55);
 }
 .stamp.hired {
-  color: #3d6b55;
+  color: var(--ok-ink, #3d6b55);
 }
 .stamp.almost {
-  color: #b8892a;
+  color: var(--warn-ink, #b8892a);
 }
 .stamp.failed {
-  color: #8a3b1c;
+  color: var(--bad-ink, #8a3b1c);
 }
 .stamp.disaster {
-  color: var(--flag);
+  color: var(--bad-ink, var(--flag));
 }
 .verdictCard .attempts {
   display: flex;
@@ -239,6 +243,17 @@
   }
 }
 
+/* A landscape screen: the receipt goes to the right, so Gaz says his last word to your face. */
+@media (min-width: 900px) and (min-aspect-ratio: 13/10) {
+  #rsummary {
+    padding-right: 40px;
+    background: linear-gradient(90deg, rgba(22, 16, 12, 0) 30%, rgba(22, 16, 12, 0.75));
+  }
+  #rsummary .verdictCard {
+    margin-right: 0;
+  }
+}
+
 @media (max-width: 720px) {
   :is(#card, #pcard) {
     top: auto;
@@ -268,13 +283,13 @@
   background: var(--txt-dim);
 }
 .dot.ok {
-  background: var(--gum);
+  background: var(--ok, var(--gum));
 }
 .dot.warn {
-  background: var(--gold);
+  background: var(--warn, var(--gold));
 }
 .dot.bad {
-  background: var(--flag);
+  background: var(--bad, var(--flag));
 }
 #audioPanel {
   position: absolute;
@@ -296,7 +311,7 @@
   flex: none;
   margin: auto;
   width: min(420px, 100%);
-  background: var(--glass2);
+  background: #241a14; /* solid: the title reads through glass */
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 18px 20px;
@@ -401,7 +416,8 @@
 #rsummary .saveNote {
   margin: 8px 0 0;
   font-size: 12px;
-  color: var(--txt-dim);
+  /* Ink on the paper: --txt-dim is the dark HUD's dim and reads 2:1 here. */
+  color: var(--paper-ink);
   text-align: center;
 }
 .paper kbd {

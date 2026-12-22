@@ -45,7 +45,11 @@
   color: var(--ink);
 }
 .steps span.done {
-  color: var(--gum);
+  color: var(--ok, var(--gum));
+}
+/* Not colour alone: a done step gets a tick. */
+.steps span.done::before {
+  content: '✓ ';
 }
 .pips {
   display: flex;
@@ -63,12 +67,15 @@
   box-shadow: 0 0 0 2px rgba(243, 196, 80, 0.25);
 }
 .pips i.ok {
-  background: var(--gum);
-  border-color: var(--gum);
+  background: var(--ok, var(--gum));
+  border-color: var(--ok, var(--gum));
 }
+/* A failed go is a diamond, a passed one a circle: the shape says it without the colour. */
 .pips i.bad {
-  background: var(--flag);
-  border-color: var(--flag);
+  background: var(--bad, var(--flag));
+  border-color: var(--bad, var(--flag));
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.8);
 }
 :is(#topbar, #rtopbar, #ptopbar) .spacer {
   flex: 1;
@@ -82,6 +89,10 @@
   padding: 0 10px;
   font-size: 13px;
   font-weight: 700;
+  transition: background-color 0.12s;
+}
+.iconbtn:hover {
+  background: var(--glass2);
 }
 .iconbtn.off {
   opacity: 0.45;
@@ -194,6 +205,7 @@
   height: 10px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 .bar .zone {
@@ -201,15 +213,18 @@
   top: 0;
   bottom: 0;
   background: rgba(116, 169, 140, 0.45);
-  border-left: 1px solid var(--gum);
-  border-right: 1px solid var(--gum);
+  border-left: 1px solid var(--ok, var(--gum));
+  border-right: 1px solid var(--ok, var(--gum));
+}
+html[data-palette='cb'] .bar .zone {
+  background: rgba(116, 198, 242, 0.4);
 }
 .bar .fill {
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
-  background: var(--crema);
+  background: linear-gradient(#f3bd7d, var(--crema) 45%, #c98a45);
   border-radius: 6px;
 }
 .bar .needle {
@@ -245,19 +260,19 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--ink);
-  background: var(--gum);
+  background: var(--ok, var(--gum));
   border: 0;
   border-radius: 999px;
   cursor: pointer;
 }
 .tag.good {
-  color: var(--gum);
+  color: var(--ok, var(--gum));
 }
 .tag.warn {
-  color: var(--gold);
+  color: var(--warn, var(--gold));
 }
 .tag.bad {
-  color: var(--flag);
+  color: var(--bad, var(--flag));
 }
 .vgauge {
   display: flex;
@@ -270,6 +285,7 @@
   height: 120px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 0 3px rgba(0, 0, 0, 0.55);
   overflow: hidden;
   flex: none;
 }
@@ -307,6 +323,13 @@
   bottom: calc(150px + env(safe-area-inset-bottom, 0px));
   display: flex;
   gap: 10px;
+}
+/* A quiet button over the café needs its own glass: the counter behind it is nearly white. */
+:is(#actionBar, #ractions, #pactions) .btn.ghost {
+  background: var(--glass);
+}
+:is(#actionBar, #ractions, #pactions) .btn.ghost:hover {
+  background: var(--glass2);
 }
 :is(#touchHeight, #rtouchHeight, #ptouchHeight) {
   position: absolute;
@@ -369,7 +392,7 @@
   margin-left: 4px;
 }
 #rcount .k.bad {
-  color: var(--flag);
+  color: var(--bad, var(--flag));
 }
 /* On a phone the rush's top bar is one row, so nothing under it is hidden: the clock and tips wait
    for the shift report, the shift shows by its day alone, served and walk-outs by icons (their

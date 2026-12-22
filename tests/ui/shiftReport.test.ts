@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import type { ScoreEntry } from '../../src/sim/scores';
-import { bestLine } from '../../src/ui/screens/shiftReport';
+import { createRush } from '../../src/core/rush';
+import { bestLine, storyList } from '../../src/ui/screens/shiftReport';
 
 const best = (o: Partial<ScoreEntry> = {}): ScoreEntry => ({
   mode: 'week',
@@ -39,5 +40,24 @@ describe('bestLine', () => {
 
   it('no note (nothing recorded), no line', () => {
     expect(bestLine(null)).toBeNull();
+  });
+});
+
+describe('storyList (M8-1)', () => {
+  const week = { shiftIndex: 1, unlockedDrinks: ['longBlack' as const], affinity: { beryl: 2 } };
+
+  it('lists a story that opened this shift', () => {
+    const r = createRush(7, 'normal', {}, week);
+    r.shiftEvents.affinity.beryl = 1;
+    expect(storyList(r)).toContain('<b>Beryl</b>');
+    expect(storyList(r)).toContain('1987');
+  });
+
+  it('nothing opened, no section; Endless and Day 2 never', () => {
+    expect(storyList(createRush(7, 'normal', {}, week))).toBe('');
+    const endless = createRush(7, 'normal', {}, { ...week, endless: true });
+    endless.shiftEvents.affinity.beryl = 1;
+    expect(storyList(endless)).toBe('');
+    expect(storyList(createRush(7))).toBe('');
   });
 });

@@ -13,6 +13,7 @@ Status on 2026-10-21, in todo.md's numbering:
 - M5 Release prep (v0.1.0): done. Edward gate open: paid TTS render + listen-through, actors' takes, Q6 Steam, domain + analytics, device pass, `git push origin v0.1.0`.
 - M6 Decision fixes (Q2–Q5, Q7): done.
 - M7 Housekeeping before the playtest build: **current**, merged except T7.1 (branch deletes wait on Edward). Edward gate: push `main`.
+- M8 Deferred-list slice (M8-1 regulars' story, M8-2 staged subtitle removal, M8-3 accessibility): opened by Edward, gate waived for these three (DECISIONS.md).
 
 Rules: a milestone starts only when its HUMAN gate is cleared or explicitly waived in DECISIONS.md. The review session
 never starts a milestone; it only closes one.

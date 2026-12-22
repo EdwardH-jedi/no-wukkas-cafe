@@ -1,7 +1,8 @@
-// The title screen: every way into the game on one menu (the trial, Day 2, the week, Endless Rush,
-// latte-art practice, scores, settings), and what each button does. The Day 1 HUD shows and hides it; the
-// buttons' actions come from src/app/title.ts, which also redraws it on the way back from a shift
-// (Endless Rush unlocks after one).
+// The title screen: the hook and the daily listening challenge first, then Day 1, then every other
+// way into the game (Day 2, the week, Endless Rush, latte-art practice, scores, settings), quieter,
+// and the controls folded away. The challenge is a plain link to `?listen` (src/main.ts). The Day 1
+// HUD shows and hides this screen; the buttons' actions come from src/app/title.ts, which also
+// redraws it on the way back from a shift (Endless Rush unlocks after one).
 
 import { esc } from '../screens';
 import { menuKeys } from './keys';
@@ -32,18 +33,18 @@ interface Mode {
   name: string;
   /** One line under the name (also the button's description for screen readers). */
   sub: string;
-  primary?: boolean;
   disabled?: boolean;
 }
 
-function modes(endlessLock: string | null): Mode[] {
+const DAY_1: Mode = {
+  act: 'start',
+  name: 'Day 1: Start the trial',
+  sub: 'One flat white with a heart for the boss. Three goes.',
+};
+
+/** Everything after Day 1. */
+function moreModes(endlessLock: string | null): Mode[] {
   return [
-    {
-      act: 'start',
-      name: 'Day 1: Start the trial',
-      sub: 'One flat white with a heart for Gaz. Three goes.',
-      primary: true,
-    },
     {
       act: 'day2',
       name: 'Day 2: The morning rush',
@@ -62,8 +63,10 @@ function modes(endlessLock: string | null): Mode[] {
   ];
 }
 
+const LISTEN_LINK = `<a class="mode listen" href="?listen" data-act="listen" aria-describedby="title-sub-listen"><b>Hear today’s three orders</b><small id="title-sub-listen">About a minute. The same three for everybody.</small></a>`;
+
 const modeButton = (m: Mode): string =>
-  `<button type="button" class="mode${m.primary ? ' primary' : ''}" data-act="${m.act}" aria-label="${esc(m.name)}" aria-describedby="title-sub-${m.act}"${m.disabled ? ' disabled' : ''}><b>${esc(m.name)}</b><small id="title-sub-${m.act}">${esc(m.sub)}</small></button>`;
+  `<button type="button" class="mode" data-act="${m.act}" aria-label="${esc(m.name)}" aria-describedby="title-sub-${m.act}"${m.disabled ? ' disabled' : ''}><b>${esc(m.name)}</b><small id="title-sub-${m.act}">${esc(m.sub)}</small></button>`;
 
 export function titleHtml(touch: boolean, endlessLock: string | null): string {
   const controls = touch
@@ -80,10 +83,17 @@ export function titleHtml(touch: boolean, endlessLock: string | null): string {
     <header class="titleHead">
       <div class="kicker">Crown St, Surry Hills · 6:40 am</div>
       <h1>No Wukkas Café</h1>
-      <p>You want the barista job. Gaz, the owner, wants a flat white with a heart on top, and he's watching every move. Three goes. Don't stuff it up.</p>
+      <p class="hook">You’re the new barista in a Sydney café, taking coffee orders by ear: <strong>Can you understand this order?</strong></p>
     </header>
-    <nav class="modes" aria-label="Play">${modes(endlessLock).map(modeButton).join('')}</nav>
-    <div class="controls" role="group" aria-label="Controls">${controls}</div>
+    <nav class="modes" aria-label="Play">${LISTEN_LINK}${modeButton(DAY_1)}</nav>
+    <nav class="more" aria-labelledby="title-more">
+      <h2 id="title-more">More ways to play</h2>
+      <div class="moreList">${moreModes(endlessLock).map(modeButton).join('')}</div>
+    </nav>
+    <details class="controls">
+      <summary>Controls</summary>
+      <div class="keys">${controls}</div>
+    </details>
   </div>`;
 }
 

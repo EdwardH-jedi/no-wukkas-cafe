@@ -18,6 +18,7 @@ import { createSteam } from '../sim/steam';
 import { createGauges, type GaugeView } from './gauges';
 import { createLesson, keysHtml } from './lesson';
 import { drawPattern } from './pattern';
+import { reducedMotion } from '../world/motion';
 
 export interface PracticeHudCallbacks {
   action(a: PracticeAction): void;
@@ -256,7 +257,10 @@ export function createPracticeHud(root: HTMLElement, cb: PracticeHudCallbacks): 
       if (p.speech.current || replayHold > 0) {
         subHideIn = 0.35;
         if (subShown < subFull.length) {
-          subShown = Math.min(subFull.length, subShown + dt * 70);
+          // Reduced motion: the whole line at once (still when the voice starts), no typing.
+          subShown = reducedMotion()
+            ? subFull.length
+            : Math.min(subFull.length, subShown + dt * 70);
           subsText.textContent = subFull.slice(0, Math.ceil(subShown));
         }
       } else if (subHideIn > 0) {

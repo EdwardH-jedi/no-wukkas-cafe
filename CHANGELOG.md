@@ -19,8 +19,17 @@ The first public web build: the Day 1 trial, the Day 2 rush, a playable week and
 - Regulars come back: a correct serve to a regular builds affinity, and "the usual" can come up.
 - Week shifts after the first skip Gaz's first-shift intro.
 
+### Look
+
+- The café: brick, floorboards, green tiles, terrazzo, beams and brass; low morning sun through the shop window onto a Surry Hills street with terraces and jacarandas; a pastry cabinet, plants, prints and a proper two-group machine. Chairs go up on the tables before opening and come down for the rush.
+- People: shaped bodies, hair and clothes that fit who they are (hi-vis, scrubs, a cardigan, blazers); Gaz has an apron, a tea towel and a watch.
+- Title: one menu board on the left with the café lit up beside it. The week's shifts hang as dockets on a rail, and each upgrade has an icon.
+- Tickets tuck into a steel rail and feed out when they print; the shift report sits to the right on wide screens, so Gaz's face shows.
+- The quiet buttons over the counter ("Bin it") have their own glass and can be read; on a phone, practice's buttons sit beside the jug-height buttons, not under them.
+
 ### Listening and service
 
+- The daily listening challenge, at `?listen`: three spoken orders (easy, normal, hard), the same three for everybody that day in Sydney. Hear it, ring it up, see what was said. It opens without the 3D café, uses the browser's own voice and says so, and shows the order to read when the device has no voice.
 - Replay, repeat (slow) and clarify at the register, with each one's patience cost shown on the button.
 - Docket rail in arrival order with a patience bar per ticket; a misheard field is marked after a hand-back.
 - Returning regulars show by name on their ticket.
