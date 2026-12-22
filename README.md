@@ -32,10 +32,11 @@ Claude Code writes the game and Codex tries to break it. They work from the same
 
 | | |
 |---|---|
-| **Stage** | Playable: daily orders, the trial, the morning rush, a five-day week (Vite + TypeScript + Three.js) |
-| **Day 1** | Job trial at No Wukkas: grind, pull a shot, steam milk, pour a latte-art heart while Gaz the owner judges you. Three goes |
-| **Prototype** | [`prototype/game.html`](prototype/game.html): single file, Three.js r128 via CDN; reference for the customer + economy loop |
-| **Next** | Playtest with people who have never seen it |
+| **Stage** | Playable in `src/` (Vite + TypeScript + Three.js). The public page still shows an older build |
+| **Playable** | Today's three orders, Day 1 barista trial, Day 2 morning rush, the week (Monday to Friday shifts), Endless Rush, latte art practice |
+| **Voices** | Placeholder macOS clips (personal use only); licensed voices are not recorded yet, so `npm run release:check` fails by design |
+| **Prototype** | [`prototype/game.html`](prototype/game.html): single file, Three.js r128 via CDN; design reference for the customer + economy loop |
+| **Next** | Playtest with people who have never seen it; plan and status in [`todo.md`](todo.md) |
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full plan.
 
