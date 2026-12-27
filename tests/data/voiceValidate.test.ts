@@ -28,7 +28,7 @@ const settled = (issues: Issue[]): Issue[] =>
     (i) =>
       !(
         (i.code === 'missing-clip' || i.code === 'stale-clip') &&
-        awaitingRender(keyOf.get(i.id ?? '') ?? '')
+        awaitingRender(keyOf.get(i.id ?? '') ?? '', i.message)
       ),
   );
 
