@@ -57,8 +57,8 @@ describe('diffTickets', () => {
 });
 
 describe('drink ids', () => {
-  it('only the drinks the station can make today are playable', () => {
-    expect(DRINK_IDS.filter(isPlayable)).toEqual(['flatWhite', 'longBlack']);
+  it('every drink on the menu can be made', () => {
+    expect(DRINK_IDS.filter(isPlayable)).toEqual([...DRINK_IDS]);
     expect(DRINK_IDS).toHaveLength(6);
   });
 
