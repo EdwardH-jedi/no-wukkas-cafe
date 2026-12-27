@@ -153,6 +153,13 @@ export function createShotBenchHud(
       if (el.classList.contains('hide') === on) el.classList.toggle('hide', !on);
       if (!on) return;
       const { bench, window: w } = r.bench;
+      // Phones: the cup needs the room while pouring, so only a running shot keeps the dials up.
+      const pouring = r.barista.phase === 'pour';
+      el.classList.toggle('pouring', pouring);
+      el.classList.toggle(
+        'busy',
+        bench.groups.some((g) => g.state !== 'empty'),
+      );
       if (msgLeft > 0) {
         msgLeft -= dt;
         if (msgLeft <= 0) msg.textContent = IDLE;
