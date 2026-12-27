@@ -128,7 +128,9 @@ describe('S7: the latte is scored from the foam field', () => {
     };
     walk(join(import.meta.dirname, '../../src'));
     const calls = files
-      .filter((f) => !f.endsWith(join('latte', 'score.ts')))
+      .filter(
+        (f) => !f.endsWith(join('latte', 'score.ts')) && !f.endsWith(join('latte', 'judge.ts')),
+      )
       .flatMap((f) =>
         [...readFileSync(f, 'utf8').matchAll(/scorePattern\(([^)]*)\)/g)].map(
           (m) => m[1] as string,

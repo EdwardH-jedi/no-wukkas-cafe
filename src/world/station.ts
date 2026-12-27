@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { extractionLevel, type EspressoState } from '../sim/espresso';
 import { ESPRESSO_FILL, surfaceRadius, surfacing, type PourState } from '../sim/latte/field';
+import type { DesignId } from '../sim/latte/designs';
 import { pitcherFlow, PITCHER_MILK, type PitcherState } from '../sim/latte/pitcher';
 import { clamp, lerp, smoothstep } from '../sim/math';
 import { isIced, isMilkDrink, RECIPES, ICE_MAX, type DrinkType } from '../sim/recipes';
@@ -83,6 +84,8 @@ export interface StationView {
   dispensing?: boolean;
   /** Practice: heart guide on the coffee (0 = hidden, 1 = shown). */
   guide?: number;
+  /** The design it outlines (a heart if unsaid). */
+  guideDesign?: DesignId;
 }
 
 export interface Station {
@@ -193,6 +196,16 @@ export function buildStation(scene: THREE.Scene): Station {
         new THREE.Vector2(0.0445, CUP_BASE_Y + 0.045),
         new THREE.Vector2(CUP.rimR, RIM_Y - 0.002),
         new THREE.Vector2(CUP.rimR - 0.002, RIM_Y),
+      ],
+      72,
+    ),
+    cupM,
+  );
+  // White inside whatever the glaze, so the coffee and the art keep their contrast.
+  const cupInside = new THREE.Mesh(
+    new THREE.LatheGeometry(
+      [
+        new THREE.Vector2(CUP.rimR - 0.002, RIM_Y),
         new THREE.Vector2(ri, RIM_Y - 0.001),
         new THREE.Vector2(ri - 0.002, RIM_Y - 0.02),
         new THREE.Vector2(0.034, CUP_BASE_Y + 0.02),
@@ -201,8 +214,10 @@ export function buildStation(scene: THREE.Scene): Station {
       ],
       72,
     ),
-    cupM,
+    ceramicM,
   );
+  cupInside.receiveShadow = true;
+  cup.add(cupInside);
   cupShell.receiveShadow = true;
   cup.add(cupShell);
   const handle = new THREE.Mesh(
@@ -778,7 +793,7 @@ transformed.xz += bend * sFall * sFall;`,
     const wantGuide = pourView && !held ? (t.guide ?? 0) : 0;
     guideAlpha += (wantGuide - guideAlpha) * Math.min(1, dt * 6);
     if (Math.abs(guideAlpha - wantGuide) < 0.01) guideAlpha = wantGuide;
-    coffee.setGuide(guideAlpha);
+    coffee.setGuide(guideAlpha, t.guideDesign);
 
     // --- aim ring (player's pour only): fades out while the stream is running
     aim.visible = phase === 'pour';

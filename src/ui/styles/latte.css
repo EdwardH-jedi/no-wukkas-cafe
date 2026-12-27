@@ -280,3 +280,278 @@
     right: 78px;
   }
 }
+
+/* ---------- latte art: design picker, coach line, callouts, throwdown ---------- */
+#ppick {
+  position: absolute;
+  left: 16px;
+  top: 72px;
+  width: 272px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: calc(100vh - 200px);
+  overflow: auto;
+  pointer-events: auto;
+}
+#ui #ppick .dcard {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 6px 12px 6px 6px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--glass);
+  color: var(--txt);
+  text-align: left;
+}
+#ui #ppick .dcard:hover {
+  background: var(--glass2);
+}
+#ui #ppick .dcard[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+#ppick .dcard canvas {
+  width: 52px;
+  height: 52px;
+}
+#ppick .dcard b {
+  display: block;
+  font-size: 15px;
+}
+#ppick .dcard small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+  opacity: 0.75;
+}
+#ppick .dcard em {
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#ppick .btn {
+  margin-top: 6px;
+}
+#ppick .pnote {
+  font-size: 12px;
+  color: var(--txt);
+  background: var(--glass);
+  border-radius: var(--r);
+  padding: 6px 10px;
+}
+#pcoach {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 620px));
+  min-width: 340px;
+  padding: 10px 14px 12px;
+  border-radius: var(--r);
+  background: var(--glass);
+}
+#pcoach .cs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--txt-dim);
+}
+#pcoach .cs .cur {
+  color: var(--txt);
+}
+#pcoach .cs .done {
+  color: var(--ok, var(--gum));
+  text-decoration: line-through;
+}
+#pcoach .ct {
+  margin: 4px 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+#pcoach .cfill {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--raise2);
+}
+#pcoach .cfill i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--paper);
+}
+#pcoach .cfill u {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 14px;
+  background: var(--txt);
+}
+#ptopbar .low b {
+  color: var(--gold);
+}
+#pcall {
+  position: absolute;
+  left: 50%;
+  top: 190px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#pcall .call {
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+  animation: callout 0.9s ease-out forwards;
+}
+#pcall .call b {
+  display: block;
+  font: 800 34px/1.1 var(--display);
+  letter-spacing: -0.02em;
+}
+#pcall .call.big b {
+  font-size: 46px;
+}
+#pcall .call.off b {
+  color: var(--gold);
+  font-size: 26px;
+}
+#pcall .call small {
+  font-size: 15px;
+  font-weight: 700;
+}
+@keyframes callout {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  26% {
+    transform: scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+#pcard .split {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--paper-dim);
+}
+#pcard .bout h3 {
+  margin: 0 0 4px;
+  font: 800 28px/1.1 var(--display);
+}
+#pcard .bout p {
+  margin: 4px 0 10px;
+  line-height: 1.4;
+}
+#pcard .bout .quote {
+  font-style: italic;
+}
+#pcard .cups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#pcard .cups figure {
+  margin: 0;
+  padding: 10px;
+  border-radius: var(--r);
+  text-align: center;
+}
+#pcard .cups figure.win {
+  background: rgba(47, 125, 85, 0.16);
+}
+#pcard .cups canvas {
+  width: 100%;
+  max-width: 170px;
+  height: auto;
+}
+#pcard .cups figcaption b {
+  font-size: 22px;
+  margin-left: 4px;
+}
+#pcard .votes {
+  margin: 10px 0;
+  display: grid;
+  gap: 4px;
+}
+#pcard .votes div {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(17, 35, 27, 0.07);
+  animation: vote 0.3s ease-out both;
+}
+#pcard .votes .you {
+  background: var(--paper-ink);
+  color: var(--paper);
+}
+#pcard .votes small {
+  float: right;
+  opacity: 0.7;
+}
+@keyframes vote {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pcall .call,
+  #pcard .votes div {
+    animation-duration: 0.01s;
+    animation-delay: 0s !important;
+  }
+  #pcall .call {
+    animation: none;
+  }
+}
+@media (max-width: 960px) {
+  #ppick {
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    right: 16px;
+    width: auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  #ui #ppick .dcard {
+    grid-template-columns: 44px auto auto;
+    flex: none;
+  }
+  #ppick .dcard canvas {
+    width: 44px;
+    height: 44px;
+  }
+  #ppick .dcard small,
+  #ppick .pnote {
+    display: none;
+  }
+  #ppick .btn {
+    margin: 0;
+    flex: none;
+  }
+  #pcoach {
+    width: auto;
+    left: 16px;
+    right: 16px;
+    min-width: 0;
+    transform: none;
+  }
+}

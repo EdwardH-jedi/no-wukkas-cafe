@@ -69,7 +69,20 @@ export const MIN_DEMO_RATE = 0.3;
  * and it waits at a chapter boundary until he has finished. The sim always steps in fixed STEPs
  * of track time, so the pattern is identical however long the lines take (or if they're skipped).
  */
+export interface DemoScript {
+  keys: readonly TrackKey[];
+  duration: number;
+  chapters: readonly DemoChapter[];
+}
+
+export const HEART_DEMO: DemoScript = {
+  keys: OWNER_DEMO,
+  duration: DEMO_DURATION,
+  chapters: DEMO_CHAPTERS,
+};
+
 export interface DemoPlayer {
+  script: DemoScript;
   /** Track steps simulated so far. */
   steps: number;
   /** Real seconds owed to the track. */
@@ -81,13 +94,13 @@ export interface DemoPlayer {
   done: boolean;
 }
 
-export function createDemoPlayer(): DemoPlayer {
-  return { steps: 0, acc: 0, chapter: 0, rate: 1, done: false };
+export function createDemoPlayer(script: DemoScript = HEART_DEMO): DemoPlayer {
+  return { script, steps: 0, acc: 0, chapter: 0, rate: 1, done: false };
 }
 
 /** Put the jug where the demo starts (call with a fresh pour). */
-export function startDemo(pitcher: PitcherState): void {
-  const k = OWNER_DEMO[0];
+export function startDemo(pitcher: PitcherState, script: DemoScript = HEART_DEMO): void {
+  const k = script.keys[0];
   if (!k) return;
   pitcher.x = k.x;
   pitcher.y = k.y;
@@ -112,7 +125,9 @@ export function stepDemoPlayer(
   dt: number,
 ): string | null {
   if (d.done) return null;
-  const next = DEMO_CHAPTERS[d.chapter];
+  const chapters = d.script.chapters;
+  const last = Math.round(d.script.duration / STEP);
+  const next = chapters[d.chapter];
   if (next && demoTime(d) >= next.t - 1e-9) {
     if (narrationLeft > 0) {
       d.rate = 0;
@@ -122,21 +137,21 @@ export function stepDemoPlayer(
     d.rate = 1;
     return next.cue;
   }
-  const end = DEMO_CHAPTERS[d.chapter]?.t ?? DEMO_DURATION;
+  const end = chapters[d.chapter]?.t ?? d.script.duration;
   d.rate =
     narrationLeft > 0
       ? Math.min(1, Math.max(MIN_DEMO_RATE, (end - demoTime(d)) / narrationLeft))
       : 1;
   d.acc += dt * d.rate;
-  while (d.acc >= STEP - 1e-9 && d.steps < DEMO_STEPS) {
+  while (d.acc >= STEP - 1e-9 && d.steps < last) {
     d.acc -= STEP;
-    controlsAt(OWNER_DEMO, demoTime(d), controls);
+    controlsAt(d.script.keys, demoTime(d), controls);
     stepPourFrame(pour, pitcher, controls, milk, STEP);
     d.steps++;
-    const c = DEMO_CHAPTERS[d.chapter];
+    const c = chapters[d.chapter];
     if (c && demoTime(d) >= c.t - 1e-9) break; // stop at the boundary: Gaz may still be talking
   }
-  if (d.steps >= DEMO_STEPS) d.done = true;
+  if (d.steps >= last) d.done = true;
   return null;
 }
 

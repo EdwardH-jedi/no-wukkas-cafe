@@ -241,7 +241,7 @@ export function diagnose(p: PatternScore, cup: CupTotals, log: PourLog | null): 
   } else {
     const muddy = p.definition < 0.45;
     if (muddy) add('muddy', 1 - p.definition, pct(p.crispRatio), '', highCause, cm(h));
-    if (p.notchRatio > 2.4) {
+    if (p.notchRatio > 3.6) {
       const heavy = log !== null && log.pullFlow > 0.7;
       add('split', 0.8, pct(p.notchRatio), '', heavy ? 'heavyPull' : null, pct(log?.pullFlow ?? 0));
     } else if (p.heartness < 0.3 && !muddy) {

@@ -181,7 +181,7 @@ export function evaluateServe(order: Order, drink: MadeDrink, ctx: ServeContext)
     };
   }
   // The wrong milk is handed back too: oat or soy is often an intolerance, not a whim.
-  if (drink.type === 'flatWhite' && (drink.milkType ?? 'full') !== (order.milk ?? 'full')) {
+  if (isMilkDrink(drink.type) && (drink.milkType ?? 'full') !== (order.milk ?? 'full')) {
     return {
       accepted: false,
       correct: false,
