@@ -11,11 +11,14 @@ import type { Page } from '@playwright/test';
 import { isMilkDrink, RECIPES, takesArt, type DrinkType } from '../../../src/sim/recipes';
 
 export type { DrinkType };
+const ART_LABEL = { heart: 'Heart', tulip: 'Tulip', rosetta: 'Rosetta' } as const;
+
 export interface Order {
   type: DrinkType;
   milk: 'full' | 'oat' | 'soy' | 'almond' | null;
   extraHot: boolean;
   heart: boolean;
+  art?: 'heart' | 'tulip' | 'rosetta';
 }
 export interface Cust {
   id: string;
@@ -216,7 +219,7 @@ export async function playShift(page: Page, o: BotOptions = {}): Promise<Played>
       const milk = { full: 'Full cream', oat: 'Oat', soy: 'Soy', almond: 'Almond' };
       await click(milk[od.milk ?? 'full']);
       await click(od.extraHot ? 'Extra hot' : 'Normal');
-      if (takesArt(od.type)) await click(od.heart ? 'Heart' : 'No heart');
+      if (takesArt(od.type)) await click(od.heart ? ART_LABEL[od.art ?? 'heart'] : 'No art');
     }
     await page.keyboard.press('Enter');
     await until(page, (x) => x.customers.find((k) => k.key === c.key)?.state !== 'deciding', 8000);

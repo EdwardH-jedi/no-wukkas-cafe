@@ -695,7 +695,7 @@ function stepPourPhase(t: Trial, input: TrialInput, dt: number): void {
   // When is the cup handed over?
   if (!flowing && p.poured > 0) w.idle += dt;
   else w.idle = 0;
-  const cut = t.moves.cuts > 0 && t.assist.mode !== 'manual' && p.fill >= 0.7;
+  const cut = t.moves.cuts > 0 && t.assist.mode !== 'manual' && p.fill >= 0.85;
   const full = (p.fill >= 0.88 || cut) && w.idle >= 1.1;
   const dry = t.pitcher.milk <= 0 && w.idle >= 0.6;
   if (full || dry || input.action === 'next' || t.phaseTime > 45) {
