@@ -272,9 +272,25 @@
     margin: -6px -8px 6px;
     padding: 5px 8px 8px;
   }
-  /* The pour has the screen: the dials stay only while a shot is running. */
-  #rbench.pouring:not(.busy),
-  #rbench.pouring .sbWindow {
+  /* Hands on a drink: the middle of the screen is for the finger that steers it, so the dials wait
+     top right (over a second ticket, which can't be made or served until this one's done), and the
+     pour keeps them only while a shot is running. */
+  .hudcol > #rbench.working {
+    position: fixed;
+    top: calc(62px + env(safe-area-inset-top, 0px));
+    right: 16px;
+    bottom: auto;
+    left: auto;
+    width: 172px;
+    z-index: 3;
+  }
+  #rbench.working :is(.sbRack, .sbWindow, .sbDial .w),
+  #rbench.pouring:not(.busy) {
     display: none;
+  }
+  #ui #rbench.working .sbDial {
+    flex: 1;
+    justify-content: center;
+    width: auto;
   }
 }

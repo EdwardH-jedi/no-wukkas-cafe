@@ -461,6 +461,7 @@ export function createHarness(o: HarnessOptions = {}): Harness {
       onTicket: noop,
       onTicketFixed: noop,
       onResult: noop,
+      onBench: noop,
       onAsk: noop,
       onReplay: noop,
       update: noop,
