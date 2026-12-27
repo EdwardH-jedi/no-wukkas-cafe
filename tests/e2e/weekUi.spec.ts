@@ -175,7 +175,7 @@ test.describe('the week UI', () => {
     expect(s.walkouts).toBeLessThanOrEqual(2);
     const report = page.locator('#rsummary');
     await expect(report).toBeVisible();
-    await expect(report).toContainText('WEEK 1 · MONDAY · SHIFT REPORT');
+    await expect(report).toContainText('Week 1, Monday');
     await expect(report).toContainText(`${s.ordersCompleted}/${s.customers}`);
     await expect(report.locator('.stamp')).not.toHaveText('Total disaster');
     // The first Monday on this device: its own entry is the best so far (todo.md M4).

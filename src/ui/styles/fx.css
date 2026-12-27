@@ -130,9 +130,13 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
   background: var(--ok, #58d191);
   color: var(--ink);
 }
+/* Bad news is dark, not red: red is the button to press next. */
 #rfx .call.bad {
-  background: var(--red);
+  background: var(--ink);
   color: #fff;
+}
+#rfx .call.bad b {
+  color: var(--bad, #ff9a8a);
 }
 #rfx .call.gone {
   opacity: 0;

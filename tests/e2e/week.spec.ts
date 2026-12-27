@@ -104,7 +104,7 @@ test.describe('the week', () => {
       await page.waitForTimeout(250);
     }
     await setScale(page, 1);
-    await expect(page.locator('#rsummary')).toContainText('WEEK 1 · MONDAY · SHIFT REPORT');
+    await expect(page.locator('#rsummary')).toContainText('Week 1, Monday');
     await snap(page, '02-monday-report');
     const save = (await dbg(page)).save;
     expect(save.reports).toEqual([expect.objectContaining({ shift: 0 })]);
