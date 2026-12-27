@@ -6,8 +6,12 @@
 // and rings spread out; a heart guide (distance field) can be drawn on top for practice.
 
 import * as THREE from 'three';
+import { REF } from '../data/latteRefs';
+import type { DesignId } from '../sim/latte/designs';
 import { GRID } from '../sim/latte/field';
 import { GUIDE_SCALE, heartTemplate } from '../sim/latte/heart';
+import { refSilhouette } from '../sim/latte/judge';
+
 const GUIDE_RES = 128;
 /** Signed distance range stored in the guide texture, field units. */
 const GUIDE_RANGE = 0.25;
@@ -22,8 +26,8 @@ export interface CoffeeSurface {
   /** Where the stream meets the surface (field coords), its flow 0–1, and how much of it dives
    *  under (1 = poured from high: a dark dimple; 0 = low: it lays foam). */
   setImpact(x: number, y: number, flow: number, sink: number): void;
-  /** Heart guide opacity, 0 = hidden. */
-  setGuide(alpha: number): void;
+  /** Guide opacity (0 = hidden) and the design it outlines. */
+  setGuide(alpha: number, design?: DesignId): void;
   /** View time, seconds (ripples). */
   setTime(t: number): void;
   dispose(): void;
@@ -59,6 +63,10 @@ function buildGuide(): THREE.DataTexture {
       );
     }
   }
+  return guideTexture(data);
+}
+
+function guideTexture(data: Uint8Array<ArrayBuffer>): THREE.DataTexture {
   const tex = new THREE.DataTexture(
     data,
     GUIDE_RES,
@@ -74,6 +82,39 @@ function buildGuide(): THREE.DataTexture {
   return tex;
 }
 
+/** The same for any other design: the distance to the edge of its silhouette. */
+function buildDesignGuide(id: DesignId): THREE.DataTexture {
+  const m = refSilhouette(id);
+  const cell = 2 / REF;
+  const edge: number[] = [];
+  for (let j = 1; j < REF - 1; j++)
+    for (let i = 1; i < REF - 1; i++) {
+      const v = m[j * REF + i];
+      if (v !== m[j * REF + i + 1]) edge.push((i + 1) * cell - 1, (j + 0.5) * cell - 1);
+      if (v !== m[(j + 1) * REF + i]) edge.push((i + 0.5) * cell - 1, (j + 1) * cell - 1);
+    }
+  const data = new Uint8Array(GUIDE_RES * GUIDE_RES);
+  for (let j = 0; j < GUIDE_RES; j++)
+    for (let i = 0; i < GUIDE_RES; i++) {
+      const x = ((i + 0.5) / GUIDE_RES) * 2 - 1;
+      const y = ((j + 0.5) / GUIDE_RES) * 2 - 1;
+      let best = 9;
+      for (let e = 0; e < edge.length; e += 2) {
+        const dx = x - (edge[e] as number);
+        const dy = y - (edge[e + 1] as number);
+        const d2 = dx * dx + dy * dy;
+        if (d2 < best) best = d2;
+      }
+      const a = Math.min(REF - 1, Math.floor((x + 1) / cell));
+      const b = Math.min(REF - 1, Math.floor((y + 1) / cell));
+      const d = Math.sqrt(best) * (m[b * REF + a] === 1 ? -1 : 1);
+      data[j * GUIDE_RES + i] = Math.round(
+        Math.max(0, Math.min(1, 0.5 + d / (2 * GUIDE_RANGE))) * 255,
+      );
+    }
+  return guideTexture(data);
+}
+
 export function createCoffeeSurface(): CoffeeSurface {
   const data = new Uint8Array(GRID * GRID);
   const tex = new THREE.DataTexture(data, GRID, GRID, THREE.RedFormat, THREE.UnsignedByteType);
@@ -85,7 +126,7 @@ export function createCoffeeSurface(): CoffeeSurface {
   // A 1×1 stand-in until the guide is first shown (building the distance field takes a moment).
   const noGuide = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat);
   noGuide.needsUpdate = true;
-  let guideTex: THREE.DataTexture | null = null;
+  const guides = new Map<DesignId, THREE.DataTexture>();
 
   const uniforms = {
     foamMap: { value: tex },
@@ -211,10 +252,14 @@ totalEmissiveRadiance += guideC * guideLine * 0.35;`,
       uniforms.impactFlow.value = flow;
       uniforms.impactSink.value = sink;
     },
-    setGuide(alpha) {
-      if (alpha > 0 && !guideTex) {
-        guideTex = buildGuide();
-        uniforms.guideMap.value = guideTex;
+    setGuide(alpha, design = 'heart') {
+      if (alpha > 0) {
+        let t = guides.get(design);
+        if (!t) {
+          t = design === 'heart' ? buildGuide() : buildDesignGuide(design);
+          guides.set(design, t);
+        }
+        uniforms.guideMap.value = t;
       }
       uniforms.guideAlpha.value = alpha;
     },
@@ -226,7 +271,7 @@ totalEmissiveRadiance += guideC * guideLine * 0.35;`,
       mat.dispose();
       tex.dispose();
       noGuide.dispose();
-      guideTex?.dispose();
+      for (const t of guides.values()) t.dispose();
     },
   };
 }

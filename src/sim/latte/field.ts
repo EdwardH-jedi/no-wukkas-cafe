@@ -299,7 +299,9 @@ export function stepPour(s: PourState, input: PourInput, milk: MilkQuality, dt: 
   const dragK =
     (surf <= 0.75
       ? PHYSICS.liftDrag * Math.sqrt(Math.min(effFlow, 0.4))
-      : PHYSICS.drag * Math.sqrt(effFlow)) * spread * (1 - (1 - PHYSICS.lowDrag) * smoothstep(0.55, 0.9, surf));
+      : PHYSICS.drag * Math.sqrt(effFlow)) *
+    spread *
+    (1 - (1 - PHYSICS.lowDrag) * smoothstep(0.55, 0.9, surf));
   const jetK = PHYSICS.jet * effFlow;
   const jw2 = PHYSICS.jetWidth * PHYSICS.jetWidth;
   const twoPi = Math.PI * 2;
@@ -338,7 +340,11 @@ export function stepPour(s: PourState, input: PourInput, milk: MilkQuality, dt: 
       const e = (along * along) / (sl * sl) + (across * across) / dw2;
       if (e < 9) {
         // Foam piles up against the far side: a pull-through ends in a point, not a long neck.
-        const g = Math.exp(-e) * (lifted ? clamp((1 - Math.hypot(cells.x[n] as number, cells.y[n] as number)) / PHYSICS.pileBand) : 1);
+        const g =
+          Math.exp(-e) *
+          (lifted
+            ? clamp((1 - Math.hypot(cells.x[n] as number, cells.y[n] as number)) / PHYSICS.pileBand)
+            : 1);
         vxk += vx * dragK * g;
         vyk += vy * dragK * g;
       }

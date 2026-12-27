@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { extractionLevel, type EspressoState } from '../sim/espresso';
 import { ESPRESSO_FILL, surfaceRadius, surfacing, type PourState } from '../sim/latte/field';
+import type { DesignId } from '../sim/latte/designs';
 import { pitcherFlow, PITCHER_MILK, type PitcherState } from '../sim/latte/pitcher';
 import { clamp, lerp, smoothstep } from '../sim/math';
 import { milkVolume, tipDepth, type SteamState } from '../sim/steam';
@@ -60,6 +61,8 @@ export interface StationView {
   dispensing?: boolean;
   /** Practice: heart guide on the coffee (0 = hidden, 1 = shown). */
   guide?: number;
+  /** The design it outlines (a heart if unsaid). */
+  guideDesign?: DesignId;
 }
 
 export interface Station {
@@ -715,7 +718,7 @@ transformed.xz += bend * sFall * sFall;`,
     const wantGuide = pourView && !held ? (t.guide ?? 0) : 0;
     guideAlpha += (wantGuide - guideAlpha) * Math.min(1, dt * 6);
     if (Math.abs(guideAlpha - wantGuide) < 0.01) guideAlpha = wantGuide;
-    coffee.setGuide(guideAlpha);
+    coffee.setGuide(guideAlpha, t.guideDesign);
 
     // --- aim ring (player's pour only): fades out while the stream is running
     aim.visible = phase === 'pour';

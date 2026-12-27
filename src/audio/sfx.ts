@@ -5,6 +5,7 @@
 
 import { createRng } from '../core/rng';
 import type { SfxId } from '../core/trial';
+import type { MoveId } from '../sim/latte/moves';
 import type { AudioManager } from './manager';
 
 export interface LoopLevels {
@@ -30,6 +31,8 @@ export interface Sfx {
   /** Café crowd level: 0 = empty, 1 = normal morning, ~1.7 = packed (listening difficulty). */
   setNoise(level: number): void;
   update(l: LoopLevels): void;
+  /** A latte-art move landed: a note that climbs with the run (off-beat ones are dull). */
+  move(id: MoveId, combo: number, q: number): void;
   play(id: SfxId | 'click' | 'tick' | 'honk' | 'binRattle' | 'clap'): void;
 }
 
@@ -226,6 +229,24 @@ export function createSfx(audio: AudioManager): Sfx {
       set(screech?.gain, l.steamZone === 'screech' ? l.steam * 0.05 : 0);
       set(ch.pour?.gain.gain, l.pour * (0.08 + 0.12 * l.pourHigh));
       set(ch.pour?.filter.frequency, 520 + 900 * l.pourHigh, 0.08);
+    },
+    move(id, combo, q) {
+      if (id === 'spill' || id === 'early') {
+        tone(180, 0.22, 'triangle', 0.08, 130);
+        return;
+      }
+      if (id === 'cut') {
+        burst(0.22, 'highpass', 3000, 0.05);
+        [784, 1047, 1319].forEach((f, i) => tone(f, 0.3, 'triangle', 0.07, undefined, i * 0.06));
+        return;
+      }
+      // Up a pentatonic scale, one step per move in a row.
+      const steps = [0, 2, 4, 7, 9];
+      const n = Math.min(14, Math.max(0, combo - 1));
+      const semi = (steps[n % 5] as number) + 12 * Math.floor(n / 5);
+      const f = 392 * 2 ** (semi / 12);
+      if (id === 'leaf' && q <= 0.35) tone(220, 0.1, 'triangle', 0.05);
+      else tone(f, id === 'leaf' ? 0.16 : 0.3, 'triangle', id === 'leaf' ? 0.07 : 0.1);
     },
     play(id) {
       switch (id) {

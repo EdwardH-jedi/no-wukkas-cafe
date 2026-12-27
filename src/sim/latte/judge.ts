@@ -196,7 +196,16 @@ export function judgeDesign(
   const sil = silhouette(m);
   const mb = blob(sil);
   if (mb.area < 60)
-    return { ...base, art: 0, shape: 0, layers: 0, symmetry: 0, position: 0, layerCount: 0, iou: 0 };
+    return {
+      ...base,
+      art: 0,
+      shape: 0,
+      layers: 0,
+      symmetry: 0,
+      position: 0,
+      layerCount: 0,
+      iou: 0,
+    };
   const [l, r] = countLayers(foam, mb.cx);
   if (id === 'heart') {
     // Lines through a heart (it was wiggled, or poured in pushes) make it something else.
@@ -233,9 +242,7 @@ export function judgeDesign(
   // Neat, centred and crisp only count for something once it reads as the design.
   const gate = clamp((shape * 0.5 + layers * 0.5) / 0.5);
   const art =
-    0.36 * shape +
-    0.34 * layers +
-    gate * (0.14 * sym + 0.08 * position + 0.08 * heart.definition);
+    0.36 * shape + 0.34 * layers + gate * (0.14 * sym + 0.08 * position + 0.08 * heart.definition);
   return {
     ...base,
     art: clamp(art * (layers < 0.2 ? 0.5 : 1)),
@@ -249,7 +256,10 @@ export function judgeDesign(
 }
 
 /** What a cup reads as: the design it scores best at (harder designs win near-ties). */
-export function recognise(foam: Float32Array, heart: PatternScore = scorePattern(foam)): DesignScore {
+export function recognise(
+  foam: Float32Array,
+  heart: PatternScore = scorePattern(foam),
+): DesignScore {
   let best = judgeDesign(foam, 'heart', heart);
   for (const id of DESIGN_IDS) {
     if (id === 'heart') continue;

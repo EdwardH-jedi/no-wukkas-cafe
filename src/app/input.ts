@@ -86,8 +86,8 @@ export function installInput(app: App): () => void {
       sfx.unlock();
       if (!e.repeat) input.pressed = true;
       app.spaceHeld = true;
-      if (app.mode === 'practice' && practice?.phase === 'review' && !e.repeat)
-        practiceAct(app, 'again');
+      const card = practice?.bout ? practice.bout.phase !== 'pour' : practice?.phase === 'review';
+      if (app.mode === 'practice' && card && !e.repeat) practiceAct(app, 'again');
     } else if (app.mode === 'practice' && practice) {
       practiceKey(app, practice, k, e);
     } else if (app.mode === 'rush' && rush) {
