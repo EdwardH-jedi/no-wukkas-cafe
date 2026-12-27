@@ -2,6 +2,7 @@
 // their reaction/walk-out clip answered as the test says. Every voice start is recorded with the
 // speaker's customer state at that moment (harness.ts), so a start after they've gone shows up.
 
+import { isMilkDrink } from '../../src/sim/recipes';
 import { expect } from 'vitest';
 import { createRush, type RushCustomer } from '../../src/core/rush';
 import { clipFor } from '../../src/data/voice';
@@ -20,12 +21,13 @@ import {
 
 /** A drink of the type they ordered, with their milk: one they will take. */
 export function drinkFor(c: RushCustomer, now: number): MadeDrink {
-  const flat = c.order.type === 'flatWhite';
+  const flat = isMilkDrink(c.order.type);
   return {
     type: c.order.type,
     milkType: flat ? (c.order.milk ?? 'full') : null,
     espresso: scoreEspresso({ ...createEspresso(), dose: 19, shotTime: 28, done: true }),
     milk: flat ? scoreMilk(SILKY_MILK) : null,
+    designs: { tulip: 1, rosetta: 1 },
     pattern: null,
     fill: 0.95,
     spill: 0,
