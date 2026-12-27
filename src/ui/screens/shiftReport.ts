@@ -72,6 +72,19 @@ function eventRows(r: Rush): string {
   ].join('');
 }
 
+/** Receipt rows for the shot bench (none if it wasn't touched). */
+function benchRows(r: Rush): string {
+  const { bench: b, windowsServed, windowsMissed, cents } = r.bench;
+  if (b.pulled === 0) return '';
+  const kv = (k: string, v: string): string => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+  return [
+    kv('Quick shots · perfect', `${b.pulled} · ${b.perfects}`),
+    b.bestRun > 1 ? kv('Best perfect run', `${b.bestRun} in a row`) : '',
+    kv('Window rounds sent', `${windowsServed}/${windowsServed + windowsMissed}`),
+    cents > 0 ? kv('Window money (in tips)', formatCents(cents)) : '',
+  ].join('');
+}
+
 /** What was actually said, for every ticket rung up wrong, with the missed words marked. */
 function misheardList(r: Rush): string {
   const items = r.listening
@@ -144,6 +157,7 @@ export function renderShiftReport(
       <div class="kv"><span>Walk-outs</span><b>${s.walkouts}</b></div>
       <div class="kv"><span>Average serve time</span><b>${s.ordersCompleted ? `${s.avgServeSeconds.toFixed(0)} s` : '–'}</b></div>
       <div class="kv"><span>Drinks wasted</span><b>${s.wasted}</b></div>
+      ${benchRows(r)}
       ${listenRows(r)}
       ${eventRows(r)}
     </div>

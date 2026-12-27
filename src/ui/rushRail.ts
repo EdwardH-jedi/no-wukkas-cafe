@@ -2,7 +2,7 @@
 // each with its customer's patience, what the ticket says (and, after a misheard hand-back, which
 // fields were wrong), and Make / Serve. Touches the DOM only when something on it changed.
 
-import type { Rush, RushCustomer } from '../core/rush';
+import { canShout, type Rush, type RushCustomer } from '../core/rush';
 import { wrongFields, type OrderField } from '../sim/listening';
 import { isMilkDrink, takesArt } from '../sim/recipes';
 import { DRINK_NAME, EXTRA_HOT, MILK_NAME, orderLabel, type Order } from '../sim/rush';
@@ -103,9 +103,16 @@ export function misheardHtml(printed: Order, now: Order, fields: readonly OrderF
   return `↩ Misheard: ${notes.join('; ')}`;
 }
 
+/** Below this share of their patience a ticket offers "Shout a shot" (when there's one to give). */
+export const SHOUT_BELOW = 0.6;
+const offersShout = (r: Rush, c: RushCustomer): boolean =>
+  c.patience < c.maxPatience * SHOUT_BELOW && canShout(r, c.key);
+
 export interface RailCallbacks {
   make(c: RushCustomer): void;
   serve(key: string): void;
+  /** A shot on the house for someone running out of patience. */
+  shout(key: string): void;
 }
 
 export interface Rail {
@@ -164,7 +171,7 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
       <div class="to">${c.heard ? ticketOrderHtml(c.heard, marks) : ''}</div>${c.heard ? milkLine(c.heard) : ''}${note}
       <div class="tp" role="meter" aria-label="Patience" aria-valuemin="0" aria-valuemax="100"><i></i></div>
       <div class="tb"><button class="btn small ghost make" ${canMake ? '' : 'disabled'}>Make</button>
-      <button class="btn small serve" ${ready ? '' : 'disabled'}>Serve${touch || !ready ? '' : ` <kbd>${i + 1}</kbd>`}</button></div>`;
+      <button class="btn small serve" ${ready ? '' : 'disabled'}>Serve${touch || !ready ? '' : ` <kbd>${i + 1}</kbd>`}</button></div>${offersShout(r, c) ? `<button class="btn small ghost shout">Shout a shot${touch || ready ? '' : ` <kbd>${i + 1}</kbd>`}</button>` : ''}`;
   };
 
   const build = (r: Rush, behind: number, ready: boolean, canMake: boolean): void => {
@@ -177,6 +184,8 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
       t.innerHTML = ticketHtml(r, c, i, ready, canMake);
       (t.querySelector('.serve') as HTMLButtonElement).onclick = () => cb.serve(c.key);
       (t.querySelector('.make') as HTMLButtonElement).onclick = () => cb.make(c);
+      const shout = t.querySelector<HTMLButtonElement>('.shout');
+      if (shout) shout.onclick = () => cb.shout(c.key);
       el.appendChild(t);
       const meter = t.querySelector('.tp') as HTMLElement;
       views.set(c.key, { bar: meter.firstElementChild as HTMLElement, meter, pct: -1, cls: '' });
@@ -209,7 +218,7 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
       const behind = ticketsBehind(r, list.length);
       let k = `${ready}|${canMake}|${behind}`;
       for (const c of list)
-        k += `,${c.key}:${c.heard ? orderLabel(c.heard) : ''}:${c.rejected}:${fixed.get(c.key)?.length ?? 0}`;
+        k += `,${c.key}:${c.heard ? orderLabel(c.heard) : ''}:${c.rejected}:${fixed.get(c.key)?.length ?? 0}:${offersShout(r, c) ? 1 : 0}`;
       if (k !== key) {
         key = k;
         build(r, behind, ready, canMake);

@@ -2,6 +2,7 @@
 // camera and sounds. Split out of rushWiring.ts with no behaviour change.
 
 import { customerByKey, rushContext, type Rush } from '../core/rush';
+import { SHOT_TARGET } from '../sim/espresso';
 import { ibisPresent } from '../sim/ibis';
 import { surfacing } from '../sim/latte/field';
 import { pitcherFlow } from '../sim/latte/pitcher';
@@ -35,6 +36,8 @@ export function createRushFrame(app: App): (r: Rush, dt: number) => void {
     owner: { frustration: 0 },
   };
   const { look, focus, pointer } = app;
+  /** Bench shots already inside the good band (one tick each as they get there). */
+  const inBand = [false, false];
 
   return function rushFrame(r: Rush, dt: number): void {
     const { rushHud, viewTime, voiceLevel } = app;
@@ -84,6 +87,20 @@ export function createRushFrame(app: App): (r: Rush, dt: number) => void {
       } else if (ev.type === 'ticketFixed') {
         const c = customerByKey(r, ev.customer);
         if (c) rushHud.onTicketFixed(c);
+      } else if (ev.type === 'bench') {
+        const b = ev.event;
+        rushHud.onBench(b);
+        if (b.type === 'start') sfx.play('tamp');
+        else if (b.type === 'pull') {
+          if (b.grade === 'perfect') sfx.chime(b.run);
+          else sfx.play(b.grade === 'sour' || b.grade === 'bitter' ? 'bad' : 'clink');
+        } else if (b.type === 'windowOpen') sfx.play('bell');
+        else if (b.type === 'windowPaid') sfx.play('till');
+        else if (b.type === 'shout') {
+          sfx.play('clink');
+          crowd.react(b.customer, 'cheer');
+        } else if (b.type === 'usedShot') sfx.play('clink');
+        else if (b.type === 'full') sfx.play('click');
       } else if (ev.type === 'ask') rushHud.onAsk(ev.text);
       else if (ev.type === 'served') {
         crowd.react(
@@ -123,6 +140,18 @@ export function createRushFrame(app: App): (r: Rush, dt: number) => void {
     sv.ice = b.ice;
     sv.dispensing = b.dispensing;
     station.update(sv, dt, viewTime);
+    const bench = r.bench.bench;
+    app.shotBench.update(r.phase === 'summary' ? null : bench, viewTime);
+    let benchPumps = 0;
+    for (let i = 0; i < bench.groups.length; i++) {
+      const g = bench.groups[i];
+      const running = r.phase === 'service' && g?.state === 'pulling';
+      if (running) benchPumps++;
+      // A tick as the shot reaches the band, for eyes that are on the milk.
+      const now = running && (g?.espresso.shotTime ?? 0) >= SHOT_TARGET[0];
+      if (now && !inBand[i]) sfx.play('ready');
+      inBand[i] = now;
+    }
     const customerTalking = r.speech.current !== null && r.speech.current.speaker !== 'gaz';
     ibisView.update(app.ibis, dt, viewTime);
     app.ibisHint.classList.toggle(
@@ -175,7 +204,10 @@ export function createRushFrame(app: App): (r: Rush, dt: number) => void {
 
     sfx.update({
       grind: b.phase === 'grind' && b.espresso.grinding ? 1 : 0,
-      pump: (b.phase === 'shot' || b.phase === 'shotSteam') && b.espresso.extracting ? 1 : 0,
+      pump:
+        (b.phase === 'shot' || b.phase === 'shotSteam') && b.espresso.extracting
+          ? 1
+          : Math.min(0.9, benchPumps * 0.55),
       steam: (shown === 'steam' || shown === 'shotSteam') && b.steam.valveOpen ? 1 : 0,
       steamZone: shown === 'steam' || shown === 'shotSteam' ? b.steam.zone : 'off',
       pour:

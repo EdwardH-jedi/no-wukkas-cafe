@@ -26,13 +26,16 @@ import {
   createBarista,
   startDrink,
   stepBarista,
+  useBankedShot,
   type BaristaEvent,
   type BaristaInput,
 } from '../barista';
+import { takeShot } from '../../sim/bench';
 import { createRng, type Rng } from '../rng';
 import { channelBusy, createChannel, updateChannel } from '../speech';
 import { endlessArrival, endlessOver } from '../week/endless';
 import { arrivalTimes, shiftDef, SHIFTS_PER_WEEK } from '../week/progress';
+import { createRushBench, sendWindow, shout, stepRushBench } from './bench';
 import { stepCustomers } from './customers';
 import { chooseEvent, createShiftEvents, endShiftEvents, stepShiftEvents } from './events';
 import { listenAction, ringUp, takeOrder } from './register';
@@ -161,6 +164,7 @@ export function createRush(
   const visits = week
     ? weekVisits(seed, difficulty, lines, week)
     : day2Visits(difficulty, lines, rng);
+  const barista = createBarista(week?.station);
   return {
     seed,
     difficulty,
@@ -173,7 +177,7 @@ export function createRush(
     serviceTime: 0,
     owner: createOwner(),
     speech: createChannel(),
-    barista: createBarista(week?.station),
+    barista,
     customers: visits.map(newCustomer),
     records: [],
     listening: [],
@@ -183,6 +187,7 @@ export function createRush(
     praised: 0,
     flags: {},
     shiftEvents: createShiftEvents(seed, week),
+    bench: createRushBench(seed, barista.station),
     lastGazText: '',
     events: [],
   };
@@ -293,7 +298,15 @@ export function stepRush(r: Rush, input: RushInput, dt: number): void {
       else if (a?.type === 'replay' || a?.type === 'repeat' || a?.type === 'clarify')
         listenAction(r, a);
       else if (a?.type === 'ringUp') ringUp(r, a.order);
-      else if (a?.type === 'make') startDrink(r.barista, a.drink, baristaOut, a.milk, a.extraHot);
+      else if (a?.type === 'make') {
+        // A shot waiting on the rack goes straight in: no grind, no pull.
+        if (startDrink(r.barista, a.drink, baristaOut, a.milk, a.extraHot)) {
+          const s = takeShot(r.bench.bench);
+          if (s && useBankedShot(r.barista, s, baristaOut))
+            r.events.push({ type: 'bench', event: { type: 'usedShot', perfect: s.perfect } });
+        }
+      } else if (a?.type === 'shout') shout(r, a.customer);
+      else if (a?.type === 'window') sendWindow(r);
       else if (a?.type === 'serve') serve(r, a.customer);
       else if (a?.type === 'bin') {
         if (binDrink(r.barista, baristaOut)) gaz(r, 'rush.binned', 'react');
@@ -303,6 +316,7 @@ export function stepRush(r: Rush, input: RushInput, dt: number): void {
       baristaIn.next = a?.type === 'next';
       stepBarista(r.barista, baristaIn, dt, r.time, baristaOut);
       handleBarista(r, baristaOut);
+      stepRushBench(r, input.bench ?? 0, dt);
       stepCustomers(r, dt, input.voiceHold === true);
       stepShiftEvents(r);
       if (shiftOver(r)) {
@@ -315,6 +329,7 @@ export function stepRush(r: Rush, input: RushInput, dt: number): void {
         for (const c of r.customers)
           if (c.outcome === 'served' || c.outcome === 'walkout') counted++;
         r.summary = summariseShift(r.records, counted, wasted);
+        r.summary.tipsCents += r.bench.cents;
         // A week shift that beats its best on the Scores board gets a second line (Day 2, Endless and
         // a first play have nothing to beat).
         const best = r.week && !r.week.endless ? r.week.best : null;

@@ -10,7 +10,7 @@ export type StationParams = Record<Upgrade['param'], number>;
 /** The station before any upgrade: today's behaviour (every upgrade's `from`). */
 export const BASE_STATION: Readonly<StationParams> = {
   grindSpeed: 1,
-  groupHeads: 1,
+  shotsPerPull: 1,
   steamSpeed: 1,
   ticketsShown: 3,
 };

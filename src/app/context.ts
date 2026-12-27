@@ -25,6 +25,7 @@ import type { CameraFocus, CameraRig } from '../world/camera';
 import type { Crowd } from '../world/crowd';
 import type { IbisView } from '../world/ibis';
 import type { OwnerView } from '../world/owner';
+import type { ShotBenchView } from '../world/shotBench';
 import type { Station } from '../world/station';
 import type { Telemetry } from './telemetry';
 
@@ -58,6 +59,7 @@ export interface App {
   readonly camera: THREE.PerspectiveCamera;
   readonly rig: CameraRig;
   readonly station: Station;
+  readonly shotBench: ShotBenchView;
   readonly owner: OwnerView;
   readonly crowd: Crowd;
   readonly ibisView: IbisView;
@@ -73,6 +75,8 @@ export interface App {
   practiceAction: PracticeAction | null;
   rush: Rush | null;
   rushAction: RushAction | null;
+  /** Shot bench buttons pressed since the last step, one bit per group. */
+  benchPress: number;
   ibis: Ibis;
   ibisShoo: boolean;
   ibisNoticed: boolean;

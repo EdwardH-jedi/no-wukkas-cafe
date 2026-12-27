@@ -31,6 +31,7 @@ export function startPractice(app: App): void {
   const practice = createPractice(app.seed);
   app.practice = practice;
   app.mode = 'practice';
+  app.shotBench.update(null, app.viewTime);
   app.hud1Root.classList.add('hide');
   app.hud2Root.classList.add('hide');
   app.hud3Root.classList.remove('hide');

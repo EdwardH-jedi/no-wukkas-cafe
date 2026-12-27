@@ -234,13 +234,15 @@ export function buildMachine(root: THREE.Object3D, ceramicM: THREE.Material): Ma
   for (const z of [0.23, 0.37]) b.box(0.78, 0.003, 0.006, steelM, 0, 0.0305, z);
 
   // Group heads: a chrome bell on a neck, bolts round the collar.
-  for (const x of [-0.2, 0.2]) {
+  // The middle one sits under the dials, so it has no buttons of its own.
+  for (const x of [-0.2, 0, 0.2]) {
     b.add(lathe(GROUP_PROFILE, 30), steelM, x, 0, 0.27);
     b.add(new THREE.TorusGeometry(0.0575, 0.0022, 5, 30), blackM, x, 0.174, 0.27, Math.PI / 2);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.3;
       b.cyl(0.005, 0.005, 0.006, trayM, x + Math.sin(a) * 0.042, 0.243, 0.27 + Math.cos(a) * 0.042);
     }
+    if (x === 0) continue;
     // Shot buttons over each group.
     b.add(new RoundedBoxGeometry(0.136, 0.034, 0.012, 2, 0.005), blackM, x, 0.362, 0.272);
     for (let i = 0; i < 4; i++)

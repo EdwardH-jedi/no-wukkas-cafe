@@ -26,7 +26,14 @@ const profiles: Record<string, ListenBot> = {
 const traces = Object.fromEntries(
   Object.entries(profiles).map(([name, options]) => {
     const { r, events } = playRush(options);
-    return [name, { events, summary: r.summary, listening: r.listening }];
+    return [
+      name,
+      {
+        events: events.filter((e) => e.type !== 'bench'),
+        summary: r.summary,
+        listening: r.listening,
+      },
+    ];
   }),
 );
 const hash = (value: unknown) => createHash('sha1').update(JSON.stringify(value)).digest('hex');

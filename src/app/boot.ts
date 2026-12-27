@@ -20,6 +20,7 @@ import { createCameraRig } from '../world/camera';
 import { createCrowd } from '../world/crowd';
 import { createIbisView } from '../world/ibis';
 import { buildOwner } from '../world/owner';
+import { buildShotBench } from '../world/shotBench';
 import { buildStation } from '../world/station';
 import { reflectRoom } from '../world/util';
 import type { App, LateFields } from './context';
@@ -71,6 +72,8 @@ export async function boot(): Promise<void> {
 
   const cafe = buildCafe(scene);
   const station = buildStation(scene);
+  const shotBench = buildShotBench(scene);
+  shotBench.update(null, 0);
   const owner = buildOwner(scene);
   reflectRoom(scene, reflections);
   void document.fonts.ready.then(() => {
@@ -132,6 +135,7 @@ export async function boot(): Promise<void> {
     camera,
     rig,
     station,
+    shotBench,
     owner,
     crowd,
     ibisView,
@@ -144,6 +148,7 @@ export async function boot(): Promise<void> {
     practiceAction: null,
     rush: null,
     rushAction: null,
+    benchPress: 0,
     ibis: makeIbis({ params, seed, rush: null }),
     ibisShoo: false,
     ibisNoticed: false,

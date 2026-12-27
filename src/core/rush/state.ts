@@ -23,6 +23,7 @@ import type { Barista, BaristaInput, StationPhase } from '../barista';
 import type { Rng } from '../rng';
 import type { Channel, Utterance } from '../speech';
 import type { SfxId } from '../trial';
+import type { RushBench, RushBenchEvent } from './bench';
 
 export type RushPhase = 'intro' | 'service' | 'wrapup' | 'summary';
 
@@ -102,6 +103,10 @@ export type RushAction =
   /** Make a ticket's drink: its carton, and whether it says extra hot (the milk gauge's target). */
   | { type: 'make'; drink: DrinkType; milk?: Milk; extraHot?: boolean }
   | { type: 'serve'; customer: string }
+  /** A shot on the house for a waiting customer (core/rush/bench.ts). */
+  | { type: 'shout'; customer: string }
+  /** Send the takeaway window's round of espressos out. */
+  | { type: 'window' }
   | { type: 'bin' }
   | { type: 'next' }
   | { type: 'restart' }
@@ -113,6 +118,8 @@ export interface RushInput extends Omit<BaristaInput, 'next'> {
   /** The current line's audio is still loading: hold its timer, and the patience of the
    *  customer it belongs to (see core/speech.ts). */
   voiceHold?: boolean;
+  /** Shot bench buttons pressed this step, one bit per group. */
+  bench?: number;
   action: RushAction | null;
 }
 
@@ -151,7 +158,8 @@ export type RushEvent =
    *  (or dropped, choice null, when its customer left), and an event ended someone's service. */
   | { type: 'shiftEvent'; event: ShiftEventId; customer: string | null }
   | { type: 'shiftEventEnd'; event: ShiftEventId; choice: string | null }
-  | { type: 'refused'; customer: string };
+  | { type: 'refused'; customer: string }
+  | { type: 'bench'; event: RushBenchEvent };
 
 /** Week mode: which shift of the week this is and what's on the menu. Orders come from the
  *  generator (sim/listening/generate.ts) instead of each customer's curated lines. */
@@ -225,6 +233,8 @@ export interface Rush {
   praised: number;
   flags: Record<string, boolean>;
   shiftEvents: ShiftEvents;
+  /** The other two group heads, the rack and the takeaway window. */
+  bench: RushBench;
   /** Gaz's last sentence: he never says the same thing twice running. */
   lastGazText: string;
   events: RushEvent[];

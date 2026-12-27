@@ -104,7 +104,7 @@ test.describe('the week UI', () => {
     await expect(shop.locator('.shop-till')).toHaveText('In the till: $0.00');
     const prices: Record<string, [string, string]> = {
       grinder: ['Better grinder', '$30.00'],
-      secondGroup: ['Second group head', '$100.00'],
+      secondGroup: ['Twin spouts', '$100.00'],
       steamWand: ['Better steam wand', '$50.00'],
       docketRail: ['Docket rail', '$15.00'],
     };

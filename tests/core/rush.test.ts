@@ -416,7 +416,8 @@ describe('Day 2 rush, played headless', () => {
         if (e.type === 'say') {
           const clip = clipFor(e.line.speaker, e.line.text, e.line.delivery);
           if (!clip) {
-            if (!awaitingRender(e.line.key, e.line.text)) missing.add(`${e.line.speaker}: ${e.line.text}`);
+            if (!awaitingRender(e.line.key, e.line.text))
+              missing.add(`${e.line.speaker}: ${e.line.text}`);
           }
           // Subtitle timing follows the recording: the line holds the floor for the whole clip.
           else expect(e.line.duration).toBeGreaterThan(clip.duration);

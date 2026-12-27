@@ -96,9 +96,10 @@ export function createCameraRig(): CameraRig {
   const frame = (s: Shot, f: CameraFocus, now: number): void => {
     switch (s) {
       case 'service':
-        // Behind the counter, looking out at the register, the queue and the door.
+        // Behind the counter, looking out at the register, the queue and the door, with the shot
+        // bench's group heads in view on the left.
         wantPos.set(-0.62, 1.62, 0.5);
-        wantTarget.set(0.3, 1.18, -2.6);
+        wantTarget.set(-0.2, 1.18, -2.6);
         wantFov = 56;
         break;
       case 'title': {
