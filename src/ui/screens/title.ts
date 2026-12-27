@@ -42,7 +42,7 @@ interface Mode {
 const DAY_1: Mode = {
   act: 'start',
   name: 'Day 1: Start the trial',
-  sub: 'One flat white with a heart for the boss. Three goes.',
+  sub: 'Three goes at a flat white with a heart.',
 };
 
 /** The bench: as close to the front as the job itself, since the pour is the heart of the game. */
@@ -56,7 +56,7 @@ const POUR: Mode = {
 const FULL: Mode = {
   act: 'fullCafe',
   name: 'Full café: the whole menu',
-  sub: 'All six drinks, the shot bench and the window. Three walk-outs and it’s over.',
+  sub: 'Every drink, no unlocking. Out at three walk-outs.',
 };
 
 /** Everything after Day 1. */
@@ -74,10 +74,14 @@ function moreModes(endlessLock: string | null): Mode[] {
       sub: endlessLock ?? 'Keep serving until the third walk-out.',
       disabled: endlessLock !== null,
     },
-    { act: 'scores', name: 'Scores', sub: 'Your best shifts and Endless runs on this device.' },
-    { act: 'settings', name: 'Settings', sub: 'Sound, subtitles, learning mode and pour feel.' },
   ];
 }
+
+/** The two that aren't a way to play share the last line. */
+const EXTRAS: readonly Mode[] = [
+  { act: 'scores', name: 'Scores', sub: 'Your best shifts and Endless runs on this device.' },
+  { act: 'settings', name: 'Settings', sub: 'Sound, subtitles, learning mode and pour feel.' },
+];
 
 const LISTEN_LINK = `<a class="mode listen" href="?listen" data-act="listen" aria-describedby="title-sub-listen"><b>Hear today’s three orders</b><small id="title-sub-listen">About a minute. The same three for everybody.</small></a>`;
 
@@ -104,7 +108,7 @@ export function titleHtml(touch: boolean, endlessLock: string | null): string {
     <nav class="modes" aria-label="Play">${LISTEN_LINK}${modeButton(DAY_1)}${modeButton(FULL)}${modeButton(POUR)}</nav>
     <nav class="more" aria-labelledby="title-more">
       <h2 id="title-more">More ways to play</h2>
-      <div class="moreList">${moreModes(endlessLock).map(modeButton).join('')}</div>
+      <div class="moreList">${moreModes(endlessLock).map(modeButton).join('')}<div class="moreRow">${EXTRAS.map(modeButton).join('')}</div></div>
     </nav>
     <details class="controls">
       <summary>Controls</summary>

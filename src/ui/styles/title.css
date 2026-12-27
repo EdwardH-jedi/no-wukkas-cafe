@@ -143,6 +143,18 @@
     -10px 0 0 var(--raise),
     10px 0 0 var(--raise);
 }
+/* Scores and Settings share the last line: their names say it all. */
+.moreRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#ui .moreRow .mode {
+  grid-template-columns: 1fr;
+}
+.moreRow small {
+  display: none;
+}
 .more b {
   font-size: 15px;
   font-weight: 700;

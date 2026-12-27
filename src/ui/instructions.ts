@@ -4,7 +4,8 @@ import type { EspressoState } from '../sim/espresso';
 import { SURF_LOW, type PourState } from '../sim/latte/field';
 import type { PitcherState } from '../sim/latte/pitcher';
 import { ICE_TARGET, isMilkDrink, type DrinkType } from '../sim/recipes';
-import type { SteamState } from '../sim/steam';
+import { EXTRA_HOT } from '../sim/rush';
+import { TARGET_TEMP, type SteamState } from '../sim/steam';
 
 export interface Instruction {
   title: string;
@@ -18,6 +19,8 @@ export interface InstructionView {
   drink?: DrinkType | null;
   /** Iced drinks: cubes in the glass. */
   ice?: number;
+  /** The ticket says extra hot. */
+  extraHot?: boolean;
   espresso: EspressoState;
   steam: SteamState;
   pour: PourState;
@@ -40,6 +43,7 @@ const twoHands = (touch: boolean, steaming: boolean): Instruction => ({
 export function instruction(t: InstructionView, touch: boolean): Instruction | null {
   const hold = touch ? 'Press and hold' : 'Hold the mouse button (or <kbd>Space</kbd>)';
   const e = t.espresso;
+  const [lo, hi] = t.extraHot ? EXTRA_HOT : TARGET_TEMP;
   if (t.phase === 'shotSteam' || (t.phase === 'shot' && isMilkDrink(t.drink) && e.extracting))
     return e.done
       ? instruction({ ...t, phase: 'steam' }, touch)
@@ -72,8 +76,8 @@ export function instruction(t: InstructionView, touch: boolean): Instruction | n
         title: 'Steam the milk',
         html:
           t.drink === 'cappuccino'
-            ? `${hold} to open the steam. A cappuccino wants <b>lots of foam</b>: keep the tip at the surface (${move.toLowerCase()} <b>down</b>, <i>tss-tss</i>) until the foam bar is in the green, then let go at <b>55–65 °C</b>.`
-            : `${hold} to open the steam. ${move} <b>down</b> to bring the tip to the surface (<i>tss-tss</i> = air going in), <b>up</b> to sink it and spin. Let go at <b>55–65 °C</b>.`,
+            ? `${hold} to open the steam. A cappuccino wants <b>lots of foam</b>: keep the tip at the surface (${move.toLowerCase()} <b>down</b>, <i>tss-tss</i>) until the foam bar is in the green, then let go at <b>${lo}–${hi} °C</b>.`
+            : `${hold} to open the steam. ${move} <b>down</b> to bring the tip to the surface (<i>tss-tss</i> = air going in), <b>up</b> to sink it and spin. Let go at <b>${lo}–${hi} °C</b>.`,
       };
     }
     case 'ice': {

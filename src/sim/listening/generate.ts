@@ -221,13 +221,15 @@ export function generateOrders(seed: number, o: GenerateOptions): OrderSpec[] {
   if (drinks.length === 0 || o.speakers.length === 0) return [];
   const rng = createRng(shiftSeed(seed, o.shiftIndex));
   const mix = ORDER_MIX[o.difficulty];
+  // The curated lines only know flat whites and long blacks: the longer the menu, the fewer of them.
+  const curatedShare = mix.curated * Math.min(1, (2 / drinks.length) ** 2);
   const tiers = DIFFICULTY[o.difficulty].tiers;
   const used = new Set<string>();
   const out: OrderSpec[] = [];
   for (let i = 0; i < o.count; i++) {
     const speaker = o.speakers[i % o.speakers.length] as CustomerId;
     const curated =
-      rng.next() < mix.curated ? pickCurated(speaker, drinks, tiers, used, rng) : null;
+      rng.next() < curatedShare ? pickCurated(speaker, drinks, tiers, used, rng) : null;
     const id = `gen-${seed >>> 0}-${o.shiftIndex}-${i}`;
     const spec = curated ?? generateOne(id, speaker, drinks, tiers, mix, used, rng);
     used.add(spec.text);
