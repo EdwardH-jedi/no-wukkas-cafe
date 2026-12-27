@@ -528,6 +528,49 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
     font-size: 17px;
   }
 }
+/* ---------- something's come up: a note on white, two equal answers ---------- */
+#revent {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-color: transparent;
+  box-shadow: 0 10px 34px rgba(6, 16, 12, 0.35);
+}
+#revent:not(.hide) {
+  animation: fxPop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+#revent .ek {
+  color: var(--paper-dim);
+}
+#revent .h {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+#ui #revent .btn {
+  padding: 10px 12px;
+  background: #e3eae5;
+  color: var(--paper-ink) !important;
+  font-size: 14.5px;
+}
+#ui #revent .btn:hover {
+  background: #d2ddd6;
+}
+#ui #revent .btn kbd {
+  background: var(--paper-ink);
+  color: #fff;
+}
+#revent .cost {
+  background: none;
+  padding: 0;
+  color: var(--bad-ink, #b32b14);
+}
+@media (min-width: 721px) {
+  #revent:not(.aside) {
+    top: 41%; /* clear of the instruction under it, down to 640 px high */
+  }
+}
 #pass {
   white-space: nowrap;
 }
