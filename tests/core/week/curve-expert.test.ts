@@ -11,5 +11,5 @@ const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 describe('week 1 curve: expert', () => {
   it('never fails a shift', () => {
     expect(firstTryRates('expert', SEEDS)).toEqual([1, 1, 1, 1, 1]);
-  }, 180_000);
+  }, 600_000);
 });

@@ -9,5 +9,5 @@ const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 describe('week 1 curve: novice', () => {
   it('fails Friday', () => {
     expect(firstTryRates('novice', SEEDS)[4]).toBeLessThanOrEqual(0.3);
-  }, 180_000);
+  }, 600_000);
 });

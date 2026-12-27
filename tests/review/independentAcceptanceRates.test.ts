@@ -30,8 +30,8 @@ it('Phase 6 counts are reproducible across 1000 seeds and 5000 saved shifts', ()
   );
   // Re-recorded 2026-12-27: the week unlocks six drinks now, so its shifts differ.
   expect({ usual, withoutUsual, affinityWrites, serves }).toEqual({
-    usual: 916,
-    withoutUsual: 4084,
+    usual: 921,
+    withoutUsual: 4079,
     affinityWrites: 28521,
     serves: 40000,
   });

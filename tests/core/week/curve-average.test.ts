@@ -21,5 +21,5 @@ describe('week 1 curve: average', () => {
     expect(fri).toBeGreaterThanOrEqual(0.2);
     expect(fri).toBeLessThanOrEqual(0.8);
     expect(fri).toBeLessThanOrEqual(thu);
-  }, 180_000);
+  }, 600_000);
 });

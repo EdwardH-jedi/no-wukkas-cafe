@@ -361,17 +361,18 @@ function stationInput(r: Rush, o: ListenBot, m: Mem, i: RushInput): RushAction |
       // The Session A demo pour (or the profile's), started `lag` late.
       if (b.phaseTime < lag) return null;
       const k = controlsAt(m.track, b.phaseTime - lag);
+      const heard = m.target?.heard ? artOf(m.target.heard) : null;
       i.hasCup = true;
       i.cupX = k.targetX;
       i.cupY = k.targetY;
       i.holding = k.holding;
       i.heightDelta = k.targetHeight - b.controls.targetHeight;
       // The demo's last move is at 7.6 s; after that, once the stream has stopped, it's done.
-      const done =
-        b.phaseTime - lag > (m.track.at(-1)?.t ?? 7.6) &&
-        pitcherFlow(b.pitcher) === 0 &&
-        b.pour.fill >= 0.88;
-      return o.handOver && done ? { type: 'next' } : null;
+      const done = b.phaseTime - lag > (m.track.at(-1)?.t ?? 7.6) && pitcherFlow(b.pitcher) === 0;
+      // A tulip or a rosetta may stop short of the rim: nobody stands there waiting for more milk
+      // (the step would only end by its 45 s limit), they hand it over.
+      if (done && b.pour.fill < 0.88 && heard && heard !== 'heart') return { type: 'next' };
+      return o.handOver && done && b.pour.fill >= 0.88 ? { type: 'next' } : null;
     }
     case 'ready': {
       if (!stepReady(r, o, m, 'serve')) return null;

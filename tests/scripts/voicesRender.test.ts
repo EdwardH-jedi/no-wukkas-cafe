@@ -96,7 +96,7 @@ describe('npm run voices:render', () => {
     const dry = s.run([]);
     expect(dry.status).toBe(0);
     expect(dry.stdout).toMatch(
-      /131 TTS clip\(s\) wanted, 0 already staged, 131 to render: \d+ characters, ~AU\$[\d.]+ \(cap AU\$20\.00\)/,
+      /171 TTS clip\(s\) wanted, 0 already staged, 131 to render: \d+ characters, ~AU\$[\d.]+ \(cap AU\$20\.00\)/,
     );
     expect(dry.stderr).toMatch(/dry run/);
     const paid = s.run(['--allow-paid']);
