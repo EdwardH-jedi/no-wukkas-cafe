@@ -340,6 +340,10 @@ html[data-palette='cb'] .bar .zone {
 :is(#pause, #rpause, #ppause, #soundHold) .box {
   text-align: center;
 }
+/* Over the register too (z-index 5), so a paused shift can't be rung up by mistake. */
+#rpause {
+  z-index: 20;
+}
 /* Over every HUD, under the settings panel and the week's screens (z-index 30). */
 #soundHold {
   z-index: 25;

@@ -424,44 +424,104 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
   background: #25392f;
   opacity: 1;
 }
-@media (min-width: 721px) and (min-height: 740px) {
+/* Two rows of three for the full menu, everything else on one line each: with six drinks, four
+   patterns and a drink on the pass it still fits a 640 px high window. */
+@media (min-width: 721px) {
   #pos {
-    width: 372px;
-    padding: 16px 18px 18px;
-  }
-  #pos .ph {
-    margin-bottom: 10px;
+    box-sizing: border-box;
+    width: min(420px, calc(100vw - 32px));
+    padding: 12px 16px 14px;
+    max-height: calc(100vh - 150px);
+    overflow-y: auto; /* its own scroller, or the pinned button sticks to the window instead */
   }
   #pos .ph b {
     display: none; /* the customer's name is the heading */
   }
   #pos .ph .who {
     font-family: var(--display);
-    font-size: 24px;
+    font-size: 20px;
     font-weight: 750;
     letter-spacing: -0.02em;
+  }
+  #pos .k {
+    width: 40px;
+  }
+  #pos .opt {
+    white-space: nowrap;
+  }
+  #pos .row:not(.ask) .opt {
+    flex: 1 1 auto;
+    padding: 5px 6px;
+  }
+  #pos .row .opt[data-f='drink'] {
+    flex: 1 1 27%;
+    min-height: 34px;
+    font-weight: 750;
+  }
+  /* The label column stays clear when the drinks take two rows. */
+  #pos .row:has([data-f='drink']) {
+    position: relative;
+    padding-left: 45px;
+  }
+  #pos .row:has([data-f='drink']) .k {
+    position: absolute;
+    left: 0;
+  }
+  #pos .row.ask {
+    flex-wrap: nowrap;
+  }
+  #pos .row.ask .opt {
+    padding-inline: 8px;
+  }
+  #pos .ask > .cost {
+    flex-basis: auto;
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+  #pos .asked:empty {
+    display: none;
+  }
+  #pos .ring {
+    min-height: 44px;
+    margin-top: 6px;
+  }
+  /* What else is on screen while the register is open keeps to the left of it. */
+  :has(> #pos:not(.hide)) > #rbl > #rgauges {
+    right: calc(16px + 420px + 12px);
+  }
+  :has(> #pos:not(.hide)) > #rtl > #rail {
+    max-width: calc(100vw - 468px);
+  }
+  :has(> #pos:not(.hide)) > #pass,
+  #ui:has(#pos:not(.hide)) > #ibisHint {
+    left: calc((100vw - 436px) / 2);
+    box-sizing: border-box;
+    max-width: calc(100vw - 468px);
+  }
+}
+/* Narrower windows: the order's instruction reaches the pass's place, so the pass sits above it. */
+@media (min-width: 721px) and (max-width: 1240px) {
+  :has(> #pos:not(.hide)) > #pass {
+    bottom: calc(280px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (min-width: 721px) and (min-height: 780px) {
+  #pos {
+    padding: 16px 18px 18px;
+  }
+  #pos .ph .who {
+    font-size: 24px;
   }
   #pos .row {
     margin: 7px 0;
   }
-  #pos .k {
-    width: 44px;
-    font-size: 13px;
-  }
   #pos .row:not(.ask) .opt {
-    flex: 1;
     min-height: 38px;
-    padding: 6px 8px;
     font-size: 14.5px;
-    white-space: nowrap;
   }
-  #pos .row:not(.ask) .opt[data-f='drink'] {
-    min-height: 48px;
-    font-size: 16px;
-    font-weight: 800;
-  }
-  #pos .ask > .cost {
-    padding-left: 49px;
+  #pos .row .opt[data-f='drink'] {
+    min-height: 46px;
+    font-size: 15.5px;
   }
   #pos .ring {
     min-height: 50px;

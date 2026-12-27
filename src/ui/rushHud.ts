@@ -294,7 +294,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
           listenShown = shown;
           subFull = shown;
           subShown = 0;
-          subsText.innerHTML = shown ? '' : '<i class="listen">🔊 Listen…</i>';
+          subsText.innerHTML = shown ? '' : '<i class="listen">Listen…</i>';
         }
       }
       if (replayHold > 0) replayHold -= dt;

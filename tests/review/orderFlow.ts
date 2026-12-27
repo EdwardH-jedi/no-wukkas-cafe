@@ -47,7 +47,7 @@ export async function orderWith(
     45,
   );
   const c = cust();
-  // On Normal the order's words are hidden ("🔊 Listen…"): only the voice can deliver it.
+  // On Normal the order's words are hidden ("Listen…"): only the voice can deliver it.
   const subtitle = transcriptVisible(subtitleMode(h.app.listen), false, 'speaking', 0);
   if (c.state === 'deciding' && heard()) h.app.rushAction = { type: 'ringUp', order: c.order };
   await h.run(1);

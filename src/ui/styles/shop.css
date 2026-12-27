@@ -218,6 +218,30 @@
     justify-content: start;
   }
 }
+/* Short laptops: the week's list tightens, so Back never needs a scroll. */
+@media (min-width: 760px) and (max-height: 700px) {
+  :is(.shift-select, .shop, .scores-screen) {
+    padding-block: 14px;
+  }
+  :is(.ss-card, .shop-card, .sc-card) {
+    gap: 8px;
+  }
+  :is(.ss-card, .shop-card, .sc-card) h2 {
+    font-size: 36px;
+  }
+  .ss-grid {
+    gap: 5px;
+  }
+  #ui .ss-grid button {
+    min-height: 50px;
+    padding-block: 7px;
+  }
+  #ui :is(.shift-select-back, .shop-back) {
+    position: sticky;
+    bottom: 0;
+    background: #2a4a3d;
+  }
+}
 
 /* ---------- the shop ---------- */
 .shop-till {
