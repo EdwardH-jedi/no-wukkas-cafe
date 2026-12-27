@@ -33,6 +33,7 @@ import { createRail, nextTicket, railOrder } from './rushRail';
 import { createTopChips, TOP_CHIPS_HTML } from './rushTopbar';
 import { createServeCard, serveResultCard, type ResultEvent } from './serveResult';
 import { esc } from './screens';
+import { createServiceFx } from './serviceFx';
 import { renderShiftReport, type ShiftReportCallbacks } from './screens/shiftReport';
 import { subtitleMode, type ListenSettings } from './settings';
 import { reducedMotion } from '../world/motion';
@@ -140,6 +141,8 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
   const eventCard = createEventCard($('#revent'), touch, (choice) =>
     cb.action({ type: 'eventChoice', choice }),
   );
+
+  const fx = createServiceFx(root);
 
   $('#rpauseBtn').onclick = () => cb.pause(true);
   cb.bindAudio(topbar);
@@ -278,6 +281,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
         endQuote = '';
         railView.reset();
         chips.setDay(r);
+        fx.open(r);
       }
       topbar.classList.toggle('hide', phase === 'summary');
       summary.classList.toggle('hide', phase !== 'summary');
@@ -327,6 +331,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
         if (subHideIn <= 0) subs.classList.add('gone');
       }
       serveCard.update(r.time);
+      fx.update(r);
       if (r.phase === 'summary') {
         railView.clear();
         actions.innerHTML = '';

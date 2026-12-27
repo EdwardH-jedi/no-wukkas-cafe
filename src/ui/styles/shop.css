@@ -13,7 +13,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
+  padding: max(20px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px));
   /* Solid: the title's own text mustn't read through. */
   background: var(--wall);
   pointer-events: auto;
@@ -30,7 +30,9 @@
   font-family: var(--display);
   font-weight: 750;
   letter-spacing: -0.02em;
-  font-size: clamp(28px, 5vw, 40px);
+  font-stretch: 112%;
+  font-size: clamp(34px, 9vw, 48px);
+  line-height: 1;
   color: var(--paper);
 }
 :is(.ss-card, .sc-card) header p {
@@ -65,7 +67,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 10px;
+  gap: 6px;
 }
 #ui .ss-grid button {
   box-sizing: border-box;
@@ -188,28 +190,32 @@
   background: #0a1f17;
 }
 
-/* Wide screens: the five shifts side by side, the shop and Endless Rush on one row. */
+/* Wide screens: the same panel down the left as the title's (its width covers the title's), with
+   the café beside it. The shop and Endless Rush share a row. */
 @media (min-width: 760px) {
-  .ss-card {
-    width: min(920px, 100%);
+  :is(.shift-select, .shop, .scores-screen) {
+    --panel: clamp(440px, 41vw, 560px);
+    --pad: clamp(24px, 3vw, 44px);
+    padding: 24px var(--pad);
+    background: linear-gradient(90deg, var(--wall) var(--panel), transparent var(--panel));
   }
-  .ss-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    margin: 12px 0 4px;
+  :is(.ss-card, .shop-card, .sc-card) {
+    margin: auto 0;
+    width: calc(var(--panel) - 2 * var(--pad));
   }
-  #ui .ss-grid button {
-    min-height: 188px;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto 1fr auto;
-    grid-template-areas: 'day' 'state' 'detail' 'best';
-    gap: 8px;
-    padding: 18px 16px 16px;
-  }
-  .ss-grid .state {
-    justify-self: start;
+  /* The title underneath keeps its panel hidden; its controls button would sit on the café. */
+  #ui:has(:is(.shift-select, .shop, .scores-screen)) #title .controls {
+    visibility: hidden;
   }
   .ss-more {
     flex-direction: row;
+  }
+  #ui :is(.shift-select-back, .shop-back) {
+    align-self: start;
+    min-width: 132px;
+  }
+  .sc-btns {
+    justify-content: start;
   }
 }
 

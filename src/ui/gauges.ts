@@ -297,6 +297,7 @@ export function createGauges(
       }
       if (mode === 'steam' || mode === 'shotSteam') {
         const s = v.steam;
+        const [lo, hi] = milkTarget(v.extraHot);
         const m = v.milkType ?? '';
         if (m !== milkShown) {
           milkShown = m;
@@ -306,8 +307,10 @@ export function createGauges(
         setStyle('mtn', 'bottom', pct(s.temp, 0, 85));
         setStyle('mfn', 'left', Math.min(100, s.aeration * 100));
         if (s.done) setTag('mt', 'Valve closed', '');
-        else if (s.zone === 'chirp') setTag('mt', 'Tss-tss · stretching', 'good');
-        else if (s.zone === 'whirl') setTag('mt', 'Spinning · texturing', 'warn');
+        else if (s.temp > hi + 3) setTag('mt', 'Too hot!', 'bad');
+        else if (s.valveOpen && s.temp >= lo) setTag('mt', 'Let go now!', 'good');
+        else if (s.zone === 'chirp') setTag('mt', 'Tss-tss · stretching', '');
+        else if (s.zone === 'whirl') setTag('mt', 'Spinning · texturing', '');
         else if (s.zone === 'screech') setTag('mt', 'Screeching!', 'bad');
         else setTag('mt', 'Hold to steam', '');
       }

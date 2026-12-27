@@ -255,7 +255,7 @@ test.describe('the week UI', () => {
     expect(s?.ordersCompleted).toBeGreaterThanOrEqual(1);
     const report = page.locator('#rsummary');
     await expect(report).toBeVisible();
-    await expect(report).toContainText('DAY 2 · MORNING RUSH · SHIFT REPORT');
+    await expect(report).toContainText('Day 2, the morning rush');
     await expect(report).toContainText(`${s?.ordersCompleted}/${s?.customers}`);
     await expect(report.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
     await expect(report.getByRole('button', { name: 'Title screen', exact: true })).toBeVisible();

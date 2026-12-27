@@ -42,6 +42,13 @@ const DAY_1: Mode = {
   sub: 'One flat white with a heart for the boss. Three goes.',
 };
 
+/** The bench: as close to the front as the job itself, since the pour is the heart of the game. */
+const POUR: Mode = {
+  act: 'practice',
+  name: 'Latte art practice',
+  sub: 'No customers, no clock. Just pour.',
+};
+
 /** Everything after Day 1. */
 function moreModes(endlessLock: string | null): Mode[] {
   return [
@@ -57,7 +64,6 @@ function moreModes(endlessLock: string | null): Mode[] {
       sub: endlessLock ?? 'Keep serving until the third walk-out.',
       disabled: endlessLock !== null,
     },
-    { act: 'practice', name: 'Latte art practice', sub: 'No customers, no clock. Just pour.' },
     { act: 'scores', name: 'Scores', sub: 'Your best shifts and Endless runs on this device.' },
     { act: 'settings', name: 'Settings', sub: 'Sound, subtitles, learning mode and pour feel.' },
   ];
@@ -85,7 +91,7 @@ export function titleHtml(touch: boolean, endlessLock: string | null): string {
       <h1>No Wukkas Café</h1>
       <p class="hook">You’re the new barista in a Sydney café, taking coffee orders by ear: <strong>Can you understand this order?</strong></p>
     </header>
-    <nav class="modes" aria-label="Play">${LISTEN_LINK}${modeButton(DAY_1)}</nav>
+    <nav class="modes" aria-label="Play">${LISTEN_LINK}${modeButton(DAY_1)}${modeButton(POUR)}</nav>
     <nav class="more" aria-labelledby="title-more">
       <h2 id="title-more">More ways to play</h2>
       <div class="moreList">${moreModes(endlessLock).map(modeButton).join('')}</div>
