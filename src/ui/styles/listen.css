@@ -600,3 +600,19 @@
     font-size: 17px;
   }
 }
+
+/* The heading matches the title screen's; an answer lands like a serve does in the café. */
+.lq h1 {
+  font-stretch: 112%;
+  letter-spacing: -0.045em;
+}
+.lqDocket h2 {
+  font-stretch: 112%;
+  font-size: 36px;
+  line-height: 1.05;
+  animation: fxStamp 0.34s cubic-bezier(0.2, 1, 0.3, 1.2) backwards;
+}
+.lqPlay[data-voice='speaking'] {
+  background: var(--ok, #58d191);
+  color: var(--ink) !important;
+}

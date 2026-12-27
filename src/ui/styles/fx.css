@@ -61,7 +61,7 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
   background: var(--bad);
   color: var(--ink);
 }
-.gauge:not(:has(.vlabels)):has(.tag:is(.good, .bad)) :is(.k, .v small, .tag) {
+.gauge:not(:has(.vlabels)):has(.tag:is(.good, .bad)) :is(.k, .k [data-g='mk'], .v small, .tag) {
   color: inherit;
 }
 .gauge:not(:has(.vlabels)):has(.tag:is(.good, .bad)) :is(.bar, .vbar) {
@@ -85,7 +85,6 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
 #rfx {
   position: absolute;
   inset: 0;
-  z-index: 4;
   pointer-events: none;
   overflow: hidden;
 }
@@ -131,9 +130,13 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
   background: var(--ok, #58d191);
   color: var(--ink);
 }
+/* Bad news is dark, not red: red is the button to press next. */
 #rfx .call.bad {
-  background: var(--red);
+  background: var(--ink);
   color: #fff;
+}
+#rfx .call.bad b {
+  color: var(--bad, #ff9a8a);
 }
 #rfx .call.gone {
   opacity: 0;
@@ -298,6 +301,10 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
   font-size: 64px;
   letter-spacing: -0.05em;
 }
+.bigScore small {
+  margin-left: 5px;
+  letter-spacing: 0;
+}
 .scoreRow canvas {
   animation: fxSpin 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
@@ -454,4 +461,34 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
 }
 #pass {
   white-space: nowrap;
+}
+.gauge .vgauge {
+  margin-top: 8px;
+}
+@media (min-width: 721px) {
+  :is(#topbar, #rtopbar, #ptopbar) .chip {
+    min-height: 40px;
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+  :is(#topbar, #rtopbar, #ptopbar) .chip b {
+    font-family: var(--display);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  :is(#topbar, #rtopbar, #ptopbar) .chip .k {
+    font-size: 13px;
+  }
+  :is(#topbar, #rtopbar, #ptopbar) .iconbtn {
+    min-height: 40px;
+    min-width: 40px;
+    font-size: 14px;
+  }
+  :is(#gauges, #rgauges, #pgauges) {
+    top: 68px;
+  }
+  #rail {
+    top: 68px;
+    max-width: calc(100vw - 310px);
+  }
 }

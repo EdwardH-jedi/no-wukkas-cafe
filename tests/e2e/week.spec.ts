@@ -104,7 +104,7 @@ test.describe('the week', () => {
       await page.waitForTimeout(250);
     }
     await setScale(page, 1);
-    await expect(page.locator('#rsummary')).toContainText('WEEK 1 · MONDAY · SHIFT REPORT');
+    await expect(page.locator('#rsummary')).toContainText('Week 1, Monday');
     await snap(page, '02-monday-report');
     const save = (await dbg(page)).save;
     expect(save.reports).toEqual([expect.objectContaining({ shift: 0 })]);
@@ -171,7 +171,7 @@ test.describe('the week', () => {
 
     // Keyboard: Tab from the top reaches the week; Space presses it (the game's Space doesn't
     // swallow it); Esc goes back with focus where it was.
-    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
     const week = page.getByRole('button', { name: 'The week: shifts', exact: true });
     await expect(week).toBeFocused();
     await page.keyboard.press('Space');

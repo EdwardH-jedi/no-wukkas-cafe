@@ -530,11 +530,9 @@ html[data-palette='cb'] .bar .zone {
   color: var(--paper);
 }
 /* The carton is named in words beside it; the emoji only added noise to the card. */
-.gauge .k [data-g='mk'] i {
-  display: none;
-}
+.gauge .k [data-g='mk'] i,
 #pass i {
-  font-style: normal;
+  display: none;
 }
 @media (max-width: 720px) {
   /* On a phone the instruction already says "Shot + milk"; the column stays short of the cup. */
