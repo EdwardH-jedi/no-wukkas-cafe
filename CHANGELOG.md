@@ -38,6 +38,8 @@ The first public web build: the Day 1 trial, the Day 2 rush, a playable week and
 - Gauges for the shot timer, steam temperature and both hands; the milk shows as text and an icon.
 - Top chips for the shift, drinks served and walk-outs.
 - Shift report: one screen for Day 2, the week and Endless, with listening and event rows.
+- A result card after every serve, hand-back and walk-out: how happy they were, the tip, what they noticed, and what to do next.
+- Kenji, an exchange student with Japanese-accented English, orders in Endless Rush; when a recording is missing, the browser voice keeps each speaker's accent where the browser has one.
 - Spoken dialogue from pre-rendered clips with subtitles; without clips the game uses the browser's voice and says so.
 - In the rush, subtitles start when the voice does, not before.
 
@@ -68,6 +70,10 @@ The first public web build: the Day 1 trial, the Day 2 rush, a playable week and
 - After pausing to the title, "Replay last line" no longer replays the old customer's order.
 - The café murmur goes back to its normal level after a Hard shift.
 - The bin chicken waits until nobody is mid-order before it walks in or honks.
+- Day 1's shot timer says whether the shot is approaching, in range or over-extracted, shows a "Stop now" banner in the window, and explains that the training clock runs 3.4× fast.
+- Day 1's second and third goes are judged on Gaz's own shot (full marks), not the first go's shot; the first go keeps its own score.
+- Making a drink with someone at the register: the register panel waits, with their choices kept, until the drink is on the pass or binned, and Enter, R and clicks only work the machine meanwhile.
+- The Day 1 pause menu has a "Title screen" button.
 - Space no longer gets swallowed when a button has focus.
 - Gaz's end-of-shift praise no longer says "Five for five" after six drinks.
 - A line cut off while the browser has suspended audio stays cut off when sound comes back.
