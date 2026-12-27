@@ -216,40 +216,58 @@ export function scorePattern(foam: Float32Array): PatternScore {
   const cy = sy / A;
   const s0 = Math.sqrt(A * CELL * CELL);
 
-  // Best-fit heart: search rotation, scale and an offset along the heart's axis.
+  // Best-fit heart: search rotation, scale and an offset along the heart's axis on every second
+  // cell each way (a quarter of the work, no visible hitch as a cup is finished), then measure the
+  // winner on all of them.
+  let sampled = 0;
+  for (let j = 0; j < GRID; j += 2)
+    for (let i = 0; i < GRID; i += 2) if (mask[j * GRID + i] === 1) sampled++;
+  const overlap = (
+    angle: number,
+    s: number,
+    ox: number,
+    oy: number,
+    step: number,
+    area: number,
+  ): number => {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const reach = s * t.extent * 1.42;
+    const from = (v: number): number => {
+      const k = Math.max(0, Math.floor((v - reach + 1) / CELL));
+      return k - (k % step);
+    };
+    const i0 = from(ox);
+    const j0 = from(oy);
+    const i1 = Math.min(GRID - 1, Math.ceil((ox + reach + 1) / CELL));
+    const j1 = Math.min(GRID - 1, Math.ceil((oy + reach + 1) / CELL));
+    let inter = 0;
+    let uni = 0;
+    let maskIn = 0;
+    for (let j = j0; j <= j1; j += step) {
+      const dy = -1 + (j + 0.5) * CELL - oy;
+      for (let i = i0; i <= i1; i += step) {
+        const dx = -1 + (i + 0.5) * CELL - ox;
+        const m = mask[j * GRID + i] === 1;
+        const h = inHeart(t, (dx * cos + dy * sin) / s, (-dx * sin + dy * cos) / s);
+        if (m) maskIn++;
+        if (m && h) inter++;
+        if (m || h) uni++;
+      }
+    }
+    return inter / (uni + area - maskIn);
+  };
   let best = -1;
   let fit = EMPTY_FIT;
   for (let ai = 0; ai < ANGLES; ai++) {
     const angle = -MAX_ANGLE + (2 * MAX_ANGLE * ai) / (ANGLES - 1);
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
     for (const sk of SCALES) {
       const s = s0 * sk;
-      const reach = s * t.extent * 1.42;
       for (const off of OFFSETS) {
         // Offset along the tip axis (template +y rotated by angle).
-        const ox = cx - sin * off * s;
-        const oy = cy + cos * off * s;
-        const i0 = Math.max(0, Math.floor((ox - reach + 1) / CELL));
-        const i1 = Math.min(GRID - 1, Math.ceil((ox + reach + 1) / CELL));
-        const j0 = Math.max(0, Math.floor((oy - reach + 1) / CELL));
-        const j1 = Math.min(GRID - 1, Math.ceil((oy + reach + 1) / CELL));
-        let inter = 0;
-        let uni = 0;
-        let maskIn = 0;
-        for (let j = j0; j <= j1; j++) {
-          const dy = -1 + (j + 0.5) * CELL - oy;
-          for (let i = i0; i <= i1; i++) {
-            const dx = -1 + (i + 0.5) * CELL - ox;
-            const m = mask[j * GRID + i] === 1;
-            const h = inHeart(t, (dx * cos + dy * sin) / s, (-dx * sin + dy * cos) / s);
-            if (m) maskIn++;
-            if (m && h) inter++;
-            if (m || h) uni++;
-          }
-        }
-        uni += A - maskIn;
-        const iou = inter / uni;
+        const ox = cx - Math.sin(angle) * off * s;
+        const oy = cy + Math.cos(angle) * off * s;
+        const iou = overlap(angle, s, ox, oy, 2, sampled);
         if (iou > best) {
           best = iou;
           fit = { angle, x: ox, y: oy, scale: s };
@@ -257,6 +275,7 @@ export function scorePattern(foam: Float32Array): PatternScore {
       }
     }
   }
+  best = overlap(fit.angle, fit.scale, fit.x, fit.y, 1, A);
 
   const f = features(cells, A, cx, cy, fit.angle);
   // A cleft about as deep as the template's is ideal; none = blob, too deep = cut in half.
