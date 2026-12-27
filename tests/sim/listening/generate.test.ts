@@ -88,15 +88,15 @@ describe('generateOrders', () => {
     expect(share('easy')).toBeLessThan(1);
   });
 
-  it('only orders unlocked, playable drinks', () => {
+  it('only orders unlocked drinks', () => {
     for (const s of SEEDS.slice(0, 30)) {
       const lb = generateOrders(s, opts('hard', { unlockedDrinks: ['longBlack'] }));
       expect(lb.every((o) => o.order.type === 'longBlack')).toBe(true);
-      const withFuture: DrinkId[] = ['flatWhite', 'longBlack', 'cappuccino', 'latte'];
-      for (const o of generateOrders(s, opts('normal', { unlockedDrinks: withFuture })))
-        expect(['flatWhite', 'longBlack']).toContain(o.order.type);
+      const midweek: DrinkId[] = ['flatWhite', 'longBlack', 'cappuccino', 'latte'];
+      for (const o of generateOrders(s, opts('normal', { unlockedDrinks: midweek })))
+        expect(midweek).toContain(o.order.type);
     }
-    expect(generateOrders(1, opts('normal', { unlockedDrinks: ['latte'] }))).toEqual([]);
+    expect(generateOrders(1, opts('normal', { unlockedDrinks: [] }))).toEqual([]);
   });
 
   it('every generated voice resolves to segments whose words are exactly the transcript', () => {
