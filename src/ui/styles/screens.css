@@ -431,3 +431,7 @@ html[data-palette='cb'] .bandTag.almost {
   border-color: rgba(17, 35, 27, 0.3);
   color: var(--paper-ink);
 }
+.paper .btn:not(.ghost) kbd {
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+}

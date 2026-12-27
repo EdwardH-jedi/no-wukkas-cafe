@@ -129,7 +129,6 @@
   display: grid;
 }
 #ui .more .mode {
-  position: relative;
   grid-template-columns: 11.4em minmax(0, 1fr);
   align-items: center;
   gap: 12px;
@@ -138,17 +137,11 @@
   border-top: 1px solid var(--line);
 }
 /* The hover fill runs a little past the text, so the list keeps the panel's left edge. */
-.more .mode::before {
-  content: '';
-  position: absolute;
-  inset: 0 -10px;
-  border-radius: 6px;
+#ui .more .mode:hover:not(:disabled) {
   background: var(--raise);
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-.more .mode:hover:not(:disabled)::before {
-  opacity: 1;
+  box-shadow:
+    -10px 0 0 var(--raise),
+    10px 0 0 var(--raise);
 }
 .more b {
   font-size: 15px;
@@ -243,13 +236,15 @@
 /* Short laptops: the list tightens before the screen has to scroll. */
 @media (min-width: 760px) and (max-height: 700px) {
   .titleHead h1 {
+    font-size: 40px;
+    white-space: nowrap;
     margin: 6px 0 8px;
   }
   .more small {
     font-size: 12px;
   }
   #ui .more .mode {
-    min-height: 38px;
+    min-height: 44px;
     padding: 3px 0;
   }
   #ui .modes .listen {
