@@ -17,6 +17,7 @@ import { stepRushIbis } from '../core/rushIbis';
 import { clipFor } from '../data/voice';
 import { ibisPresent } from '../sim/ibis';
 import { HEIGHT_PRESETS } from '../sim/latte/pitcher';
+import { artOf } from '../sim/rush';
 import { DIFFICULTY } from '../sim/listening';
 import { eventChoiceForKey, eventOwnsKey } from '../ui/eventCard';
 import { createRushHud, nextTicket, railOrder, type RushHud } from '../ui/rushHud';
@@ -138,6 +139,7 @@ export function rushKey(app: App, r: Rush, k: string, e: KeyboardEvent): void {
         drink: c.heard.type,
         milk: c.heard.milk ?? 'full',
         extraHot: c.heard.extraHot,
+        art: artOf(c.heard),
       });
   } else if (k === 'q' || k === 'e') {
     if (!e.repeat) benchPress(app, k === 'q' ? 0 : 1);

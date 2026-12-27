@@ -367,7 +367,6 @@
 }
 #pcoach .cs .done {
   color: var(--ok, var(--gum));
-  text-decoration: line-through;
 }
 #pcoach .ct {
   margin: 4px 0 8px;

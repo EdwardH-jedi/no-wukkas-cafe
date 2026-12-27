@@ -117,7 +117,12 @@ export function serve(r: Rush, key: string): void {
 
   // What the customer says: delighted, a specific grumble, or a shrug.
   const lines = c.def.lines;
-  const grumble = result.complaints.map((k) => lines.complaint[k]).find((t) => t !== undefined);
+  // Their "no heart" lines are about hearts: a missed tulip or rosetta gets a shrug and the card.
+  const otherArt = c.order.art !== undefined && c.order.art !== 'heart';
+  const grumble = result.complaints
+    .filter((k) => !(k === 'noHeart' && otherArt))
+    .map((k) => lines.complaint[k])
+    .find((t) => t !== undefined);
   const good = result.satisfaction >= 75 && result.correct;
   c.reaction = good ? 'pleased' : result.satisfaction < 45 ? 'annoyed' : 'neutral';
   if (good) {
@@ -129,7 +134,7 @@ export function serve(r: Rush, key: string): void {
   // Gaz: the specific miss first, then quality, then the occasional compliment.
   const v = varsFor(c, drink.type);
   if (result.complaints.includes('notHotEnough')) gaz(r, 'rush.notHotEnough', 'react', v);
-  else if (result.complaints.includes('noHeart')) gaz(r, 'rush.noHeart', 'react', v);
+  else if (result.complaints.includes('noHeart') && !otherArt) gaz(r, 'rush.noHeart', 'react', v);
   else if (result.complaints.includes('lukewarm')) gaz(r, 'rush.coldDrink', 'react', v);
   else if (result.satisfaction < 45) gaz(r, 'rush.poorServe', 'react', v);
   else if (result.satisfaction >= 85 && r.praised++ % 2 === 0) gaz(r, 'rush.goodServe', 'react', v);

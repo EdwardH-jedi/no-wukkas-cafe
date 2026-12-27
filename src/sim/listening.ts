@@ -47,7 +47,7 @@ export const CLARIFY_QUESTION: Record<OrderField, string> = {
   drink: 'Sorry, what was the drink?',
   milk: 'Which milk was that?',
   temp: 'Hot or extra hot?',
-  heart: 'Did you want a heart on top?',
+  heart: 'Did you want art on top?',
 };
 
 /** Black coffee carries no milk/temperature/heart; milk drinks default to full cream, and only the
@@ -60,6 +60,7 @@ export function normaliseOrder(o: Order): Order {
         milk: o.milk ?? 'full',
         extraHot: o.extraHot,
         heart: takesArt(o.type) && o.heart,
+        ...(takesArt(o.type) && o.heart && o.art && o.art !== 'heart' ? { art: o.art } : {}),
       };
 }
 
@@ -72,7 +73,7 @@ export function wrongFields(heard: Order, truth: Order): OrderField[] {
   const out: OrderField[] = [];
   if (h.milk !== t.milk) out.push('milk');
   if (h.extraHot !== t.extraHot) out.push('temp');
-  if (h.heart !== t.heart) out.push('heart');
+  if (h.heart !== t.heart || h.art !== t.art) out.push('heart');
   return out;
 }
 
@@ -147,7 +148,13 @@ export function answerFor(a: ClarifyAnswers, truth: Order, field: OrderField): s
     case 'temp':
       return lb ? a.temp.none : t.extraHot ? a.temp.extraHot : a.temp.normal;
     case 'heart':
-      return lb ? about(a.heart.none) : t.heart ? a.heart.yes : a.heart.no;
+      return lb
+        ? about(a.heart.none)
+        : t.art && t.heart
+          ? `A ${t.art}, please.`
+          : t.heart
+            ? a.heart.yes
+            : a.heart.no;
   }
 }
 

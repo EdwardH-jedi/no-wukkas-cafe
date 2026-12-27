@@ -116,6 +116,14 @@ function day2Visits(difficulty: Difficulty, lines: LineOverrides, rng: Rng): Vis
   }));
 }
 
+/** What people ask to have poured besides hearts: tulips from the first shift, rosettas from
+ *  Tuesday on (easy: a shift later each). Endless Rush has the lot. */
+function artsFor(week: RushWeek, difficulty: Difficulty): Array<'tulip' | 'rosetta'> {
+  const shift = week.endless ? Infinity : absoluteShift(week, SHIFTS_PER_WEEK);
+  const n = shift - (difficulty === 'easy' ? 1 : 0);
+  return n >= 1 ? ['tulip', 'rosetta'] : n >= 0 ? ['tulip'] : [];
+}
+
 /** A week shift (or Endless): its size and pace from the week table, generated orders, patience
  *  scaled by difficulty. With more customers than regulars, the regulars come back (speakers
  *  cycle), and each later visit gets its own key. */
@@ -132,6 +140,7 @@ function weekVisits(
     difficulty,
     count: endless ? ENDLESS_BATCH : d.customers,
     unlockedDrinks: week.unlockedDrinks,
+    arts: artsFor(week, difficulty),
     // In cast order, cycled. Endless Rush has everyone; the week has its rotation (Kenji is
     // Endless only for now, data/customers.ts).
     speakers: (endless ? CUSTOMERS : WEEK_CUSTOMERS).map((c) => c.id),
@@ -300,7 +309,7 @@ export function stepRush(r: Rush, input: RushInput, dt: number): void {
       else if (a?.type === 'ringUp') ringUp(r, a.order);
       else if (a?.type === 'make') {
         // A shot waiting on the rack goes straight in: no grind, no pull.
-        if (startDrink(r.barista, a.drink, baristaOut, a.milk, a.extraHot)) {
+        if (startDrink(r.barista, a.drink, baristaOut, a.milk, a.extraHot, a.art ?? null)) {
           const s = takeShot(r.bench.bench);
           if (s && useBankedShot(r.barista, s, baristaOut))
             r.events.push({ type: 'bench', event: { type: 'usedShot', perfect: s.perfect } });

@@ -20,7 +20,7 @@ import {
   type Tier,
 } from '../listening';
 import { isMilkDrink, takesArt } from '../recipes';
-import type { DrinkType, Milk, Order } from '../rush';
+import type { Art, DrinkType, Milk, Order } from '../rush';
 import { assemble, coreKey, type Phrasebook } from './phrase';
 
 export interface GenerateOptions {
@@ -31,6 +31,8 @@ export interface GenerateOptions {
   unlockedDrinks: readonly DrinkId[];
   /** Who comes in, in arrival order; cycled when `count` is larger. */
   speakers: readonly CustomerId[];
+  /** Latte art they may ask for besides a heart (default: none). */
+  arts?: readonly Exclude<Art, 'heart'>[];
 }
 
 /** How a difficulty shapes the orders (chances are per order). */
@@ -142,6 +144,7 @@ function build(
   drinks: readonly DrinkType[],
   mix: OrderMix,
   rng: Rng,
+  arts: NonNullable<GenerateOptions['arts']>,
 ): OrderSpec {
   const truth = randomTicket(drinks, mix, rng);
   const vague = modifierCount(truth) === 0 && book.vague.length > 0 && rng.next() < mix.vague;
@@ -160,8 +163,13 @@ function build(
   const change = changing ? rng.pick(book.change) : undefined;
   const close = rng.pick(lead?.ask ? book.closeAsk : book.closeSay);
   const hot = truth.extraHot ? rng.pick(book.hot) : undefined;
-  const heart = truth.heart ? rng.pick(book.heart) : undefined;
-  const said = assemble({ greet, lead, first, change, core, hot, heart, close, chatter });
+  // One draw whatever the arts are, so a shift's other orders don't depend on them.
+  const heart = truth.heart
+    ? rng.pick([...book.heart, ...arts.flatMap((a) => book.art[a])])
+    : undefined;
+  const art = arts.find((a) => heart && book.art[a].includes(heart));
+  if (art) truth.art = art;
+  const said = assemble({ greet, lead, first, change, core, hot, heart, art, close, chatter });
 
   const mods = modifierCount(truth);
   const line: OrderLine = {
@@ -205,12 +213,13 @@ function generateOne(
   mix: OrderMix,
   used: ReadonlySet<string>,
   rng: Rng,
+  arts: NonNullable<GenerateOptions['arts']>,
 ): OrderSpec {
   const book = PHRASEBOOKS[speaker];
-  let last = build(id, book, drinks, mix, rng);
+  let last = build(id, book, drinks, mix, rng, arts);
   for (let a = 1; a <= ATTEMPTS * 2; a++) {
     if (!used.has(last.text) && (a > ATTEMPTS || tiers.includes(last.tier))) return last;
-    last = build(id, book, drinks, mix, rng);
+    last = build(id, book, drinks, mix, rng, arts);
   }
   return last;
 }
@@ -231,7 +240,7 @@ export function generateOrders(seed: number, o: GenerateOptions): OrderSpec[] {
     const curated =
       rng.next() < curatedShare ? pickCurated(speaker, drinks, tiers, used, rng) : null;
     const id = `gen-${seed >>> 0}-${o.shiftIndex}-${i}`;
-    const spec = curated ?? generateOne(id, speaker, drinks, tiers, mix, used, rng);
+    const spec = curated ?? generateOne(id, speaker, drinks, tiers, mix, used, rng, o.arts ?? []);
     used.add(spec.text);
     out.push(spec);
   }

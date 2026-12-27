@@ -29,20 +29,22 @@ export const PHYSICS = {
   source: 0.5,
   /** How much of the pitcher's motion the surface follows near the stream. */
   drag: 1.2,
-  liftDrag: 1.65,
+  liftDrag: 2.2,
+  /** Share of its drag a lifted stream keeps once it runs off the white. */
+  liftSlip: 0.3,
   /** Forward push from the stream's momentum (+y): foam rolls away from the spout. */
   jet: 0.45,
   jetWidth: 0.4,
   /** Length of the stream's wake: foam behind a moving stream follows it (makes the cleft). */
   wake: 0.4,
   /** …and of a lifted one: it reaches back past the near edge and draws crema in (the cleft). */
-  liftWake: 0.6,
+  liftWake: 0.7,
   /** Half-width of the drag channel either side of the stream. */
   dragWidth: 0.055,
   /** The same for a lifted stream: the pull-through folds a wider band toward the point. */
-  liftWidth: 0.07,
+  liftWidth: 0.08,
   /** A lifted stream's drag dies away over this distance from the wall. */
-  pileBand: 0.75,
+  pileBand: 1,
   /** The surface slows to a stop over this distance from the cup wall. */
   wallBand: 0.14,
   /** A low stream laying foam barely drags the surface sideways (its layers stay layers); a lifted,
@@ -55,7 +57,7 @@ export const PHYSICS = {
    *  forward or back drags no line. */
   skinSpeed: 1.4,
   /** Seconds after a fresh low push starts during which it still draws the line. */
-  skinFresh: 0.3,
+  skinFresh: 0.46,
   /** Surface tension: soft edges snap back to crisp ones, per second. */
   tension: 9,
 };
@@ -291,17 +293,12 @@ export function stepPour(s: PourState, input: PourInput, milk: MilkQuality, dt: 
   if (fd > 0.985) return;
   const effFlow = flow * inCup;
   const ability = foamAbility(milk);
-  const deposit = surf * ability;
+  // A thin lifted stream mostly dives: it drags the foam along but leaves hardly any of its own.
+  const deposit = (surf < 0.5 ? surf * 0.35 : surf) * ability;
   const spread = spreadAbility(milk);
   const r = (0.032 + 0.07 * Math.sqrt(effFlow)) / rs;
   const Q = PHYSICS.source * effFlow * spread * (0.3 + 0.7 * surf);
   const sig = r * 1.7 + 0.03;
-  const dragK =
-    (surf <= 0.75
-      ? PHYSICS.liftDrag * Math.sqrt(Math.min(effFlow, 0.4))
-      : PHYSICS.drag * Math.sqrt(effFlow)) *
-    spread *
-    (1 - (1 - PHYSICS.lowDrag) * smoothstep(0.55, 0.9, surf));
   const jetK = PHYSICS.jet * effFlow;
   const jw2 = PHYSICS.jetWidth * PHYSICS.jetWidth;
   const twoPi = Math.PI * 2;
@@ -311,6 +308,19 @@ export function stepPour(s: PourState, input: PourInput, milk: MilkQuality, dt: 
   const moving = vlen > 0.05;
   const tx = moving ? vx / vlen : 0;
   const ty = moving ? vy / vlen : 0;
+  // A pull-through grips the foam it cuts; once there's only crema ahead of it, it slips over the
+  // top and the foam it was drawing stops in a point.
+  const grip =
+    surf <= 0.75
+      ? PHYSICS.liftSlip + (1 - PHYSICS.liftSlip) * sample(s.foam, fx + tx * 0.08, fy + ty * 0.08)
+      : 1;
+  const dragK =
+    grip *
+    (surf <= 0.75
+      ? PHYSICS.liftDrag * Math.sqrt(Math.min(effFlow, 0.4))
+      : PHYSICS.drag * Math.sqrt(effFlow)) *
+    spread *
+    (1 - (1 - PHYSICS.lowDrag) * smoothstep(0.55, 0.9, surf));
   const wake = surf <= 0.75 ? PHYSICS.liftWake : PHYSICS.wake;
   const dw = (surf > 0.75 ? PHYSICS.dragWidth : PHYSICS.liftWidth) + r * 0.5;
   const dw2 = dw * dw;

@@ -189,7 +189,7 @@ export function createPracticeLoop(app: App): PracticeLoop {
     pv.pitcher = p.pitcher;
     pv.demoActive = p.demoActive;
     pv.demoEndedAt = p.demoEndedAt;
-    pv.guide = p.guide ? 1 : 0;
+    pv.guide = p.guide && p.phase === 'pour' ? 1 : 0;
     pv.guideDesign = p.design;
     station.update(pv, dt, viewTime);
     ibisView.update(app.ibis, dt, viewTime);

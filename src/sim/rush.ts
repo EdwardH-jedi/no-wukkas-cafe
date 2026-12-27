@@ -18,9 +18,21 @@ export interface Order {
   milk: Milk | null;
   /** Steam the milk to 68–74 °C (flat white only). */
   extraHot: boolean;
-  /** Wants a latte-art heart on top (flat white only). */
+  /** Wants latte art on top: a heart, unless `art` names something else. */
   heart: boolean;
+  /** Which art (with `heart` set). Unset: a heart. */
+  art?: Art;
 }
+
+/** Latte art a customer can ask for (the rest of the designs are for practice and throwdowns). */
+export type Art = 'heart' | 'tulip' | 'rosetta';
+export const ARTS: readonly Art[] = ['heart', 'tulip', 'rosetta'];
+
+/** The art an order asks for, or null. */
+export const artOf = (o: Order): Art | null => (o.heart ? (o.art ?? 'heart') : null);
+
+/** A design scores this much before a customer calls it what they asked for. */
+export const ART_PASS = 0.5;
 
 /** A finished drink waiting on the pass. */
 export interface MadeDrink {
@@ -31,6 +43,8 @@ export interface MadeDrink {
   /** Flat white only. */
   milk: MilkScore | null;
   pattern: PatternScore | null;
+  /** How well the cup reads as each of the harder designs, 0–1 (milk drinks). */
+  designs?: Record<Exclude<Art, 'heart'>, number>;
   /** Cup fill (1 = brim) and milk spilled, from the pour or the hot water. */
   fill: number;
   spill: number;
@@ -118,14 +132,24 @@ export function orderLabel(o: Order): string {
   const milk = isMilkDrink(o.type) && o.milk && o.milk !== 'full' ? `${MILK_NAME[o.milk]} ` : '';
   const parts = [`${milk}${DRINK_NAME[o.type]}`];
   if (o.extraHot) parts.push(`extra hot (${EXTRA_HOT[0]}–${EXTRA_HOT[1]} °C)`);
-  if (o.heart) parts.push('heart on top');
+  const art = artOf(o);
+  if (art) parts.push(`${art} on top`);
   return parts.join(' · ');
 }
 
 function flatWhiteQuality(d: MadeDrink, o: Order, out: Complaint[]): number {
   const esp = d.espresso.total;
   const milk = d.milk?.texture ?? 0;
-  const art = d.pattern?.art ?? 0;
+  const want = artOf(o);
+  const heart = d.pattern?.art ?? 0;
+  // Asked for a design, it's judged as that design; not asked, any art done well is a nice touch.
+  const other = d.designs ? Math.max(d.designs.tulip, d.designs.rosetta) : 0;
+  const art =
+    want === 'tulip' || want === 'rosetta'
+      ? (d.designs?.[want] ?? 0)
+      : want
+        ? heart
+        : Math.max(heart, other);
   const cup = band(d.fill, 0.85, 1, 0.3, 1) * (1 - clamp(d.spill / 0.2));
   // Temperature against what they asked for.
   let temp: number;
@@ -137,9 +161,11 @@ function flatWhiteQuality(d: MadeDrink, o: Order, out: Complaint[]): number {
     if (d.temp > 70) out.push('tooHot');
   }
   if (d.temp < LUKEWARM && !out.includes('notHotEnough')) out.push('lukewarm');
-  const heartOk = (d.pattern?.heartness ?? 0) >= 0.5 && art >= 0.55;
-  if (o.heart && !heartOk) out.push('noHeart');
-  if (d.spill > 0.05 || d.fill < 0.8) out.push('messy');
+  const artOk =
+    want === 'heart' ? (d.pattern?.heartness ?? 0) >= 0.5 && heart >= 0.55 : art >= ART_PASS;
+  if (want && !artOk) out.push('noHeart');
+  // Poured what they asked for, a finger short of the rim is fine: that's where the art stopped.
+  if (d.spill > 0.05 || d.fill < (want && artOk ? 0.7 : 0.8)) out.push('messy');
   if (d.espresso.faults.length > 0) out.push('badShot');
   if (d.type === 'cappuccino') {
     const q = 0.3 * esp + 0.35 * milk + 0.2 * temp + 0.15 * cup;
@@ -217,7 +243,7 @@ export type Reaction = 'heart' | 'flatWhite' | 'longBlack';
 /** A long black, a flat white, or a flat white with the heart they asked for. */
 export function reactionFor(drink: MadeDrink, order: Order): Reaction {
   if (!isMilkDrink(drink.type)) return 'longBlack';
-  return drink.pattern !== null && order.heart ? 'heart' : 'flatWhite';
+  return drink.pattern !== null && artOf(order) === 'heart' ? 'heart' : 'flatWhite';
 }
 
 /** Patience drain multiplier for where the customer is. `station` is the espresso station's

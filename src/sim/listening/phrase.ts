@@ -7,7 +7,7 @@
 import type { CustomerId } from '../../data/customers';
 import type { Accent } from '../../data/voice/profiles';
 import type { OrderField, Pace } from '../listening';
-import type { DrinkType, Milk } from '../rush';
+import type { Art, DrinkType, Milk } from '../rush';
 
 export interface Segment {
   id: string;
@@ -53,6 +53,8 @@ export interface Phrasebook {
   hot: Segment[];
   /** Each contains "heart". */
   heart: Segment[];
+  /** Each contains the design's name. */
+  art: Record<'tulip' | 'rosetta', Segment[]>;
   closeSay: Segment[];
   closeAsk: Segment[];
   /** Start with a space. */
@@ -70,6 +72,8 @@ export interface PhrasePlan {
   core: CoreSegment;
   hot?: Segment;
   heart?: Segment;
+  /** Which design `heart` names. */
+  art?: Art;
   close: Segment;
   chatter?: Segment;
 }
@@ -104,7 +108,7 @@ export function assemble(p: PhrasePlan): Phrased {
   if (p.core.drink) cues.drink = changeText ?? p.core.drink;
   if (p.core.milk) cues.milk = changeText ?? p.core.milk;
   if (p.hot) cues.temp = 'extra hot';
-  if (p.heart) cues.heart = 'heart';
+  if (p.heart) cues.heart = p.art ?? 'heart';
   return {
     text: parts.map((s) => s.text).join(''),
     ids: parts.map((s) => s.id),

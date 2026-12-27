@@ -273,6 +273,12 @@ const BOOKS: Record<CustomerId, BookSrc> = {
 const withArticle = (t: string): string =>
   `${/^[aeiou]/i.test(t) ? 'an' : 'a'} ${t.charAt(0).toLowerCase()}${t.slice(1)}`;
 
+/** Asking for the harder designs: the same few words from everybody. */
+const ART_WORDS: Record<'tulip' | 'rosetta', readonly Src[]> = {
+  tulip: [', with a tulip on top'],
+  rosetta: [', with a rosetta on top'],
+};
+
 function build(speaker: CustomerId, b: BookSrc): Phrasebook {
   const seg = (id: string, s: Src): Segment =>
     typeof s === 'string' ? { id, text: s, slang: 0 } : { id, text: s[0], slang: s[1] };
@@ -312,6 +318,7 @@ function build(speaker: CustomerId, b: BookSrc): Phrasebook {
     vague: b.vague.map((v, i) => core('vague', { text: v.text, drink: '' }, i, v.article)),
     hot: list('hot', b.hot),
     heart: list('heart', b.heart),
+    art: { tulip: list('tulip', ART_WORDS.tulip), rosetta: list('rosetta', ART_WORDS.rosetta) },
     closeSay: list('closeSay', b.closeSay),
     closeAsk: list('closeAsk', b.closeAsk),
     chatter: list('chatter', b.chatter),
@@ -332,6 +339,8 @@ export function bookSegments(b: Phrasebook): Segment[] {
     ...cores,
     ...b.hot,
     ...b.heart,
+    ...b.art.tulip,
+    ...b.art.rosetta,
     ...b.closeSay,
     ...b.closeAsk,
     ...b.chatter,
