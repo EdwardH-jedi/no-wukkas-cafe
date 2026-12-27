@@ -496,23 +496,31 @@ html[data-palette='cb'] .bar .zone {
   #rcount b + .k + b {
     margin-left: 6px;
   }
-  #rtopbar :is([data-replay-btn], [data-audio-btn]) {
+  :is(#rtopbar, #ptopbar) :is([data-replay-btn], [data-audio-btn]) {
     font-size: 0;
     padding: 0 9px;
   }
-  #rtopbar [data-replay-btn]::before {
+  :is(#rtopbar, #ptopbar) [data-replay-btn]::before {
     content: '↻';
     font-size: 16px;
   }
-  #rtopbar [data-audio-btn] {
+  :is(#rtopbar, #ptopbar) [data-audio-btn] {
     position: relative;
   }
-  #rtopbar [data-audio-btn]::after {
+  :is(#rtopbar, #ptopbar) [data-audio-btn]::after {
     content: '♪';
     font-size: 15px;
   }
+  /* Latte art keeps to one row as well: its lesson starts right under it. */
+  #ptopbar {
+    gap: 5px;
+  }
+  #ptopbar [data-v='mode'],
+  #ptopbar:has([data-v='clockChip']:not(.hide)) [data-v='bestChip'] {
+    display: none;
+  }
   /* The audio status dot becomes a badge in the button's corner. */
-  #rtopbar [data-audio-btn] .dot {
+  :is(#rtopbar, #ptopbar) [data-audio-btn] .dot {
     position: absolute;
     top: 5px;
     right: 5px;

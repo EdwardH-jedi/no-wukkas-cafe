@@ -528,6 +528,17 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
     font-size: 17px;
   }
 }
+/* ---------- latte art: the designs read over anything behind them ---------- */
+#ui #ppick .dcard:not([aria-pressed='true']) {
+  background: var(--glass2);
+}
+#ui #ppick .dcard:not([aria-pressed='true']):hover {
+  background: #1f3a2f;
+}
+#ppick .pnote {
+  background: var(--glass2);
+}
+
 /* ---------- something's come up: a note on white, two equal answers ---------- */
 #revent {
   background: var(--paper);
