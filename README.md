@@ -33,7 +33,7 @@ Claude Code writes the game and Codex tries to break it. They work from the same
 | | |
 |---|---|
 | **Stage** | Playable in `src/` (Vite + TypeScript + Three.js). The public page still shows an older build |
-| **Playable** | Today's three orders, Day 1 barista trial, Day 2 morning rush, the week (Monday to Friday shifts), Endless Rush, latte art practice |
+| **Playable** | Today's three orders, Day 1 barista trial, Day 2 morning rush, the week (Monday to Friday shifts), Endless Rush, Full café (six drinks, shot bench, nothing to unlock), latte art practice (heart, tulip, rosetta, ripple heart, swan, and a throwdown) |
 | **Voices** | Placeholder macOS clips (personal use only); licensed voices are not recorded yet, so `npm run release:check` fails by design |
 | **Prototype** | [`prototype/game.html`](prototype/game.html): single file, Three.js r128 via CDN; design reference for the customer + economy loop |
 | **Next** | Playtest with people who have never seen it; plan and status in [`todo.md`](todo.md) |
