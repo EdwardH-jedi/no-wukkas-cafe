@@ -464,7 +464,14 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
                     title: 'Make a drink',
                     html: `Make the next ticket${touch ? '' : ' (<kbd>F</kbd>)'}, or click <b>Make</b> on any ticket. The ticket says what you rang up.`,
                   }
-                : { title: 'Ready', html: 'Waiting for the next customer…' };
+                : r.bench.bench.pulled === 0
+                  ? {
+                      title: 'Get ahead',
+                      html: touch
+                        ? 'Quiet for now. Tap a dial to pull a shot, then tap again when the hand hits the <b>white mark</b>.'
+                        : 'Quiet for now. Pull shots with <kbd>Q</kbd> and <kbd>E</kbd>, and press again when the hand hits the <b>white mark</b>.',
+                    }
+                  : { title: 'Ready', html: 'Waiting for the next customer…' };
         } else if (b.phase === 'ready') {
           ins = {
             title: 'Serve it',
