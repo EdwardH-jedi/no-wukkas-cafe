@@ -99,6 +99,29 @@ describe('generateOrders', () => {
     expect(generateOrders(1, opts('normal', { unlockedDrinks: [] }))).toEqual([]);
   });
 
+  it('an art crowd asks for art in 4 to 8 orders out of 10, in every design', () => {
+    const menu: DrinkId[] = [
+      'flatWhite',
+      'longBlack',
+      'cappuccino',
+      'latte',
+      'piccolo',
+      'icedLongBlack',
+    ];
+    for (const d of DIFFS) {
+      const crowd = SEEDS.slice(0, 30).flatMap((s) =>
+        generateOrders(
+          s,
+          opts(d, { unlockedDrinks: menu, arts: ['tulip', 'rosetta'], artShare: 0.9 }),
+        ),
+      );
+      const art = crowd.filter((o) => o.order.heart);
+      expect(art.length / crowd.length).toBeGreaterThan(0.35);
+      expect(art.length / crowd.length).toBeLessThan(0.8);
+      expect(new Set(art.map((o) => o.order.art ?? 'heart')).size).toBe(3);
+    }
+  });
+
   it('every generated voice resolves to segments whose words are exactly the transcript', () => {
     for (const d of DIFFS)
       for (const o of all(d).filter((x) => x.source === 'generated')) {

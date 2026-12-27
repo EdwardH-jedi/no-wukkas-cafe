@@ -60,6 +60,9 @@ export const WEEK: readonly ShiftDef[] = [
   },
 ];
 
+/** "Full café": the chance that a drink which can carry latte art is ordered with some. */
+export const FULL_MENU_ART = 0.9;
+
 /** Patience multiplier by difficulty: the same week, less forgiving on Hard. */
 export const PATIENCE_SCALE: Record<Difficulty, number> = { easy: 1.15, normal: 1, hard: 0.85 };
 
