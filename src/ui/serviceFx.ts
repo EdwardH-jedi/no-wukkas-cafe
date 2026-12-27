@@ -63,7 +63,7 @@ export function createServiceFx(root: HTMLElement): ServiceFx {
   el.setAttribute('aria-hidden', 'true');
   el.innerHTML =
     '<div class="edge"></div><div class="opening gone"></div><div class="calls"></div>';
-  root.append(el);
+  root.prepend(el); // first in the HUD, so the panels stay on top of it
   const opening = el.querySelector('.opening') as HTMLElement;
   const calls = el.querySelector('.calls') as HTMLElement;
 
