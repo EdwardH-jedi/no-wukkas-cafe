@@ -1,6 +1,7 @@
 // Friday with the whole menu, in a real browser: every drink the week unlocks can be rung up, made
 // and handed over, and the shift runs through to its report. Same bot as weekUi.spec.ts.
-// MENU_SHOTS=<dir> keeps a screenshot of each drink at each step.
+// MENU_SHOTS=<dir> keeps a screenshot of each drink at each step. MENU_FAST=<n> skips the 3D
+// drawing (software GL runs the game clock at a third of its speed) and plays at n× time.
 
 import { expect, test } from '@playwright/test';
 import { playShift, readSave, setTimeScale } from './helpers/weekBot';
@@ -41,11 +42,17 @@ test('Friday: the whole menu, from the title to the report', async ({ page }) =>
     if (!localStorage.getItem('nwc.save.v2')) localStorage.setItem('nwc.save.v2', s);
     localStorage.setItem('nwc.listen', JSON.stringify({ difficulty: 'easy' }));
   }, JSON.stringify(friday));
+  if (process.env.MENU_FAST)
+    await page.addInitScript(() => {
+      const gl = WebGL2RenderingContext.prototype;
+      gl.drawElements = gl.drawArrays = () => undefined;
+      gl.drawElementsInstanced = gl.drawArraysInstanced = () => undefined;
+    });
   await page.goto('/?voice=0');
   await page.locator('#title button[data-act="shifts"]').click();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/00-week.png` });
   await page.locator('.shift-select button[data-shift="4"]').click();
-  await setTimeScale(page, 1);
+  await setTimeScale(page, Number(process.env.MENU_FAST ?? 1));
   const seen = new Set<string>();
   const { end, log } = await playShift(page, {
     timeout: 840_000,
