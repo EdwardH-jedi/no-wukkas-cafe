@@ -261,7 +261,7 @@ export function scorePattern(foam: Float32Array): PatternScore {
   const f = features(cells, A, cx, cy, fit.angle);
   // A cleft about as deep as the template's is ideal; none = blob, too deep = cut in half.
   const notchRatio = f.notchDepth / cal.notchDepth;
-  const notch = band(notchRatio, 0.55, 1.9, 0.5, 1.6);
+  const notch = band(notchRatio, 0.5, 2.7, 0.5, 1.8);
   const tip = clamp((0.66 - f.tipRatio) / (0.66 - Math.min(0.6, cal.tipRatio * 1.25)));
   const iouS = clamp((best - 0.68) / (0.9 - 0.68));
   const size = 0.35 + 0.65 * band(coverage, 0.2, 0.55, 0.14, 0.3);

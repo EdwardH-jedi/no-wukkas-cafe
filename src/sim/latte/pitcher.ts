@@ -40,6 +40,8 @@ export interface PitcherControls {
   targetHeight: number;
   /** Pour button held. */
   holding: boolean;
+  /** The assist's pull-through: the stream thins as it does at the lift height. */
+  cut?: boolean;
 }
 
 export interface PitcherState {
@@ -149,10 +151,10 @@ export function stepPitcher(p: PitcherState, c: PitcherControls, dt: number, lai
   p.height = Math.abs(dh) <= maxStep ? th : p.height + Math.sign(dh) * maxStep;
   const lifted = p.height >= LIFT;
   if (!lifted && laid) p.lowered = true;
-  if (c.holding && p.lowered && lifted)
+  if (c.holding && p.lowered && (lifted || c.cut === true))
     p.tilt =
       p.tilt > PULL_TILT_CAP
-        ? Math.max(PULL_TILT_CAP, p.tilt - TILT_DOWN * dt)
+        ? Math.max(PULL_TILT_CAP, p.tilt - (c.cut === true ? 3 : 1) * TILT_DOWN * dt)
         : Math.min(PULL_TILT_CAP, p.tilt + TILT_UP * dt);
   else p.tilt = clamp(p.tilt + (c.holding ? TILT_UP : -TILT_DOWN) * dt);
 }
