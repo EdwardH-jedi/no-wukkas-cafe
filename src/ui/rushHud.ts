@@ -7,8 +7,10 @@ import {
   atCounter,
   atRegister,
   presentSpeaker,
+  rushContext,
   type Rush,
   type RushAction,
+  type RushBenchEvent,
   type RushCustomer,
   type RushPhase,
 } from '../core/rush';
@@ -23,14 +25,18 @@ import {
   subtitleKeep,
   type ListenStage,
 } from '../sim/listening';
-import { DRINK_NAME, LUKEWARM, MILK_NAME, orderLabel, type MadeDrink } from '../sim/rush';
+import { isIced, isMilkDrink } from '../sim/recipes';
+import { DRINK_NAME, LUKEWARM, MELTED, MILK_NAME, orderLabel, type MadeDrink } from '../sim/rush';
 import { createEventCard, EVENT_KEYS } from './eventCard';
 import { createGauges, MILK_ICON, type GaugeMode } from './gauges';
 import { instruction } from './instructions';
 import { createPos } from './pos';
 import { createRail, nextTicket, railOrder } from './rushRail';
 import { createTopChips, TOP_CHIPS_HTML } from './rushTopbar';
+import { createServeCard, serveResultCard, type ResultEvent } from './serveResult';
 import { esc } from './screens';
+import { createServiceFx } from './serviceFx';
+import { createShotBenchHud } from './shotBench';
 import { renderShiftReport, type ShiftReportCallbacks } from './screens/shiftReport';
 import { subtitleMode, type ListenSettings } from './settings';
 import { reducedMotion } from '../world/motion';
@@ -39,6 +45,8 @@ export { nextTicket, railOrder } from './rushRail';
 
 export interface RushHudCallbacks {
   action(a: RushAction): void;
+  /** A shot bench group's button. */
+  bench(group: number): void;
   pause(p: boolean): void;
   restart(): void;
   title(): void;
@@ -68,7 +76,12 @@ export interface RushHud {
   onTicket(c: RushCustomer): void;
   /** A hand-back set a misheard ticket straight: mark what was misheard on it. */
   onTicketFixed(c: RushCustomer): void;
-  /** Enter at the register: ring up the selection. */
+  /** Something happened on the shot bench. */
+  onBench(e: RushBenchEvent): void;
+  /** Someone was served, handed a drink back, walked out or was shown the door: the result card
+   *  says how it went and what to do next. */
+  onResult(r: Rush, ev: ResultEvent): void;
+  /** Enter at the register: ring up the selection (never while a drink is being made). */
   ringUp(): boolean;
   setPaused(p: boolean): void;
   update(r: Rush, dt: number): void;
@@ -91,8 +104,10 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
       <div id="rinstr" class="hide"><div class="h"></div><div class="b"></div></div>
     </div>
     <div id="pass" class="hide"></div>
+    <div id="rserve" class="hide" role="status" aria-live="polite"></div>
     <div id="revent" class="hide" data-play role="group" aria-label="Something's come up"><div class="ek">Something's come up</div><div class="h"></div><div class="b"></div></div>
     <div id="rbl" class="hudcol">
+      <div id="rbench" class="hide" data-play role="group" aria-label="Shot bench"></div>
       <div id="rgauges" class="hide" data-play></div>
       <div id="ractions" data-play></div>
       <div id="rtouchHeight" class="hide" data-play><button data-h="1" aria-label="Raise jug">▲</button><button data-h="-1" aria-label="Lower jug">▼</button></div>
@@ -116,6 +131,12 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
     new ResizeObserver(() => root.style.setProperty('--rtl-h', `${rtl.offsetHeight}px`)).observe(
       rtl,
     );
+  const benchEl = $('#rbench');
+  if (typeof ResizeObserver !== 'undefined')
+    new ResizeObserver(() =>
+      root.style.setProperty('--bench-h', `${benchEl.offsetHeight}px`),
+    ).observe(benchEl);
+  const bench = createShotBenchHud(benchEl, touch, { press: cb.bench, action: cb.action });
   const actions = $('#ractions');
   const touchPad = $('#rtouchHeight');
   const subs = $('#rsubs');
@@ -123,6 +144,10 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
   const subsText = subs.querySelector('.text') as HTMLElement;
   const summary = $('#rsummary');
   const pauseEl = $('#rpause');
+  const serveCard = createServeCard($('#rserve'));
+  /** The ticket a hand-back set straight this step (core/rush/serve.ts reports the fix just
+   *  before the hand-back itself), so the card can say it was a listening mistake. */
+  let fixedAt: { key: string; time: number } | null = null;
   // The shot card's Stop button: the same as Enter while steaming during the shot.
   const gauges = createGauges($('#rgauges'), touch, () => cb.action({ type: 'next' }));
   const pos = createPos(root, touch, cb.action);
@@ -130,6 +155,8 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
   const eventCard = createEventCard($('#revent'), touch, (choice) =>
     cb.action({ type: 'eventChoice', choice }),
   );
+
+  const fx = createServiceFx(root);
 
   $('#rpauseBtn').onclick = () => cb.pause(true);
   cb.bindAudio(topbar);
@@ -190,6 +217,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
   const railView = createRail(rail, touch, {
     make: (c) => makeFor(c),
     serve: (key) => cb.action({ type: 'serve', customer: key }),
+    shout: (key) => cb.action({ type: 'shout', customer: key }),
   });
 
   let replayHold = 0;
@@ -213,7 +241,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
   /** A flat white's shot shows the milk gauge under the timer: the milk can go on now. */
   const stationMode = (b: Barista): GaugeMode => {
     const p = b.phase;
-    if (p === 'shotSteam' || (p === 'shot' && b.drink === 'flatWhite')) return 'shotSteam';
+    if (p === 'shotSteam' || (p === 'shot' && isMilkDrink(b.drink))) return 'shotSteam';
     return p === 'grind' || p === 'shot' || p === 'steam' || p === 'pour' || p === 'water' ? p : '';
   };
 
@@ -246,6 +274,11 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
     },
     onTicketFixed(c) {
       railView.onTicketFixed(c);
+      fixedAt = lastRush ? { key: c.key, time: lastRush.time } : null;
+      if (lastRush) serveCard.markFixed(lastRush, c.key, lastRush.time);
+    },
+    onBench(e) {
+      bench.onEvent(e);
     },
     ringUp() {
       return pos.ringUp();
@@ -254,11 +287,20 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
       showLine(speaker, text);
       replayHold = seconds;
     },
+    onResult(r, ev) {
+      const fixed =
+        ev.type === 'rejected' && fixedAt?.key === ev.customer && fixedAt.time === r.time;
+      const card = serveResultCard(r, fixed ? { ...ev, fixed } : ev);
+      if (card) serveCard.show(card, r.time);
+    },
     onPhase(phase, r) {
+      if (phase !== 'service') serveCard.hide();
       if (phase === 'intro') {
         endQuote = '';
         railView.reset();
+        bench.reset();
         chips.setDay(r);
+        fx.open(r);
       }
       topbar.classList.toggle('hide', phase === 'summary');
       summary.classList.toggle('hide', phase !== 'summary');
@@ -307,6 +349,9 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
         subHideIn -= dt;
         if (subHideIn <= 0) subs.classList.add('gone');
       }
+      serveCard.update(r.time);
+      fx.update(r);
+      bench.update(r, dt);
       if (r.phase === 'summary') {
         railView.clear();
         actions.innerHTML = '';
@@ -321,8 +366,11 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
       chips.update(r);
 
       lastRush = r;
+      // One context at a time: while a drink is being made the register panel waits (its choices
+      // kept) and the station's instruction leads.
+      const making = rushContext(r) === 'production';
       railView.update(r);
-      pos.update(r);
+      pos.update(r, !making);
       eventCard.update(r);
       const b = r.barista;
       const reg = r.phase === 'service' ? atRegister(r) : null;
@@ -337,14 +385,15 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
         passDrink = b.ready;
         passDeg = deg;
         if (b.ready) {
-          const cold = b.ready.temp < LUKEWARM + 4;
+          const iced = isIced(b.ready.type);
+          const cold = iced ? b.ready.temp > MELTED - 3 : b.ready.temp < LUKEWARM + 4;
           pass.classList.remove('hide');
           pass.classList.toggle('cold', cold);
           const m = b.ready.milkType;
           const icon = m ? `<i aria-hidden="true">${MILK_ICON[m]}</i> ` : '';
           // The carton's shape and its name, full cream too (Phase 7: never colour or absence alone).
           const milk = m ? `${MILK_NAME[m]} ` : '';
-          pass.innerHTML = `<span class="k">On the pass</span> ${icon}<b>${milk}${DRINK_NAME[b.ready.type]}</b> · ${deg} °C${cold ? ' · going cold!' : ''}`;
+          pass.innerHTML = `<span class="k">On the pass</span> ${icon}<b>${milk}${DRINK_NAME[b.ready.type]}</b> · ${deg} °C${cold ? (iced ? ' · melting!' : ' · going cold!') : ''}`;
         } else pass.classList.add('hide');
       }
 
@@ -352,7 +401,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
       const parts: string[] = [];
       // Their own shift event comes first: the order waits for the answer.
       const held = reg !== null && r.shiftEvents.current?.customer === reg;
-      let key = `${r.phase}|${b.phase}|${reg?.def.id ?? ''}|${held ? 1 : 0}|${b.ready ? 1 : 0}|${b.espresso.dose >= 8 && !b.espresso.grinding}|${b.pour.poured > 0}|${next?.def.id ?? ''}`;
+      let key = `${r.phase}|${b.phase}|${reg?.def.id ?? ''}|${held ? 1 : 0}|${b.ready ? 1 : 0}|${b.espresso.dose >= 8 && !b.espresso.grinding}|${b.pour.poured > 0}|${b.ice > 0}|${next?.def.id ?? ''}`;
       if (r.phase === 'service') {
         if (reg && !held)
           parts.push(btn('takeOrder', `Take ${reg.def.name.split(' ')[0]}'s order`, 'T'));
@@ -367,6 +416,8 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
             );
         } else if (b.phase === 'grind' && b.espresso.dose >= 8 && !b.espresso.grinding) {
           parts.push(btn('next', 'Tamp & lock in', 'Enter'));
+        } else if (b.phase === 'ice' && b.ice > 0) {
+          parts.push(btn('next', 'Add the water', 'Enter'));
         } else if (b.phase === 'pour' && b.pour.poured > 0)
           parts.push(btn('next', 'Hand it over', 'Enter'));
         if (b.phase !== 'idle')
@@ -384,7 +435,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
       // Instruction.
       let ins: { title: string; html: string } | null = null;
       if (r.phase === 'service') {
-        if (counter) {
+        if (counter && !making) {
           ins = {
             title: 'Take the order',
             html:
@@ -421,6 +472,18 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
           };
         } else if (b.phase === 'lock') ins = { title: 'Tamp', html: 'Tamping and locking in…' };
         else ins = instruction(b, touch);
+        // Someone at the register while the drink is made: their order waits for it.
+        if (counter && making && ins) {
+          const who = esc(counter.def.callName);
+          ins = {
+            title: ins.title,
+            html: `${ins.html}<small class="waits">${
+              counter.state === 'ordering'
+                ? `Listen to ${who} now; ring it up once this drink's done.`
+                : `${who}'s order waits on the register till this drink's done.`
+            }</small>`,
+          };
+        }
       }
       const ik = ins ? ins.title + ins.html : '';
       if (ik !== instrKey) {

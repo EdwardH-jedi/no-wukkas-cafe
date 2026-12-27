@@ -2,8 +2,9 @@
 // each with its customer's patience, what the ticket says (and, after a misheard hand-back, which
 // fields were wrong), and Make / Serve. Touches the DOM only when something on it changed.
 
-import type { Rush, RushCustomer } from '../core/rush';
+import { canShout, type Rush, type RushCustomer } from '../core/rush';
 import { wrongFields, type OrderField } from '../sim/listening';
+import { isMilkDrink, takesArt } from '../sim/recipes';
 import { DRINK_NAME, EXTRA_HOT, MILK_NAME, orderLabel, type Order } from '../sim/rush';
 import { MILK_ICON } from './gauges';
 import { esc } from './screens';
@@ -52,7 +53,7 @@ export function ticketWho(r: Rush, c: RushCustomer): { name: string; tag: string
 /** How one field of an order reads on a ticket, defaults included ("full cream", "no heart"). */
 export function fieldText(o: Order, f: OrderField): string {
   if (f === 'drink') return DRINK_NAME[o.type];
-  if (o.type !== 'flatWhite') return 'none';
+  if (!isMilkDrink(o.type)) return 'none';
   if (f === 'milk') return MILK_NAME[o.milk ?? 'full'];
   if (f === 'temp') return o.extraHot ? 'extra hot' : 'normal';
   return o.heart ? 'heart' : 'no heart';
@@ -65,7 +66,7 @@ export function ticketOrderHtml(o: Order, marked: readonly OrderField[]): string
   if (marked.length === 0) return esc(orderLabel(o));
   const m = (f: OrderField, text: string): string =>
     marked.includes(f) ? `<mark>${esc(text)}</mark>` : esc(text);
-  const fw = o.type === 'flatWhite';
+  const fw = isMilkDrink(o.type);
   const drink = DRINK_NAME[o.type];
   const milk = MILK_NAME[o.milk ?? 'full'];
   const showMilk = fw && ((o.milk !== null && o.milk !== 'full') || marked.includes('milk'));
@@ -80,14 +81,14 @@ export function ticketOrderHtml(o: Order, marked: readonly OrderField[]): string
   if (fw && o.extraHot) parts.push(m('temp', `extra hot (${EXTRA_HOT[0]}–${EXTRA_HOT[1]} °C)`));
   else if (fw && marked.includes('temp')) parts.push(m('temp', 'not extra hot'));
   if (fw && o.heart) parts.push(m('heart', 'heart on top'));
-  else if (fw && marked.includes('heart')) parts.push(m('heart', 'no heart'));
+  else if (takesArt(o.type) && marked.includes('heart')) parts.push(m('heart', 'no heart'));
   return parts.join(' · ');
 }
 
 /** A flat white's carton on its ticket: the carton's shape and its name, full cream included, so
  *  the milk never rests on colour or on a word left unsaid (Phase 7). '' for a long black. */
 export function milkLine(o: Order): string {
-  if (o.type !== 'flatWhite') return '';
+  if (!isMilkDrink(o.type)) return '';
   const m = o.milk ?? 'full';
   const name = MILK_NAME[m];
   return `<div class="tk"><i aria-hidden="true">${MILK_ICON[m]}</i> ${esc(name.charAt(0).toUpperCase() + name.slice(1))}</div>`;
@@ -102,9 +103,16 @@ export function misheardHtml(printed: Order, now: Order, fields: readonly OrderF
   return `↩ Misheard: ${notes.join('; ')}`;
 }
 
+/** Below this share of their patience a ticket offers "Shout a shot" (when there's one to give). */
+export const SHOUT_BELOW = 0.6;
+const offersShout = (r: Rush, c: RushCustomer): boolean =>
+  c.patience < c.maxPatience * SHOUT_BELOW && canShout(r, c.key);
+
 export interface RailCallbacks {
   make(c: RushCustomer): void;
   serve(key: string): void;
+  /** A shot on the house for someone running out of patience. */
+  shout(key: string): void;
 }
 
 export interface Rail {
@@ -163,7 +171,7 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
       <div class="to">${c.heard ? ticketOrderHtml(c.heard, marks) : ''}</div>${c.heard ? milkLine(c.heard) : ''}${note}
       <div class="tp" role="meter" aria-label="Patience" aria-valuemin="0" aria-valuemax="100"><i></i></div>
       <div class="tb"><button class="btn small ghost make" ${canMake ? '' : 'disabled'}>Make</button>
-      <button class="btn small serve" ${ready ? '' : 'disabled'}>Serve${touch || !ready ? '' : ` <kbd>${i + 1}</kbd>`}</button></div>`;
+      <button class="btn small serve" ${ready ? '' : 'disabled'}>Serve${touch || !ready ? '' : ` <kbd>${i + 1}</kbd>`}</button></div>${offersShout(r, c) ? `<button class="btn small ghost shout">Shout a shot${touch || ready ? '' : ` <kbd>${i + 1}</kbd>`}</button>` : ''}`;
   };
 
   const build = (r: Rush, behind: number, ready: boolean, canMake: boolean): void => {
@@ -176,6 +184,8 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
       t.innerHTML = ticketHtml(r, c, i, ready, canMake);
       (t.querySelector('.serve') as HTMLButtonElement).onclick = () => cb.serve(c.key);
       (t.querySelector('.make') as HTMLButtonElement).onclick = () => cb.make(c);
+      const shout = t.querySelector<HTMLButtonElement>('.shout');
+      if (shout) shout.onclick = () => cb.shout(c.key);
       el.appendChild(t);
       const meter = t.querySelector('.tp') as HTMLElement;
       views.set(c.key, { bar: meter.firstElementChild as HTMLElement, meter, pct: -1, cls: '' });
@@ -208,7 +218,7 @@ export function createRail(el: HTMLElement, touch: boolean, cb: RailCallbacks): 
       const behind = ticketsBehind(r, list.length);
       let k = `${ready}|${canMake}|${behind}`;
       for (const c of list)
-        k += `,${c.key}:${c.heard ? orderLabel(c.heard) : ''}:${c.rejected}:${fixed.get(c.key)?.length ?? 0}`;
+        k += `,${c.key}:${c.heard ? orderLabel(c.heard) : ''}:${c.rejected}:${fixed.get(c.key)?.length ?? 0}:${offersShout(r, c) ? 1 : 0}`;
       if (k !== key) {
         key = k;
         build(r, behind, ready, canMake);

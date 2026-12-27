@@ -104,7 +104,7 @@ test.describe('the week UI', () => {
     await expect(shop.locator('.shop-till')).toHaveText('In the till: $0.00');
     const prices: Record<string, [string, string]> = {
       grinder: ['Better grinder', '$30.00'],
-      secondGroup: ['Second group head', '$100.00'],
+      secondGroup: ['Twin spouts', '$100.00'],
       steamWand: ['Better steam wand', '$50.00'],
       docketRail: ['Docket rail', '$15.00'],
     };
@@ -175,7 +175,7 @@ test.describe('the week UI', () => {
     expect(s.walkouts).toBeLessThanOrEqual(2);
     const report = page.locator('#rsummary');
     await expect(report).toBeVisible();
-    await expect(report).toContainText('WEEK 1 · MONDAY · SHIFT REPORT');
+    await expect(report).toContainText('Week 1, Monday');
     await expect(report).toContainText(`${s.ordersCompleted}/${s.customers}`);
     await expect(report.locator('.stamp')).not.toHaveText('Total disaster');
     // The first Monday on this device: its own entry is the best so far (todo.md M4).
@@ -255,7 +255,7 @@ test.describe('the week UI', () => {
     expect(s?.ordersCompleted).toBeGreaterThanOrEqual(1);
     const report = page.locator('#rsummary');
     await expect(report).toBeVisible();
-    await expect(report).toContainText('DAY 2 · MORNING RUSH · SHIFT REPORT');
+    await expect(report).toContainText('Day 2, the morning rush');
     await expect(report).toContainText(`${s?.ordersCompleted}/${s?.customers}`);
     await expect(report.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
     await expect(report.getByRole('button', { name: 'Title screen', exact: true })).toBeVisible();

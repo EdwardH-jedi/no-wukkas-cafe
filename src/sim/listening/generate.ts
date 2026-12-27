@@ -19,6 +19,7 @@ import {
   type OrderLine,
   type Tier,
 } from '../listening';
+import { isMilkDrink, takesArt } from '../recipes';
 import type { DrinkType, Milk, Order } from '../rush';
 import { assemble, coreKey, type Phrasebook } from './phrase';
 
@@ -124,10 +125,10 @@ function pickCurated(
 
 function randomTicket(drinks: readonly DrinkType[], mix: OrderMix, rng: Rng): Order {
   const type = rng.pick(drinks);
-  if (type === 'longBlack') return { type, milk: null, extraHot: false, heart: false };
+  if (!isMilkDrink(type)) return { type, milk: null, extraHot: false, heart: false };
   let milk: Milk = rng.next() < mix.altMilk ? rng.pick(ALT_MILKS) : 'full';
   let extraHot = rng.next() < mix.hot;
-  let heart = rng.next() < mix.heart;
+  let heart = rng.next() < mix.heart && takesArt(type);
   const o = (): Order => ({ type, milk, extraHot, heart });
   if (modifierCount(o()) > mix.maxMods) heart = false;
   if (modifierCount(o()) > mix.maxMods) extraHot = false;
@@ -154,7 +155,7 @@ function build(
   const core = vague ? rng.pick(book.vague) : rng.pick(book.core[coreKey(truth.type, truth.milk)]);
   const first =
     changing && other
-      ? rng.pick(book.core[coreKey(other, other === 'flatWhite' ? 'full' : null)])
+      ? rng.pick(book.core[coreKey(other, isMilkDrink(other) ? 'full' : null)])
       : undefined;
   const change = changing ? rng.pick(book.change) : undefined;
   const close = rng.pick(lead?.ask ? book.closeAsk : book.closeSay);
@@ -173,8 +174,10 @@ function build(
     chatter: ((chatter ? 1 : 0) + (chatter && greet ? 1 : 0)) as 0 | 1 | 2,
     cues: said.cues,
   };
-  const firstSaid: Partial<Ticket> =
-    other === 'longBlack' ? { type: 'longBlack', milk: null } : { type: 'flatWhite', milk: 'full' };
+  const firstSaid: Partial<Ticket> = {
+    type: other ?? 'flatWhite',
+    milk: !other || isMilkDrink(other) ? 'full' : null,
+  };
   const spec: OrderSpec = {
     ...line,
     speaker: book.speaker,
@@ -218,13 +221,15 @@ export function generateOrders(seed: number, o: GenerateOptions): OrderSpec[] {
   if (drinks.length === 0 || o.speakers.length === 0) return [];
   const rng = createRng(shiftSeed(seed, o.shiftIndex));
   const mix = ORDER_MIX[o.difficulty];
+  // The curated lines only know flat whites and long blacks: the longer the menu, the fewer of them.
+  const curatedShare = mix.curated * Math.min(1, (2 / drinks.length) ** 2);
   const tiers = DIFFICULTY[o.difficulty].tiers;
   const used = new Set<string>();
   const out: OrderSpec[] = [];
   for (let i = 0; i < o.count; i++) {
     const speaker = o.speakers[i % o.speakers.length] as CustomerId;
     const curated =
-      rng.next() < mix.curated ? pickCurated(speaker, drinks, tiers, used, rng) : null;
+      rng.next() < curatedShare ? pickCurated(speaker, drinks, tiers, used, rng) : null;
     const id = `gen-${seed >>> 0}-${o.shiftIndex}-${i}`;
     const spec = curated ?? generateOne(id, speaker, drinks, tiers, mix, used, rng);
     used.add(spec.text);

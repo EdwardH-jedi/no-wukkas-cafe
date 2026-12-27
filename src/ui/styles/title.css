@@ -1,5 +1,5 @@
-/* Title screen: a solid panel down the left with the name, the hook, the two big ways in (the
-   listening challenge and Day 1) and every other mode as a plain list; the café stays lit and
+/* Title screen: a solid panel down the left with the name, the hook, the big ways in (the
+   listening challenge, Day 1 and the latte art bench) and every other mode as a plain list; the café stays lit and
    uncovered beside it. On a phone the panel is the whole screen. */
 
 /* ---------- title ---------- */
@@ -79,7 +79,7 @@
   outline-offset: 2px;
 }
 
-/* ---------- the two ways in: the challenge in the machine's red, Day 1 in tile white ---------- */
+/* ---------- the ways in: the challenge in the machine's red, Day 1 and the bench in tile white ---------- */
 .modes {
   display: grid;
   gap: 8px;
@@ -142,6 +142,18 @@
   box-shadow:
     -10px 0 0 var(--raise),
     10px 0 0 var(--raise);
+}
+/* Scores and Settings share the last line: their names say it all. */
+.moreRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#ui .moreRow .mode {
+  grid-template-columns: 1fr;
+}
+.moreRow small {
+  display: none;
 }
 .more b {
   font-size: 15px;
@@ -251,7 +263,7 @@
     min-height: 60px;
   }
   #ui .modes .mode {
-    min-height: 54px;
-    padding-block: 6px;
+    min-height: 50px;
+    padding-block: 5px;
   }
 }

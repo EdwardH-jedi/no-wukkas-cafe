@@ -3,7 +3,9 @@
 // pattern scorer); only the order of steps and what happens to the finished drink differ.
 //   flat white: grind → lock → shot → steam → pour → ready
 //               grind → lock → shot → shotSteam → (steam) → pour → ready   (two hands)
+//               (cappuccino, latte and piccolo the same way: sim/recipes.ts)
 //   long black: grind → lock → water → shot → ready   (water first keeps the crema)
+//   iced long black: grind → lock → ice → water → shot → ready
 // Two hands: while a flat white's shot runs, holding the button steams the milk (shotSteam).
 // Before that, a click stops the shot as usual; once steaming, Enter (or the shot card) does,
 // because a click can't be told from grabbing the jug again. That overlap is where a busy
@@ -11,6 +13,7 @@
 
 import {
   createEspresso,
+  DOSE_TARGET,
   scoreEspresso,
   SHOT_MAX,
   SHOT_TARGET,
@@ -33,6 +36,7 @@ import {
 import type { PitcherControls, PitcherState, PourGate } from '../sim/latte/pitcher';
 import { scorePattern } from '../sim/latte/score';
 import type { MilkQuality } from '../sim/milk';
+import { ICE_MAX, isIced, isMilkDrink, RECIPES } from '../sim/recipes';
 import { COOL_RATE, type DrinkType, type MadeDrink, type Milk } from '../sim/rush';
 import { BASE_STATION, type StationParams } from '../sim/shop';
 import {
@@ -50,6 +54,7 @@ export type StationPhase =
   | 'idle'
   | 'grind'
   | 'lock'
+  | 'ice'
   | 'water'
   | 'shot'
   /** A flat white's shot still running (or settling) while the milk is being steamed. */
@@ -63,6 +68,10 @@ export const WATER_RATE = 0.12;
 /** Gaz only warns about hot milk past this in a shift: extra-hot orders want 68–74 °C. */
 export const SHIFT_HOT_WARNING = 75;
 const LONG_BLACK_TEMP = 70;
+/** An iced drink as it's made, how warm it gets standing (°C), and how fast. */
+const ICED_TEMP = 4;
+const ROOM_TEMP = 20;
+const MELT_RATE = 0.3;
 /** During a flat white's shot (before the milk goes on), a press let go within this is a click
  *  (stops the shot); held longer, it steams the milk. */
 export const TAP_MAX = 0.25;
@@ -174,9 +183,13 @@ export interface Barista {
   log: PourLog;
   /** Long black: hot water in the cup, cup volumes. */
   water: number;
+  /** Iced drinks: cubes in the glass. */
+  ice: number;
   dispensing: boolean;
   /** The finished drink on the pass, if any. */
   ready: MadeDrink | null;
+  /** This drink's shot came off the rack (sim/bench.ts): no grind, no pull. */
+  banked: { perfect: boolean } | null;
   /** Drinks binned this shift. */
   binned: number;
   /** Click or hold, while a flat white's shot runs. */
@@ -214,8 +227,10 @@ export function createBarista(station: Readonly<StationParams> = BASE_STATION): 
     gate: createPourGate(),
     log: createPourLog(),
     water: 0,
+    ice: 0,
     dispensing: false,
     ready: null,
+    banked: null,
     binned: 0,
     press: createPress(),
     overlaps: 0,
@@ -244,6 +259,7 @@ function go(b: Barista, phase: StationPhase, out: BaristaEvent[], keepMilk = fal
   }
   if (phase === 'pour') {
     b.pour = createPour();
+    if (b.drink) b.pour.fill = RECIPES[b.drink].shotFill;
     b.pitcher = createPitcher();
     b.controls = {
       targetX: b.pitcher.x,
@@ -267,17 +283,38 @@ export function startDrink(
 ): boolean {
   if (b.phase !== 'idle' || b.ready) return false;
   b.drink = type;
-  b.milkType = type === 'flatWhite' ? milk : null;
-  b.extraHot = type === 'flatWhite' && extraHot;
+  b.milkType = isMilkDrink(type) ? milk : null;
+  b.extraHot = isMilkDrink(type) && extraHot;
   b.espresso = createEspresso();
   b.espressoScore = null;
+  b.banked = null;
   b.steam = createSteam(); // a cold jug: the milk gauge shows during a flat white's shot
   b.milk = null;
   b.milkScore = null;
   b.water = 0;
+  b.ice = 0;
   b.dispensing = false;
   b.pour = createPour();
   go(b, 'grind', out);
+  return true;
+}
+
+/** Put a shot from the rack in the drink just started: straight to the milk, or for black
+ *  coffee to the ice or the water. Only right after startDrink, before anything has been ground. */
+export function useBankedShot(
+  b: Barista,
+  shot: { espresso: EspressoScore; perfect: boolean },
+  out: BaristaEvent[],
+): boolean {
+  if (b.phase !== 'grind' || b.espresso.dose > 0) return false;
+  const e = b.espresso;
+  e.dose = (DOSE_TARGET[0] + DOSE_TARGET[1]) / 2;
+  e.shotTime = (SHOT_TARGET[0] + SHOT_TARGET[1]) / 2;
+  e.yield = 38;
+  e.done = true;
+  b.espressoScore = shot.espresso;
+  b.banked = { perfect: shot.perfect };
+  go(b, isIced(b.drink) ? 'ice' : isMilkDrink(b.drink) ? 'steam' : 'water', out);
   return true;
 }
 
@@ -311,10 +348,10 @@ export function returnReady(b: Barista, d: MadeDrink): void {
 
 function finishDrink(b: Barista, now: number, out: BaristaEvent[]): void {
   const esp = b.espressoScore ?? scoreEspresso(b.espresso);
-  if (b.drink === 'longBlack') {
+  if (b.drink && !isMilkDrink(b.drink)) {
     const total = b.water + ESPRESSO_FILL;
     b.ready = {
-      type: 'longBlack',
+      type: b.drink,
       milkType: null,
       espresso: esp,
       milk: null,
@@ -322,16 +359,17 @@ function finishDrink(b: Barista, now: number, out: BaristaEvent[]): void {
       fill: Math.min(1, total),
       spill: Math.max(0, total - 1),
       water: b.water,
-      temp: LONG_BLACK_TEMP,
+      ice: b.ice,
+      temp: isIced(b.drink) ? ICED_TEMP : LONG_BLACK_TEMP,
       madeAt: now,
     };
   } else {
     const milk = b.milk ?? milkQuality(b.steam);
     b.ready = {
-      type: 'flatWhite',
+      type: b.drink ?? 'flatWhite',
       milkType: b.milkType ?? 'full',
       espresso: esp,
-      milk: b.milkScore ?? scoreMilk(milk),
+      milk: b.milkScore ?? scoreMilk(milk, RECIPES[b.drink ?? 'flatWhite'].foam),
       pattern: scorePattern(b.pour.foam),
       fill: b.pour.fill,
       spill: b.pour.spill,
@@ -340,6 +378,7 @@ function finishDrink(b: Barista, now: number, out: BaristaEvent[]): void {
       madeAt: now,
     };
   }
+  if (b.banked?.perfect) b.ready.perfectShot = true;
   out.push({ type: 'sfx', id: 'clink' });
   out.push({ type: 'ready' });
   go(b, 'ready', out);
@@ -355,7 +394,7 @@ function finishMilk(b: Barista, react: Say, out: BaristaEvent[]): void {
   s.zone = 'off';
   const milk = milkQuality(s);
   b.milk = milk;
-  b.milkScore = scoreMilk(milk);
+  b.milkScore = scoreMilk(milk, RECIPES[b.drink ?? 'flatWhite'].foam);
   out.push({ type: 'milkDone' });
   const f = b.milkScore.faults;
   if (f.includes('scalded')) react('steam.scalded');
@@ -386,7 +425,7 @@ function steamMilk(
       b.flags.noAir = true;
       live('steam.noAir');
     }
-    if (s.aeration > 0.78 && !b.flags.tooMuch) {
+    if (s.aeration > RECIPES[b.drink ?? 'flatWhite'].foam[1] + 0.18 && !b.flags.tooMuch) {
       b.flags.tooMuch = true;
       live('steam.tooMuchAir');
     }
@@ -434,8 +473,16 @@ export function stepBarista(
       }
       if (b.phaseTime >= 1.5) {
         b.flags.locked = false;
-        go(b, b.drink === 'longBlack' ? 'water' : 'shot', out);
+        go(b, isIced(b.drink) ? 'ice' : isMilkDrink(b.drink) ? 'shot' : 'water', out);
       }
+      break;
+    case 'ice':
+      // One scoop of the tongs per press; Enter (or a full glass) moves on to the water.
+      if (input.pressed && b.ice < ICE_MAX) {
+        b.ice++;
+        out.push({ type: 'sfx', id: 'clink' });
+      }
+      if (input.next || b.ice >= ICE_MAX) go(b, 'water', out);
       break;
     case 'water': {
       const wasOn = b.dispensing;
@@ -447,12 +494,15 @@ export function stepBarista(
           live('water.overflow');
         }
       }
-      if (wasOn && !b.dispensing && b.water > 0.05) go(b, 'shot', out);
+      if (wasOn && !b.dispensing && b.water > 0.05) {
+        if (b.banked) finishDrink(b, now, out);
+        else go(b, 'shot', out);
+      }
       break;
     }
     case 'shot':
     case 'shotSteam': {
-      const twoHands = b.drink === 'flatWhite';
+      const twoHands = isMilkDrink(b.drink);
       // Was the shot running as this step began? (Letting go of the jug then only pauses it.)
       let running = false;
       let steam = false;
@@ -495,7 +545,7 @@ export function stepBarista(
       if (b.phase === 'shotSteam')
         steamMilk(b, steam, input.jugDepth, dt, live, react, running, out);
       if (b.mark >= 0 && b.phaseTime - b.mark > 0.6) {
-        if (b.drink === 'longBlack') finishDrink(b, now, out);
+        if (!isMilkDrink(b.drink)) finishDrink(b, now, out);
         else if (b.phase === 'shotSteam') {
           // The same jug carries on (or straight to the pour if it's finished).
           go(b, b.steam.done ? 'pour' : 'steam', out, true);
@@ -552,7 +602,10 @@ export function stepBarista(
       break;
     }
     case 'ready':
-      if (b.ready) b.ready.temp = Math.max(20, b.ready.temp - COOL_RATE * dt);
+      if (b.ready)
+        b.ready.temp = isIced(b.ready.type)
+          ? Math.min(ROOM_TEMP, b.ready.temp + MELT_RATE * dt)
+          : Math.max(ROOM_TEMP, b.ready.temp - COOL_RATE * dt);
       break;
   }
 }

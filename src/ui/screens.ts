@@ -67,11 +67,11 @@ export function renderCard(el: HTMLElement, t: Trial, onAction: (a: TrialAction)
     ? `<span class="bandTag ${r.band}">${BAND_TEXT[r.band].title}</span>`
     : `<span class="bandTag invalid">Doesn't count</span>`;
   el.innerHTML = `<div class="paper">
-    <div class="hd"><b>NO WUKKAS</b><span>TRIAL · ATTEMPT ${i + 1} OF ${ATTEMPTS}</span></div>
+    <div class="hd"><b>Attempt ${i + 1} of ${ATTEMPTS}</b><span>Barista trial</span></div>
     <div class="scoreRow">
       <canvas width="264" height="264" aria-label="Your pattern, turned round, with Gaz's heart outline"></canvas>
       <div>
-        <div class="bigScore">${r.total}<small>/100</small></div>
+        <div class="bigScore">${r.valid ? r.total : '—'}<small>/100</small></div>
         ${tag}
         ${r.valid ? '' : `<div style="margin-top:6px">${esc(INVALID_TEXT[r.invalid ?? 'nothingPoured'])}</div>`}
       </div>
@@ -124,7 +124,7 @@ export function renderVerdict(
     )
     .join('');
   el.innerHTML = `<div class="verdictCard"><div class="paper">
-    <div class="hd"><b>NO WUKKAS</b><span>BARISTA TRIAL · VERDICT</span></div>
+    <div class="hd"><b>The verdict</b><span>Barista trial</span></div>
     <div class="stamp ${o.band}">${band.title}</div>
     <div style="text-align:center">${o.bestIndex >= 0 ? `Best attempt: <b>${o.score}/100</b>` : 'No attempt counted.'} · ${esc(band.sub)}</div>
     <div class="attempts">${thumbs}</div>

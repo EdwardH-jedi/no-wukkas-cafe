@@ -4,16 +4,17 @@
 import { band, clamp } from './math';
 import type { EspressoScore } from './espresso';
 import type { PatternScore } from './latte/score';
+import { ICE_TARGET, isIced, isMilkDrink, RECIPES, type DrinkType } from './recipes';
 import type { MilkScore } from './steam';
 
-export type DrinkType = 'flatWhite' | 'longBlack';
+export type { DrinkType } from './recipes';
 
-/** Milk for a flat white. The barista steams whichever carton the ticket says. */
+/** Milk for a milk drink. The barista steams whichever carton the ticket says. */
 export type Milk = 'full' | 'oat' | 'soy' | 'almond';
 
 export interface Order {
   type: DrinkType;
-  /** Flat white only (null for a long black). Full cream unless they say otherwise. */
+  /** Milk drinks only (null for a long black). Full cream unless they say otherwise. */
   milk: Milk | null;
   /** Steam the milk to 68–74 °C (flat white only). */
   extraHot: boolean;
@@ -35,10 +36,14 @@ export interface MadeDrink {
   spill: number;
   /** Long black: hot water put in before the shot, in cup volumes. */
   water: number;
+  /** Iced drinks: cubes in the glass. */
+  ice?: number;
   /** Drink temperature now, °C. Drops while it sits on the pass. */
   temp: number;
   /** Game time it was finished. */
   madeAt: number;
+  /** Made with a perfect shot off the rack (sim/bench.ts): a bigger tip. */
+  perfectShot?: boolean;
 }
 
 export type Complaint =
@@ -52,7 +57,11 @@ export type Complaint =
   | 'weak'
   | 'strong'
   | 'badShot'
-  | 'slow';
+  | 'slow'
+  /** A cappuccino without its head of foam. */
+  | 'noFoam'
+  /** Iced: too little ice (or it melted). */
+  | 'notCold';
 
 export interface ServeContext {
   /** Seconds since the customer reached the register. */
@@ -90,10 +99,12 @@ export const REGISTER_DRAIN_BUSY = 1.2;
 /** Patience lost (fraction of max) when a customer is handed the wrong drink. */
 export const REJECT_PENALTY = 0.15;
 
-export const DRINK_NAME: Record<DrinkType, string> = {
-  flatWhite: 'flat white',
-  longBlack: 'long black',
-};
+export const DRINK_NAME: Record<DrinkType, string> = Object.fromEntries(
+  Object.entries(RECIPES).map(([k, r]) => [k, r.name]),
+) as Record<DrinkType, string>;
+
+/** An iced drink left standing is watered down past this, °C. */
+export const MELTED = 12;
 
 export const MILK_NAME: Record<Milk, string> = {
   full: 'full cream',
@@ -104,7 +115,7 @@ export const MILK_NAME: Record<Milk, string> = {
 
 /** "oat flat white · extra hot · heart on top" for the ticket. Full cream goes unsaid. */
 export function orderLabel(o: Order): string {
-  const milk = o.type === 'flatWhite' && o.milk && o.milk !== 'full' ? `${MILK_NAME[o.milk]} ` : '';
+  const milk = isMilkDrink(o.type) && o.milk && o.milk !== 'full' ? `${MILK_NAME[o.milk]} ` : '';
   const parts = [`${milk}${DRINK_NAME[o.type]}`];
   if (o.extraHot) parts.push(`extra hot (${EXTRA_HOT[0]}–${EXTRA_HOT[1]} °C)`);
   if (o.heart) parts.push('heart on top');
@@ -130,6 +141,11 @@ function flatWhiteQuality(d: MadeDrink, o: Order, out: Complaint[]): number {
   if (o.heart && !heartOk) out.push('noHeart');
   if (d.spill > 0.05 || d.fill < 0.8) out.push('messy');
   if (d.espresso.faults.length > 0) out.push('badShot');
+  if (d.type === 'cappuccino') {
+    const q = 0.3 * esp + 0.35 * milk + 0.2 * temp + 0.15 * cup;
+    if (milk < 0.45) out.push('noFoam');
+    return q;
+  }
   const w = o.heart
     ? { esp: 0.2, milk: 0.15, temp: 0.15, art: 0.4, cup: 0.1 }
     : { esp: 0.3, milk: 0.2, temp: 0.2, art: 0.15, cup: 0.15 };
@@ -138,11 +154,15 @@ function flatWhiteQuality(d: MadeDrink, o: Order, out: Complaint[]): number {
 
 function longBlackQuality(d: MadeDrink, out: Complaint[]): number {
   const esp = d.espresso.total;
+  const iced = isIced(d.type);
   const strength = band(d.water, LONG_BLACK_WATER[0], LONG_BLACK_WATER[1], 0.25, 0.2);
   if (d.water > LONG_BLACK_WATER[1] + 0.05) out.push('weak');
   if (d.water < LONG_BLACK_WATER[0] - 0.08) out.push('strong');
-  const temp = band(d.temp, 60, 75, 15, 10);
-  if (d.temp < LUKEWARM) out.push('lukewarm');
+  const temp = iced
+    ? band(d.ice ?? 0, ICE_TARGET[0], ICE_TARGET[1], 3, 3) * band(d.temp, 0, 8, 1, 10)
+    : band(d.temp, 60, 75, 15, 10);
+  if (iced && ((d.ice ?? 0) < ICE_TARGET[0] - 1 || d.temp > MELTED)) out.push('notCold');
+  if (!iced && d.temp < LUKEWARM) out.push('lukewarm');
   if (d.spill > 0.05) out.push('messy');
   if (d.espresso.faults.length > 0) out.push('badShot');
   return 0.45 * esp + 0.35 * strength + 0.2 * temp - (d.spill > 0.05 ? 0.15 : 0);
@@ -161,7 +181,7 @@ export function evaluateServe(order: Order, drink: MadeDrink, ctx: ServeContext)
     };
   }
   // The wrong milk is handed back too: oat or soy is often an intolerance, not a whim.
-  if (drink.type === 'flatWhite' && (drink.milkType ?? 'full') !== (order.milk ?? 'full')) {
+  if (isMilkDrink(drink.type) && (drink.milkType ?? 'full') !== (order.milk ?? 'full')) {
     return {
       accepted: false,
       correct: false,
@@ -172,10 +192,9 @@ export function evaluateServe(order: Order, drink: MadeDrink, ctx: ServeContext)
     };
   }
   const complaints: Complaint[] = [];
-  let quality =
-    drink.type === 'flatWhite'
-      ? flatWhiteQuality(drink, order, complaints)
-      : longBlackQuality(drink, complaints);
+  let quality = isMilkDrink(drink.type)
+    ? flatWhiteQuality(drink, order, complaints)
+    : longBlackQuality(drink, complaints);
   if (complaints.includes('lukewarm')) quality *= 0.75;
   quality = clamp(quality);
   // Speed: anything past ~40% of their patience starts to cost satisfaction.
@@ -197,7 +216,7 @@ export type Reaction = 'heart' | 'flatWhite' | 'longBlack';
 
 /** A long black, a flat white, or a flat white with the heart they asked for. */
 export function reactionFor(drink: MadeDrink, order: Order): Reaction {
-  if (drink.type === 'longBlack') return 'longBlack';
+  if (!isMilkDrink(drink.type)) return 'longBlack';
   return drink.pattern !== null && order.heart ? 'heart' : 'flatWhite';
 }
 

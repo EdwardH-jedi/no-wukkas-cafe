@@ -1,0 +1,494 @@
+/* Feedback and motion, last in the cascade: gauges that light up when it's time to act, call-outs
+   for every drink handed over, tickets that get restless, and screens that arrive instead of
+   appearing. Reduced motion (base.css) lands every state at once; nothing here is only motion. */
+
+/* ---------- the live gauge ---------- */
+.gauge {
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.gauge .v {
+  font-family: var(--display);
+  font-stretch: 100%;
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.gauge .v small {
+  font-family: var(--body);
+  letter-spacing: 0;
+}
+.gauge .tag {
+  font-size: 14px;
+}
+@media (min-width: 721px) {
+  :is(#gauges, #rgauges, #pgauges) {
+    width: 256px;
+  }
+  .gauge {
+    padding: 12px 16px 14px;
+  }
+  .gauge .k {
+    font-size: 13px;
+  }
+  .gauge .v {
+    font-size: 48px;
+  }
+  .gauge .v small {
+    font-size: 14px;
+  }
+  .gauge .tag {
+    font-size: 16px;
+  }
+  .gauge .bar {
+    height: 12px;
+  }
+}
+/* Now: the whole card turns, so it reads from the corner of an eye that's on the cup. The jug
+   gauge is a scale to steer by, not a moment, so it keeps its colour. */
+.gauge:not(:has(.vlabels)):has(.tag.good) {
+  background: var(--ok, #58d191);
+  color: var(--ink);
+  animation: fxNow 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.gauge:not(:has(.vlabels)):has(.tag.bad) {
+  background: var(--red);
+  color: #fff;
+}
+html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
+  background: var(--bad);
+  color: var(--ink);
+}
+.gauge:not(:has(.vlabels)):has(.tag:is(.good, .bad)) :is(.k, .k [data-g='mk'], .v small, .tag) {
+  color: inherit;
+}
+.gauge:not(:has(.vlabels)):has(.tag:is(.good, .bad)) :is(.bar, .vbar) {
+  background: rgba(0, 0, 0, 0.22);
+}
+.gauge:not(:has(.vlabels)):has(.tag.good) .zone {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: transparent;
+}
+.gauge:has(.tag.good) .gstop {
+  background: var(--ink);
+  color: #fff;
+}
+@keyframes fxNow {
+  from {
+    transform: scale(1.1);
+  }
+}
+
+/* ---------- call-outs ---------- */
+#rfx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#rfx .edge {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 90px 12px rgba(216, 55, 27, 0.75);
+  transition: opacity 0.3s;
+}
+#rfx.danger .edge {
+  opacity: 0.8;
+  animation: fxEdge 0.9s ease-in-out infinite alternate;
+}
+@keyframes fxEdge {
+  from {
+    opacity: 0.35;
+  }
+}
+#rfx .calls {
+  position: absolute;
+  left: 50%;
+  top: 19%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+#rfx .call {
+  display: grid;
+  justify-items: center;
+  padding: 14px 26px 16px;
+  border-radius: 12px;
+  text-align: center;
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: 0 10px 34px rgba(6, 16, 12, 0.35);
+  animation: fxCall 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.35);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+#rfx .call.good {
+  background: var(--ok, #58d191);
+  color: var(--ink);
+}
+/* Bad news is dark, not red: red is the button to press next. */
+#rfx .call.bad {
+  background: var(--ink);
+  color: #fff;
+}
+#rfx .call.bad b {
+  color: var(--bad, #ff9a8a);
+}
+#rfx .call.gone {
+  opacity: 0;
+  transform: translateY(-18px);
+}
+#rfx .call b {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+#rfx .call strong {
+  font-family: var(--display);
+  font-stretch: 112%;
+  font-size: 52px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 4px 0 6px;
+}
+#rfx .call span {
+  font-size: 15px;
+  font-weight: 600;
+}
+@keyframes fxCall {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.8);
+  }
+}
+#rfx .opening {
+  position: absolute;
+  inset: 26% 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 22px 16px 26px;
+  background: var(--red);
+  color: #fff;
+  text-align: center;
+  animation: fxOpen 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    clip-path 0.28s cubic-bezier(0.6, 0, 0.8, 0.3),
+    visibility 0.28s;
+  clip-path: inset(0);
+}
+#rfx .opening.gone {
+  clip-path: inset(0 0 0 100%);
+  visibility: hidden;
+}
+#rfx .opening b {
+  font-family: var(--display);
+  font-stretch: 118%;
+  font-size: clamp(44px, 9vw, 104px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+#rfx .opening span {
+  font-size: 18px;
+  font-weight: 700;
+}
+@keyframes fxOpen {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* ---------- tickets ---------- */
+.ticket .to {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.ticket .tp {
+  height: 8px;
+  border-radius: 4px;
+}
+/* About to walk: the ticket goes red-edged and won't sit still. */
+.ticket:has(.tp .bad) {
+  box-shadow:
+    0 0 0 3px var(--bad-ink, var(--red)),
+    0 6px 20px rgba(6, 16, 12, 0.28);
+  animation: fxShake 0.5s linear infinite;
+}
+@keyframes fxShake {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-1.5px) rotate(-0.5deg);
+  }
+  75% {
+    transform: translateX(1.5px) rotate(0.5deg);
+  }
+}
+/* A drink is up: every ticket's Serve is live, and says so. */
+.ticket .serve:not(:disabled) {
+  animation: fxReady 0.8s ease-in-out infinite alternate;
+}
+@keyframes fxReady {
+  from {
+    box-shadow: 0 0 0 0 rgba(216, 55, 27, 0.5);
+  }
+  to {
+    box-shadow: 0 0 0 5px rgba(216, 55, 27, 0);
+  }
+}
+
+/* ---------- buttons over the café ---------- */
+:is(#actionBar, #ractions, #pactions) .btn {
+  animation: fxPop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+@media (min-width: 721px) {
+  :is(#actionBar, #ractions, #pactions) .btn:not(.ghost) {
+    padding: 13px 20px;
+    font-size: 17px;
+  }
+  :is(#instr, #rinstr) {
+    font-size: 16px;
+    padding: 12px 16px;
+  }
+}
+@keyframes fxPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+#pos {
+  animation: fxSide 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes fxSide {
+  from {
+    opacity: 0;
+    translate: 28px 0;
+  }
+}
+
+/* ---------- results: the score lands, then the reasons ---------- */
+:is(#card, #pcard) .paper {
+  animation: fxSide 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.verdictCard .paper {
+  animation: fxRise 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes fxRise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+.bigScore {
+  font-stretch: 112%;
+  font-size: 64px;
+  letter-spacing: -0.05em;
+}
+.bigScore small {
+  margin-left: 5px;
+  letter-spacing: 0;
+}
+.scoreRow canvas {
+  animation: fxSpin 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes fxSpin {
+  from {
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.6);
+  }
+}
+:is(.bigScore, .verdictCard .stamp) {
+  animation: fxStamp 0.4s 0.3s cubic-bezier(0.2, 1, 0.3, 1.2) backwards;
+}
+@keyframes fxStamp {
+  from {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+.rows .r i b {
+  animation: fxGrow 0.6s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes fxGrow {
+  from {
+    width: 0;
+  }
+}
+.verdictCard .stamp {
+  font-stretch: 112%;
+  letter-spacing: -0.045em;
+}
+#rsummary .stamp {
+  font-size: clamp(38px, 10vw, 60px);
+  margin: 10px 0 8px;
+}
+.verdictCard .hero {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 14px 0 4px;
+}
+.hero div {
+  padding: 12px 6px;
+  border-radius: 6px;
+  background: #e7eee9;
+  text-align: center;
+  animation: fxPop 0.3s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards;
+}
+.hero div:nth-child(2) {
+  animation-delay: 0.62s;
+}
+.hero div:nth-child(3) {
+  animation-delay: 0.74s;
+}
+.hero b {
+  display: block;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+}
+.hero span {
+  font-size: 12.5px;
+  color: var(--paper-dim);
+}
+
+/* ---------- menus arrive ---------- */
+@media (min-width: 760px) {
+  :is(.ss-card, .shop-card, .sc-card, .titleCard > :not(.controls)) {
+    animation: fxMenu 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .titleCard > .modes {
+    animation-duration: 0.42s;
+  }
+  .titleCard > .more {
+    animation-duration: 0.5s;
+  }
+}
+@keyframes fxMenu {
+  from {
+    opacity: 0;
+    translate: -30px 0;
+  }
+}
+
+/* Settings: the same panel down the left, over whatever is on. */
+@media (min-width: 760px) {
+  #audioPanel {
+    padding: 0;
+    background: rgba(8, 19, 14, 0.45);
+  }
+  #audioPanel .box {
+    margin: 0;
+    min-height: 100%;
+    width: clamp(440px, 41vw, 560px);
+    padding: 32px clamp(24px, 3vw, 44px);
+    border: 0;
+    border-radius: 0;
+    background: var(--wall);
+    box-shadow: none;
+    animation: fxMenu 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  #audioPanel h3 {
+    font-stretch: 112%;
+    font-size: 48px;
+    letter-spacing: -0.04em;
+    margin-bottom: 18px;
+  }
+}
+
+/* ---------- the register: buttons you can hit without looking ---------- */
+@media (min-width: 721px) {
+  #pos {
+    width: 372px;
+    padding: 16px 18px 18px;
+  }
+  #pos .ph {
+    margin-bottom: 10px;
+  }
+  #pos .ph b {
+    display: none; /* the customer's name is the heading */
+  }
+  #pos .ph .who {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+  #pos .row {
+    margin: 7px 0;
+  }
+  #pos .k {
+    width: 44px;
+    font-size: 13px;
+  }
+  #pos .row:not(.ask) .opt {
+    flex: 1;
+    min-height: 38px;
+    padding: 6px 8px;
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+  #pos .row:not(.ask) .opt[data-f='drink'] {
+    min-height: 48px;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  #pos .ask > .cost {
+    padding-left: 49px;
+  }
+  #pos .ring {
+    min-height: 50px;
+    font-size: 17px;
+  }
+}
+#pass {
+  white-space: nowrap;
+}
+.gauge .vgauge {
+  margin-top: 8px;
+}
+@media (min-width: 721px) {
+  :is(#topbar, #rtopbar, #ptopbar) .chip {
+    min-height: 40px;
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+  :is(#topbar, #rtopbar, #ptopbar) .chip b {
+    font-family: var(--display);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  :is(#topbar, #rtopbar, #ptopbar) .chip .k {
+    font-size: 13px;
+  }
+  :is(#topbar, #rtopbar, #ptopbar) .iconbtn {
+    min-height: 40px;
+    min-width: 40px;
+    font-size: 14px;
+  }
+  :is(#gauges, #rgauges, #pgauges) {
+    top: 68px;
+  }
+  #rail {
+    top: 68px;
+    max-width: calc(100vw - 310px);
+  }
+}

@@ -27,7 +27,13 @@ const PROFILES: Record<string, ListenBot> = {
 
 function trace(o: ListenBot): string {
   const { r, events } = playRush(o);
-  const body = JSON.stringify({ events, summary: r.summary, listening: r.listening });
+  const body = JSON.stringify({
+    // The shot bench's own events (the window calls whether or not anyone answers) aside: nobody
+    // here touches it, so everything else must be exactly the shift it always was.
+    events: events.filter((e) => e.type !== 'bench'),
+    summary: r.summary,
+    listening: r.listening,
+  });
   return createHash('sha1').update(body).digest('hex');
 }
 

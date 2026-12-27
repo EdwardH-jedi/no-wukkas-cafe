@@ -122,7 +122,7 @@ describe('the shop', () => {
     const r = buyUpgrade(before, 'secondGroup');
     expect(r.ok).toBe(false);
     expect(buyMessage(r, 'secondGroup', before)).toBe(
-      `Not enough in the till: Second group head costs ${formatCents(price('secondGroup'))}, you have ${formatCents(900)}.`,
+      `Not enough in the till: Twin spouts costs ${formatCents(price('secondGroup'))}, you have ${formatCents(900)}.`,
     );
   });
 

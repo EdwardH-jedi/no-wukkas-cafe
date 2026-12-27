@@ -267,6 +267,69 @@ test.describe('phone HUD', () => {
     });
   }
 
+  // Playtest 2026-12-08: taking an order while the shot runs, the register sat on the shot timer.
+  test('the shot timer stays clear of the desktop register at 1024x640', async ({ browser }) => {
+    test.setTimeout(300_000);
+    const { ctx, page } = await open(browser, DESKTOP);
+    await toRegister(page);
+    await page.locator('#pos').getByRole('button', { name: 'Long black', exact: true }).click();
+    await page.keyboard.press('Enter');
+    await until(
+      () => rush(page),
+      (s) => s.customers[0]?.state === 'waiting',
+    );
+    await page.keyboard.press('f');
+    await until(
+      () => rush(page),
+      (s) => s.station === 'grind',
+    );
+    const mid = { x: 512, y: 384 };
+    await page.mouse.move(mid.x, mid.y);
+    await page.mouse.down();
+    await until(
+      () => rush(page),
+      (s) => s.dose >= 18.6,
+    );
+    await page.mouse.up();
+    await page.keyboard.press('Enter');
+    await until(
+      () => rush(page),
+      (s) => s.station === 'water',
+    );
+    await page.mouse.down();
+    await until(
+      () => rush(page),
+      (s) => s.water >= 0.62,
+    );
+    await page.mouse.up();
+    await until(
+      () => rush(page),
+      (s) => s.station === 'shot',
+    );
+    // Wait for the next customer before starting the pump, so the shot is still running.
+    await until(
+      () => rush(page),
+      (s) => s.customers.some((c) => c.state === 'register'),
+      180_000,
+    );
+    await page.mouse.click(mid.x, mid.y);
+    await page.keyboard.press('t');
+    await until(
+      () => rush(page),
+      (s) => s.customers.some((c) => c.state === 'deciding'),
+    );
+    await page.waitForTimeout(400);
+    const pos = await box(page, '#pos');
+    const gauges = await box(page, '#rgauges');
+    expect(pos, '#pos is open').not.toBeNull();
+    expect(gauges, '#rgauges shows the shot').not.toBeNull();
+    expect(
+      overlap(pos, gauges),
+      `#pos ${JSON.stringify(pos)} over #rgauges ${JSON.stringify(gauges)}`,
+    ).toBe(false);
+    await ctx.close();
+  });
+
   test('the desktop register keeps its place at 1024x640', async ({ browser }) => {
     test.setTimeout(180_000);
     const { ctx, page } = await open(browser, DESKTOP);

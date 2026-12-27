@@ -5,11 +5,15 @@
 
 import { atCounter, type Rush, type RushAction, type RushCustomer } from '../core/rush';
 import { cueSpans, LISTEN_COST, MAX_REPEATS, wrongFields, type OrderField } from '../sim/listening';
+import { DRINK_TYPES, isMilkDrink, RECIPES, takesArt } from '../sim/recipes';
 import { MILK_NAME, orderLabel, type DrinkType, type Milk, type Order } from '../sim/rush';
 import { esc } from './screens';
 
 export interface Pos {
-  update(r: Rush): void;
+  /** `active`: the register is where the player is working (core/rush rushContext). While a drink
+   *  is being made the panel is put away and can't be used, but keeps the customer's choices so far
+   *  for when the drink is done. */
+  update(r: Rush, active?: boolean): void;
   /** The player's question, shown under the buttons. */
   onAsk(text: string): void;
   /** A ticket printed: learning-mode feedback. */
@@ -88,7 +92,7 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
     `<button class="opt" data-f="${f}" data-v="${v}" aria-pressed="false">${label}</button>`;
   el.innerHTML = `
     <div class="ph"><b>Register</b><span class="who"></span><span class="st"></span></div>
-    <div class="row"><span class="k">Drink</span>${opt('drink', 'flatWhite', 'Flat white')}${opt('drink', 'longBlack', 'Long black')}</div>
+    <div class="row"><span class="k">Drink</span>${DRINK_TYPES.map((d) => opt('drink', d, RECIPES[d].name.charAt(0).toUpperCase() + RECIPES[d].name.slice(1))).join('')}</div>
     <div class="row" data-row="milk"><span class="k">Milk</span>${opt('milk', 'full', 'Full cream')}${opt('milk', 'oat', 'Oat')}${opt('milk', 'soy', 'Soy')}${opt('milk', 'almond', 'Almond')}</div>
     <div class="row" data-row="temp"><span class="k">Temp</span>${opt('temp', 'normal', 'Normal')}${opt('temp', 'extraHot', 'Extra hot')}</div>
     <div class="row" data-row="heart"><span class="k">Art</span>${opt('heart', 'no', 'No heart')}${opt('heart', 'yes', 'Heart')}</div>
@@ -117,6 +121,8 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
   let sel: Sel = { drink: null, milk: 'full', temp: 'normal', heart: 'no' };
   let forCustomer = '';
   let deciding = false;
+  /** The register is the player's context (see update). Off, nothing on the panel acts. */
+  let active = true;
   let fbUntil = 0;
   let now = 0;
   let stateKey = '';
@@ -125,9 +131,9 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
     sel.drink
       ? {
           type: sel.drink,
-          milk: sel.drink === 'flatWhite' ? sel.milk : null,
-          extraHot: sel.drink === 'flatWhite' && sel.temp === 'extraHot',
-          heart: sel.drink === 'flatWhite' && sel.heart === 'yes',
+          milk: isMilkDrink(sel.drink) ? sel.milk : null,
+          extraHot: isMilkDrink(sel.drink) && sel.temp === 'extraHot',
+          heart: takesArt(sel.drink) && sel.heart === 'yes',
         }
       : null;
 
@@ -138,35 +144,50 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    const lb = sel.drink === 'longBlack';
-    for (const r of Object.values(rows)) r.classList.toggle('off', lb);
-    ring.disabled = !deciding || sel.drink === null;
+    const black = sel.drink !== null && !isMilkDrink(sel.drink);
+    rows.milk.classList.toggle('off', black);
+    rows.temp.classList.toggle('off', black);
+    rows.heart.classList.toggle('off', sel.drink !== null && !takesArt(sel.drink));
+    ring.disabled = !active || !deciding || sel.drink === null;
   };
 
   el.querySelectorAll<HTMLButtonElement>('button[data-f]').forEach((b) => {
     b.onclick = () => {
+      if (!active) return;
       const f = b.dataset.f as keyof Sel;
       (sel as unknown as Record<string, string>)[f] = b.dataset.v as string;
       paint();
     };
   });
   el.querySelectorAll<HTMLButtonElement>('button[data-q]').forEach((b) => {
-    b.onclick = () => act({ type: 'clarify', field: b.dataset.q as OrderField });
+    b.onclick = () => {
+      if (active) act({ type: 'clarify', field: b.dataset.q as OrderField });
+    };
   });
-  (el.querySelector('[data-a="replay"]') as HTMLButtonElement).onclick = () =>
-    act({ type: 'replay' });
-  repeatBtn.onclick = () => act({ type: 'repeat' });
+  (el.querySelector('[data-a="replay"]') as HTMLButtonElement).onclick = () => {
+    if (active) act({ type: 'replay' });
+  };
+  repeatBtn.onclick = () => {
+    if (active) act({ type: 'repeat' });
+  };
   const doRing = (): boolean => {
     const o = order();
-    if (!deciding || !o) return false;
+    if (!active || !deciding || !o) return false;
     act({ type: 'ringUp', order: o });
     return true;
   };
   ring.onclick = () => void doRing();
 
   return {
-    update(r) {
+    update(r, on = true) {
       const c = r.phase === 'service' ? atCounter(r) : null;
+      if (on !== active) {
+        active = on;
+        stateKey = ''; // repaint (Ring up's enabled state follows)
+        // Put away with a register button focused: Enter or Space must not press it unseen.
+        if (!on && el.contains(document.activeElement))
+          (document.activeElement as HTMLElement).blur();
+      }
       if (!c) {
         el.classList.add('hide');
         forCustomer = '';
@@ -176,6 +197,11 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
           sel = { drink: null, milk: 'full', temp: 'normal', heart: 'no' };
           asked.textContent = '';
           who.textContent = c.def.name;
+          // Only what's on the menu so far (the week unlocks the rest).
+          const menu: readonly string[] = r.week?.unlockedDrinks ?? ['flatWhite', 'longBlack'];
+          el.querySelectorAll<HTMLElement>('button[data-f="drink"]').forEach((b) =>
+            b.classList.toggle('hide', !menu.includes(b.dataset.v ?? '')),
+          );
           stateKey = ''; // repaint: the last customer's choices must not stay lit
           fb.classList.add('hide');
         }
@@ -188,7 +214,8 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
           repeatCostEl.textContent = repeatCost(c.listen.repeats);
           paint();
         }
-        el.classList.remove('hide');
+        // Making a drink: the panel waits, choices kept (forCustomer unchanged), for the register.
+        el.classList.toggle('hide', !active);
       }
       now = r.time;
       if (fbUntil > 0 && now > fbUntil) {

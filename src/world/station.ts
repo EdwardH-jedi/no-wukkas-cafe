@@ -7,17 +7,38 @@ import { ESPRESSO_FILL, surfaceRadius, surfacing, type PourState } from '../sim/
 import type { DesignId } from '../sim/latte/designs';
 import { pitcherFlow, PITCHER_MILK, type PitcherState } from '../sim/latte/pitcher';
 import { clamp, lerp, smoothstep } from '../sim/math';
+import { isIced, isMilkDrink, RECIPES, ICE_MAX, type DrinkType } from '../sim/recipes';
 import { milkVolume, tipDepth, type SteamState } from '../sim/steam';
 import { createCoffeeSurface } from './coffeeSurface';
-import { CT, CUP, LAYOUT, liquidDrop } from './layout';
+import { CT, CUP, LAYOUT, liquidDrop, POUR_MAT } from './layout';
 import { buildMachine, steel } from './machine';
 import { colourBlind, reducedMotion } from './motion';
-import { canvasTexture, disposeTree, StaticBuilder, std } from './util';
+import { canvasTexture, decoRng as R, disposeTree, StaticBuilder, std, type Draw2D } from './util';
 
 /** Inner rim radius: the pour sim's unit disc. */
 export const RIM = CUP.rimR - CUP.wall;
 const CUP_BASE_Y = 0.006; // cup sits on the saucer
 const RIM_Y = CUP_BASE_Y + CUP.height;
+/** One cup colour per drink. */
+const CUP_COLOUR: Readonly<Record<DrinkType, string>> = {
+  flatWhite: '#f7f4ee',
+  longBlack: '#f7f4ee',
+  cappuccino: '#c2412d',
+  latte: '#2f7d74',
+  piccolo: '#e0a437',
+  icedLongBlack: '#a9cfdd',
+};
+
+const drawCocoa: Draw2D = (g, w, h) => {
+  g.fillStyle = '#f6eddc';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) {
+    const r = Math.pow(R.next(), 0.7) * w * 0.44;
+    const a = R.next() * Math.PI * 2;
+    g.fillStyle = `rgba(92,50,24,${(0.25 + R.next() * 0.5).toFixed(2)})`;
+    g.fillRect(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, 2.2, 2.2);
+  }
+};
 /** While pouring the spout points left (and a touch forward), so the jug body and the hand sit
  *  off to the right instead of between the camera and the art. */
 const POUR_YAW = Math.atan2(0.35, -1);
@@ -27,8 +48,8 @@ const JUG_SCALE = 0.8; // a small latte-art jug
 /** While pouring, the jug and arm sit between the camera and the art. The spout stays solid (you
  *  aim with it); the body fades with distance from the spout tip, the arm almost completely. */
 const GHOST_SPOUT = 0.01; // m around the spout tip that stays solid
-const GHOST_BODY = 0.035; // m from the tip where the body reaches full fade
-const ARM_GHOST = 0.92;
+const GHOST_BODY = 0.022; // m from the tip where the body reaches full fade
+const ARM_GHOST = 0.97;
 export const WAND_TIP = new THREE.Vector3(LAYOUT.wand.x, CT + 0.17, LAYOUT.wand.z);
 /** Where the espresso leaves the portafilter (locked in the left group head). */
 export const GROUP_SPOUT = new THREE.Vector3(LAYOUT.group.x, CT + 0.103, LAYOUT.machine.z + 0.27);
@@ -55,7 +76,9 @@ export interface StationView {
   demoActive: boolean;
   demoEndedAt: number;
   /** Day 2: the drink being made. Day 1 is always a flat white. */
-  drink?: 'flatWhite' | 'longBlack' | null;
+  drink?: DrinkType | null;
+  /** Iced drinks: cubes in the glass. */
+  ice?: number;
   /** Day 2 long black: hot water in the cup (cup volumes) and whether the tap is running. */
   water?: number;
   dispensing?: boolean;
@@ -142,6 +165,9 @@ export function buildStation(scene: THREE.Scene): Station {
   // ------------------------------------------------------------ cup + saucer + coffee
   const cup = new THREE.Group();
   root.add(cup);
+  // The café codes its cups by drink, so what's on the pass reads at a glance.
+  const cupM = std({ color: CUP_COLOUR.flatWhite, roughness: 0.22 });
+  cupM.side = THREE.DoubleSide;
   const saucer = new THREE.Mesh(
     new THREE.LatheGeometry(
       [
@@ -155,7 +181,7 @@ export function buildStation(scene: THREE.Scene): Station {
       ],
       72,
     ),
-    ceramicM,
+    cupM,
   );
   saucer.receiveShadow = true;
   cup.add(saucer);
@@ -170,6 +196,16 @@ export function buildStation(scene: THREE.Scene): Station {
         new THREE.Vector2(0.0445, CUP_BASE_Y + 0.045),
         new THREE.Vector2(CUP.rimR, RIM_Y - 0.002),
         new THREE.Vector2(CUP.rimR - 0.002, RIM_Y),
+      ],
+      72,
+    ),
+    cupM,
+  );
+  // White inside whatever the glaze, so the coffee and the art keep their contrast.
+  const cupInside = new THREE.Mesh(
+    new THREE.LatheGeometry(
+      [
+        new THREE.Vector2(CUP.rimR - 0.002, RIM_Y),
         new THREE.Vector2(ri, RIM_Y - 0.001),
         new THREE.Vector2(ri - 0.002, RIM_Y - 0.02),
         new THREE.Vector2(0.034, CUP_BASE_Y + 0.02),
@@ -180,17 +216,39 @@ export function buildStation(scene: THREE.Scene): Station {
     ),
     ceramicM,
   );
+  cupInside.receiveShadow = true;
+  cup.add(cupInside);
   cupShell.receiveShadow = true;
   cup.add(cupShell);
   const handle = new THREE.Mesh(
     new THREE.TorusGeometry(0.017, 0.0045, 12, 28, Math.PI * 1.25),
-    ceramicM,
+    cupM,
   );
   handle.position.set(CUP.rimR + 0.006, CUP_BASE_Y + 0.036, 0);
   handle.rotation.z = -Math.PI * 0.62;
   cup.add(handle);
   const coffee = createCoffeeSurface();
   cup.add(coffee.mesh);
+  // A cappuccino's finish: a white cap dusted with chocolate.
+  const cocoa = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 48),
+    std({ map: canvasTexture(256, 256, drawCocoa), roughness: 0.9 }),
+  );
+  cocoa.rotation.x = -Math.PI / 2;
+  cocoa.visible = false;
+  cup.add(cocoa);
+  // Ice for the iced long black, tumbled where it lands.
+  const iceM = std({ color: '#e8f6fb', roughness: 0.08, transparent: true, opacity: 0.72 });
+  const iceG = new THREE.BoxGeometry(0.0185, 0.0185, 0.0185);
+  const cubes = Array.from({ length: ICE_MAX }, (_, i) => {
+    const m = new THREE.Mesh(iceG, iceM);
+    const a = i * 2.4;
+    m.position.set(Math.cos(a) * 0.0165, 0, Math.sin(a) * 0.0165);
+    m.rotation.set(i * 0.7, i * 1.3, i * 0.4);
+    m.visible = false;
+    cup.add(m);
+    return m;
+  });
 
   // ------------------------------------------------------------ milk jug
   const jug = new THREE.Group(); // origin = spout tip
@@ -521,7 +579,9 @@ transformed.xz += bend * sFall * sFall;`,
     // --- cup position
     if (phase === 'steam' || phase === 'demo' || phase === 'pour')
       cupSlide = Math.min(1, cupSlide + dt / 0.7);
-    const longBlack = t.drink === 'longBlack';
+    const longBlack = !!t.drink && !isMilkDrink(t.drink);
+    const shotFill = t.drink ? RECIPES[t.drink].shotFill : ESPRESSO_FILL;
+    cupM.color.set(CUP_COLOUR[t.drink ?? 'flatWhite']);
     const atMachine = early || phase === 'lock' || atShot;
     const held = phase === 'inspect' || phase === 'feedback';
     // Day 2: no cup out while idle; long blacks start under the hot-water tap.
@@ -534,7 +594,7 @@ transformed.xz += bend * sFall * sFall;`,
       qYaw.setFromAxisAngle(yAxis, inspectYaw * k);
       qTilt.setFromAxisAngle(tiltAxis, 0.95 * k);
       cup.quaternion.multiplyQuaternions(qTilt, qYaw);
-    } else if (phase === 'water') {
+    } else if (phase === 'water' || phase === 'ice') {
       cupPos.copy(WATER_CUP);
       cup.rotation.set(0, 0, 0);
     } else if (atMachine) {
@@ -561,34 +621,49 @@ transformed.xz += bend * sFall * sFall;`,
       phase === 'verdict';
     let fill: number;
     const water = t.water ?? 0;
-    if (longBlack && (phase === 'water' || phase === 'shot' || phase === 'ready')) {
+    if (
+      longBlack &&
+      (phase === 'ice' || phase === 'water' || phase === 'shot' || phase === 'ready')
+    ) {
       // Water first, then the shot lands on top: all crema, no milk.
       const shot =
-        phase === 'water'
+        phase === 'water' || phase === 'ice'
           ? 0
           : phase === 'ready'
-            ? ESPRESSO_FILL
-            : clamp(e.yield / 38) * ESPRESSO_FILL;
+            ? shotFill
+            : clamp(e.yield / 38) * shotFill;
       fill = Math.min(1, water + shot);
       coffee.clear();
     } else if (early || phase === 'lock') {
       fill = 0;
       coffee.clear();
     } else if (atShot) {
-      fill = clamp(e.yield / 38) * ESPRESSO_FILL;
+      fill = clamp(e.yield / 38) * shotFill;
       coffee.clear();
     } else if (pourView) {
       fill = t.pour.fill;
       coffee.setFoam(t.pour.foam, t.pour.version);
     } else {
-      fill = ESPRESSO_FILL;
+      fill = shotFill;
       coffee.clear();
     }
     coffee.mesh.visible = fill > 0.01;
     const rs = surfaceRadius(fill) * RIM * 0.985;
     coffee.mesh.scale.set(rs, rs, 1);
     coffee.mesh.position.y = RIM_Y - liquidDrop(fill);
-    coffee.setTone(longBlack ? 0 : clamp((fill - ESPRESSO_FILL) / (1 - ESPRESSO_FILL)) * 0.72);
+    coffee.setTone(longBlack ? 0 : clamp((fill - shotFill) / (1 - shotFill)) * 0.72);
+    cocoa.visible = phase === 'ready' && t.drink === 'cappuccino' && fill > 0.5;
+    if (cocoa.visible) {
+      cocoa.scale.setScalar(rs * 0.985);
+      cocoa.position.y = coffee.mesh.position.y + 0.0012;
+    }
+    // Ice sits on the bottom until the water lifts it.
+    const nIce = isIced(t.drink) ? (t.ice ?? 0) : 0;
+    cubes.forEach((m, i) => {
+      m.visible = i < nIce;
+      const floor = CUP_BASE_Y + 0.02 + (i > 2 ? 0.016 : 0);
+      m.position.y = Math.max(floor, coffee.mesh.position.y - 0.004 + (i % 3) * 0.002);
+    });
     cupRim.set(cupPos.x, cupPos.y + RIM_Y, cupPos.z);
     const surfaceY = cupPos.y + coffee.mesh.position.y;
     surfaceYNow = surfaceY;
@@ -754,6 +829,12 @@ transformed.xz += bend * sFall * sFall;`,
         CT + 0.0015,
         LAYOUT.cup.z + (overflowed ? 0 : -(missZ / len) * off),
       );
+      // On the bar mat the puddle sits on the rubber, not under it.
+      if (
+        Math.abs(puddle.position.x - LAYOUT.cup.x) < POUR_MAT.w / 2 &&
+        Math.abs(puddle.position.z - LAYOUT.cup.z) < POUR_MAT.d / 2
+      )
+        puddle.position.y = CT + POUR_MAT.h + 0.0015;
       puddle.scale.set(s, s * 0.8, 1);
     }
 

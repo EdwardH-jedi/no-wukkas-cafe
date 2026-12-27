@@ -8,7 +8,9 @@
 
 import type { Page } from '@playwright/test';
 
-export type DrinkType = 'flatWhite' | 'longBlack';
+import { isMilkDrink, RECIPES, takesArt, type DrinkType } from '../../../src/sim/recipes';
+
+export type { DrinkType };
 export interface Order {
   type: DrinkType;
   milk: 'full' | 'oat' | 'soy' | 'almond' | null;
@@ -36,6 +38,8 @@ export interface Summary {
 }
 export interface RushState {
   phase: string;
+  /** Register or production (core/rush rushContext): the register panel only works at the register. */
+  context: 'register' | 'production';
   serviceTime: number;
   station: string;
   stationTime: number;
@@ -47,6 +51,7 @@ export interface RushState {
   aeration: number;
   steamDone: boolean;
   water: number;
+  ice: number;
   ready: { type: DrinkType; temp: number; milkType: string | null } | null;
   fill: number;
   customers: Cust[];
@@ -146,7 +151,7 @@ const handsFree = (s: RushState): boolean =>
   s.station === 'lock' ||
   (s.station === 'shot' && s.extracting && s.shotTime < 12);
 
-export type Moment = 'ringUp' | 'shot' | 'shotRunning' | 'steam' | 'pour' | 'serve';
+export type Moment = 'ice' | 'ringUp' | 'shot' | 'shotRunning' | 'steam' | 'pour' | 'serve';
 
 export interface BotOptions {
   /** Called at each kind of moment (screenshots); `s` is the state just before acting. */
@@ -205,12 +210,13 @@ export async function playShift(page: Page, o: BotOptions = {}): Promise<Played>
     const pos = page.locator('#pos');
     const click = (name: string) => pos.getByRole('button', { name, exact: true }).click();
     const od = c.order;
-    await click(od.type === 'flatWhite' ? 'Flat white' : 'Long black');
-    if (od.type === 'flatWhite') {
+    const name = RECIPES[od.type].name;
+    await click(name.charAt(0).toUpperCase() + name.slice(1));
+    if (isMilkDrink(od.type)) {
       const milk = { full: 'Full cream', oat: 'Oat', soy: 'Soy', almond: 'Almond' };
       await click(milk[od.milk ?? 'full']);
       await click(od.extraHot ? 'Extra hot' : 'Normal');
-      await click(od.heart ? 'Heart' : 'No heart');
+      if (takesArt(od.type)) await click(od.heart ? 'Heart' : 'No heart');
     }
     await page.keyboard.press('Enter');
     await until(page, (x) => x.customers.find((k) => k.key === c.key)?.state !== 'deciding', 8000);
@@ -231,6 +237,7 @@ export async function playShift(page: Page, o: BotOptions = {}): Promise<Played>
     const h = page.viewportSize()?.height ?? 640;
     const made = s0.customers.find((c) => c.key === target);
     const hot = made?.heard?.extraHot ? 72 : 62;
+    const foam = made?.heard ? RECIPES[made.heard.type].foam[0] + 0.1 : 0.4;
     const xs = [640, 600, 560, 680];
     const top = await onCanvas(
       page,
@@ -243,7 +250,7 @@ export async function playShift(page: Page, o: BotOptions = {}): Promise<Played>
     await page.mouse.move(top.x, top.y);
     await page.mouse.down();
     try {
-      await until(page, (s) => s.aeration >= 0.4 || s.station !== 'steam', 30_000, keys);
+      await until(page, (s) => s.aeration >= foam || s.station !== 'steam', 30_000, keys);
       await page.mouse.move(deep.x, deep.y, { steps: 4 });
       await until(page, (s) => s.temp >= hot || s.steamDone || s.station !== 'steam', 30_000, keys);
     } finally {
@@ -306,7 +313,9 @@ export async function playShift(page: Page, o: BotOptions = {}): Promise<Played>
         .catch(() => page.keyboard.press('t')); // the button was redrawn under the click: T
       continue;
     }
-    if (counter?.state === 'deciding' && handsFree(s)) {
+    // Ring up only at the register: while a drink is being made its panel waits (playtest
+    // 2026-11-02), so the order is rung up once the drink is on the pass or binned.
+    if (counter?.state === 'deciding' && handsFree(s) && s.context === 'register') {
       await pace(1);
       await o.at?.('ringUp', s);
       say(s, `ring up ${counter.key}: ${JSON.stringify(counter.order)}`);
@@ -332,6 +341,16 @@ export async function playShift(page: Page, o: BotOptions = {}): Promise<Played>
       case 'grind':
         await grind();
         break;
+      case 'ice': {
+        await o.at?.('ice', s);
+        if (s.ice >= 3) await page.keyboard.press('Enter');
+        else {
+          const at = await onCanvas(page, HOLD);
+          await page.mouse.click(at.x, at.y);
+        }
+        await until(page, (x) => x.ice > s.ice || x.station !== 'ice', 5000);
+        break;
+      }
       case 'water':
         await water();
         break;
@@ -364,7 +383,7 @@ export async function playShift(page: Page, o: BotOptions = {}): Promise<Played>
         const fits = (c: Cust): boolean =>
           c.heard !== null &&
           c.heard.type === d.type &&
-          (d.type !== 'flatWhite' || (c.heard.milk ?? 'full') === d.milkType);
+          (!isMilkDrink(d.type) || (c.heard.milk ?? 'full') === d.milkType);
         const tickets = rail(s);
         const mine = tickets.find((c) => c.key === target);
         const who = mine && fits(mine) ? mine : tickets.find(fits);

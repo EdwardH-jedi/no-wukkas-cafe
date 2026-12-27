@@ -97,16 +97,19 @@ export interface MilkScore {
   faults: MilkFault[];
 }
 
-export function scoreMilk(m: MilkQuality): MilkScore {
+/** Score the milk for a drink that wants this much foam (default: a flat white's silk). */
+export function scoreMilk(
+  m: MilkQuality,
+  foam: readonly [number, number] = AERATION_TARGET,
+): MilkScore {
   const temp = band(m.temp, TARGET_TEMP[0], TARGET_TEMP[1], 15, 13);
-  const texture =
-    band(m.aeration, AERATION_TARGET[0], AERATION_TARGET[1], 0.25, 0.35) * (1 - 0.6 * m.bubbles);
+  const texture = band(m.aeration, foam[0], foam[1], 0.25, 0.35) * (1 - 0.6 * m.bubbles);
   const faults: MilkFault[] = [];
   if (m.temp < TARGET_TEMP[0] - 4) faults.push('milkCold');
   if (m.temp >= SCALD_TEMP) faults.push('scalded');
   else if (m.temp > TARGET_TEMP[1] + 4) faults.push('milkHot');
-  if (m.aeration < AERATION_TARGET[0] - 0.1) faults.push('flatMilk');
-  if (m.aeration > AERATION_TARGET[1] + 0.12) faults.push('stiffMilk');
+  if (m.aeration < foam[0] - 0.1) faults.push('flatMilk');
+  if (m.aeration > foam[1] + 0.12) faults.push('stiffMilk');
   if (m.bubbles > 0.35) faults.push('bubbly');
   return { temp, texture, total: 0.5 * temp + 0.5 * texture, faults };
 }

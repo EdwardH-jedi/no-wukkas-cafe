@@ -72,6 +72,19 @@ function eventRows(r: Rush): string {
   ].join('');
 }
 
+/** Receipt rows for the shot bench (none if it wasn't touched). */
+function benchRows(r: Rush): string {
+  const { bench: b, windowsServed, windowsMissed, cents } = r.bench;
+  if (b.pulled === 0) return '';
+  const kv = (k: string, v: string): string => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+  return [
+    kv('Quick shots · perfect', `${b.pulled} · ${b.perfects}`),
+    b.bestRun > 1 ? kv('Best perfect run', `${b.bestRun} in a row`) : '',
+    kv('Window rounds sent', `${windowsServed}/${windowsServed + windowsMissed}`),
+    cents > 0 ? kv('Window money (in tips)', formatCents(cents)) : '',
+  ].join('');
+}
+
 /** What was actually said, for every ticket rung up wrong, with the missed words marked. */
 function misheardList(r: Rush): string {
   const items = r.listening
@@ -113,10 +126,10 @@ export function renderShiftReport(
 ): void {
   const w = r.week;
   const head = !w
-    ? 'DAY 2 · MORNING RUSH · SHIFT REPORT'
+    ? 'Day 2, the morning rush'
     : w.endless
-      ? 'ENDLESS RUSH · REPORT'
-      : `WEEK ${w.week ?? 1} · ${shiftDef(w.shiftIndex).day.toUpperCase()} · SHIFT REPORT`;
+      ? 'Endless Rush'
+      : `Week ${w.week ?? 1}, ${shiftDef(w.shiftIndex).day}`;
   const stamp = reportStamp(w, s);
   // A week shift moves on after a pass and is played again after a disaster; a passed shift
   // isn't replayed (Edward, 2026-10-15). Day 2 and Endless Rush just run again.
@@ -131,17 +144,20 @@ export function renderShiftReport(
       ? `<p class="saveNote">Full subtitles were on, so this shift isn't on the Scores board.</p>`
       : '');
   el.innerHTML = `<div class="verdictCard"><div class="paper">
-    <div class="hd"><b>NO WUKKAS</b><span>${esc(head)}</span></div>
+    <div class="hd"><b>Shift report</b><span>${esc(head)}</span></div>
     <div class="stamp ${stamp.band}">${esc(stamp.text)}</div>
     ${best ? `<div class="best${score?.newBest ? ' new' : ''}">${esc(best)}</div>` : ''}
+    <div class="hero">
+      <div><b>${s.correctOrders}/${s.customers}</b><span>Correct orders</span></div>
+      <div><b>${formatCents(s.tipsCents)}</b><span>Tips</span></div>
+      <div><b>${s.satisfaction}%</b><span>Happy customers</span></div>
+    </div>
     <div class="rows">
       <div class="kv"><span>Orders completed</span><b>${s.ordersCompleted}/${s.customers}</b></div>
-      <div class="kv"><span>Correct orders</span><b>${s.correctOrders}/${s.customers}</b></div>
       <div class="kv"><span>Walk-outs</span><b>${s.walkouts}</b></div>
       <div class="kv"><span>Average serve time</span><b>${s.ordersCompleted ? `${s.avgServeSeconds.toFixed(0)} s` : '–'}</b></div>
-      <div class="kv"><span>Customer satisfaction</span><b>${s.satisfaction}%</b></div>
-      <div class="kv"><span>Tips</span><b>${formatCents(s.tipsCents)}</b></div>
       <div class="kv"><span>Drinks wasted</span><b>${s.wasted}</b></div>
+      ${benchRows(r)}
       ${listenRows(r)}
       ${eventRows(r)}
     </div>

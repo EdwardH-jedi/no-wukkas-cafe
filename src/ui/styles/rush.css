@@ -13,7 +13,7 @@
 }
 .ticket {
   position: relative;
-  width: 156px;
+  width: 172px;
   background: var(--paper);
   color: var(--paper-ink);
   font-variant-numeric: tabular-nums;
@@ -70,7 +70,7 @@
     repeating-linear-gradient(-45deg, transparent 0 4px, rgba(0, 0, 0, 0.3) 4px 6px);
 }
 .ticket .tp i.bad {
-  background: var(--bad-ink, var(--flag))
+  background: var(--bad-ink, var(--red))
     repeating-linear-gradient(-45deg, transparent 0 2px, rgba(255, 255, 255, 0.45) 2px 3px);
 }
 /* After a misheard hand-back: the corrected fields marked on the ticket, and what was rung up
@@ -129,6 +129,56 @@
 #pass.cold {
   border-color: var(--bad, var(--flag));
   color: #ffc4b7;
+}
+/* The serve result card (ui/serveResult.ts): where the drink was handed over, just above the
+   pass while a handed-back drink still sits on it. Pointer-transparent: it never blocks a click. */
+#rserve {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(205px + env(safe-area-inset-bottom, 0px));
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px));
+  box-sizing: border-box;
+  background: var(--glass2);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gum);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 14px;
+  line-height: 1.35;
+  pointer-events: none;
+  z-index: 4;
+}
+#pass:not(.hide) ~ #rserve {
+  bottom: calc(252px + env(safe-area-inset-bottom, 0px));
+}
+#rserve .rh {
+  font-weight: 700;
+}
+#rserve .ri {
+  display: inline-block;
+  width: 1.2em;
+}
+#rserve .rd {
+  color: var(--txt-dim);
+}
+#rserve .rn {
+  margin-top: 2px;
+  color: var(--paper);
+}
+#rserve.tone-great {
+  border-left-color: var(--gum);
+}
+#rserve.tone-ok {
+  border-left-color: var(--gold);
+}
+#rserve.tone-poor,
+#rserve.tone-back {
+  border-left-color: var(--crema);
+}
+#rserve.tone-gone {
+  border-left-color: var(--flag);
 }
 #ractions {
   flex-wrap: wrap;
@@ -462,6 +512,13 @@
   );
   overflow-y: auto;
 }
+/* Shot + register (playtest 2026-12-08): the gauges used to sit under the register, so the one
+   moment you take an order while a shot runs you could see only one of them. While the register is
+   open the gauge column steps left of it: 16 px margin + the register's 346 px box + a 12 px gap.
+   Both are zoomed by --text-scale (base.css), so the offset scales with them. */
+:has(> #pos:not(.hide)) > #rbl > #rgauges {
+  right: calc(16px + 346px + 12px);
+}
 @media (max-width: 720px) {
   .hudcol {
     display: flex;
@@ -537,4 +594,12 @@
 }
 .ticket .tk i {
   display: none; /* the milk is named; no emoji on the docket */
+}
+
+/* A drink being made with someone at the register: the station's instruction leads, and a line
+   under it says their order waits for the register (playtest 2026-11-02). */
+#rinstr .b small.waits {
+  display: block;
+  margin-top: 4px;
+  color: var(--txt-dim);
 }

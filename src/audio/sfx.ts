@@ -31,9 +31,13 @@ export interface Sfx {
   /** Café crowd level: 0 = empty, 1 = normal morning, ~1.7 = packed (listening difficulty). */
   setNoise(level: number): void;
   update(l: LoopLevels): void;
+  play(
+    id: SfxId | 'click' | 'tick' | 'honk' | 'binRattle' | 'clap' | 'bell' | 'till' | 'ready',
+  ): void;
+  /** A perfect shot: a rising note for each one in a row. */
+  chime(run: number): void;
   /** A latte-art move landed: a note that climbs with the run (off-beat ones are dull). */
   move(id: MoveId, combo: number, q: number): void;
-  play(id: SfxId | 'click' | 'tick' | 'honk' | 'binRattle' | 'clap'): void;
 }
 
 /** The crowd level outside a shift (the title, Day 1, practice): what a fresh page starts with. */
@@ -230,6 +234,14 @@ export function createSfx(audio: AudioManager): Sfx {
       set(ch.pour?.gain.gain, l.pour * (0.08 + 0.12 * l.pourHigh));
       set(ch.pour?.filter.frequency, 520 + 900 * l.pourHigh, 0.08);
     },
+    chime(run) {
+      // Up a major pentatonic, so any run sounds like a tune.
+      const steps = [0, 2, 4, 7, 9, 12, 14, 16];
+      const f = 784 * 2 ** ((steps[Math.min(run, steps.length) - 1] ?? 0) / 12);
+      tone(f, 0.16, 'triangle', 0.12);
+      tone(f * 1.5, 0.3, 'triangle', 0.1, undefined, 0.07);
+      tone(f * 3, 0.25, 'sine', 0.03, undefined, 0.07);
+    },
     move(id, combo, q) {
       if (id === 'spill' || id === 'early') {
         tone(180, 0.22, 'triangle', 0.08, 130);
@@ -291,6 +303,19 @@ export function createSfx(audio: AudioManager): Sfx {
           break;
         case 'tick':
           tone(1800, 0.03, 'sine', 0.02);
+          break;
+        case 'ready':
+          tone(1320, 0.07, 'sine', 0.09);
+          break;
+        case 'bell':
+          tone(2093, 0.7, 'sine', 0.09);
+          tone(2794, 0.5, 'sine', 0.04);
+          tone(2093, 0.8, 'sine', 0.08, undefined, 0.16);
+          break;
+        case 'till':
+          burst(0.05, 'highpass', 3000, 0.12);
+          tone(1568, 0.12, 'triangle', 0.09, undefined, 0.05);
+          tone(2093, 0.4, 'triangle', 0.09, undefined, 0.14);
           break;
         case 'honk':
           // Ibis: two hoarse, nasal grunts with a falling pitch.

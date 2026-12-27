@@ -152,5 +152,6 @@ export function clearEdges(app: App): void {
   input.heightDelta = 0;
   input.heightPreset = null;
   app.rushAction = null;
+  app.benchPress = 0;
   app.practiceAction = null;
 }

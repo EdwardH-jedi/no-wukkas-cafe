@@ -30,11 +30,11 @@ export interface LeadSegment extends Segment {
   ask: boolean;
 }
 
-export type CoreKey =
-  'flatWhite.full' | 'flatWhite.oat' | 'flatWhite.soy' | 'flatWhite.almond' | 'longBlack';
+type MilkCore = `${'flatWhite' | 'cappuccino' | 'latte' | 'piccolo'}.${Milk}`;
+export type CoreKey = MilkCore | 'longBlack' | 'icedLongBlack';
 
 export const coreKey = (type: DrinkType, milk: Milk | null): CoreKey =>
-  type === 'longBlack' ? 'longBlack' : `flatWhite.${milk ?? 'full'}`;
+  type === 'longBlack' || type === 'icedLongBlack' ? type : `${type}.${milk ?? 'full'}`;
 
 export interface Phrasebook {
   speaker: CustomerId;

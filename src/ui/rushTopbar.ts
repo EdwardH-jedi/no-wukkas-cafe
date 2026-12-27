@@ -7,10 +7,24 @@ import { shiftDef } from '../core/week/progress';
 import { ENDLESS } from '../data/week';
 import { formatCents } from '../sim/rush';
 import { esc } from './screens';
+import { reducedMotion } from '../world/motion';
+
+/** A streak worth showing: this many good serves in a row. */
+export const STREAK_FROM = 2;
+
+/** A small jump on an element whose number just went up. */
+export function bump(el: HTMLElement): void {
+  if (reducedMotion() || typeof el.animate !== 'function') return;
+  el.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], {
+    duration: 320,
+    easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.3)',
+  });
+}
 
 /** Which shift: "Day 2 · Morning rush", "Week 1 · Tuesday" or "Endless · Rush". */
 export function dayChip(r: Rush): [string, string] {
   if (!r.week) return ['Day 2', 'Morning rush'];
+  if (r.week.fullMenu) return ['Full café', 'Rush'];
   if (r.week.endless) return ['Endless', 'Rush'];
   return [`Week ${r.week.week ?? 1}`, shiftDef(r.week.shiftIndex).day];
 }
@@ -41,7 +55,8 @@ export const TOP_CHIPS_HTML = `
       <div class="chip" id="rday"><span class="k">Day 2</span><b>Morning rush</b></div>
       <div class="chip rwide"><span class="k">Time</span><b id="rclock">7:00</b></div>
       <div class="chip" id="rcount" title="Served · walk-outs"><span class="k">Served</span><b id="rserved">0/6</b><span class="k">Walk-outs</span><b id="rwalk">0</b></div>
-      <div class="chip rwide"><span class="k">Tips</span><b id="rtips">$0.00</b></div>`;
+      <div class="chip rwide"><span class="k">Tips</span><b id="rtips">$0.00</b></div>
+      <div class="chip rwide hide" id="rstreak"><span class="k">In a row</span><b></b></div>`;
 
 export interface TopChips {
   /** A shift (re)starts: which one it is. */
@@ -56,6 +71,8 @@ export function createTopChips(root: HTMLElement): TopChips {
   const served = $('#rserved');
   const walk = $('#rwalk');
   const tips = $('#rtips');
+  const streak = $('#rstreak');
+  const streakN = streak.querySelector('b') as HTMLElement;
   const walkChip = walk.previousElementSibling as HTMLElement;
   // Last values written (-1: write on the first update).
   let mins = -1;
@@ -63,12 +80,13 @@ export function createTopChips(root: HTMLElement): TopChips {
   let nTotal = -1;
   let nWalk = -1;
   let cents = -1;
+  let run = -1;
   return {
     setDay(r) {
       const [k, v] = dayChip(r);
       day.innerHTML = `<span class="k">${esc(k)}</span><b>${esc(v)}</b>`;
       day.dataset.mode = !r.week ? 'day2' : r.week.endless ? 'endless' : 'week';
-      mins = nServed = nTotal = nWalk = cents = -1;
+      mins = nServed = nTotal = nWalk = cents = run = -1;
     },
     update(r) {
       const m = Math.floor(r.serviceTime / 10);
@@ -88,11 +106,18 @@ export function createTopChips(root: HTMLElement): TopChips {
         walk.textContent = walkoutText(r, w);
         walkChip.classList.toggle('bad', w > 0);
       }
-      let t = 0;
+      let t = r.bench.cents;
       for (const x of r.records) t += x.tipCents;
       if (t !== cents) {
         cents = t;
         tips.textContent = formatCents(t);
+        if (t > 0) bump(tips);
+      }
+      if (r.streak.good !== run) {
+        run = r.streak.good;
+        streak.classList.toggle('hide', run < STREAK_FROM);
+        streakN.textContent = String(run);
+        if (run >= STREAK_FROM) bump(streakN);
       }
     },
   };

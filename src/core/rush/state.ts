@@ -23,6 +23,7 @@ import type { Barista, BaristaInput, StationPhase } from '../barista';
 import type { Rng } from '../rng';
 import type { Channel, Utterance } from '../speech';
 import type { SfxId } from '../trial';
+import type { RushBench, RushBenchEvent } from './bench';
 
 export type RushPhase = 'intro' | 'service' | 'wrapup' | 'summary';
 
@@ -102,6 +103,10 @@ export type RushAction =
   /** Make a ticket's drink: its carton, and whether it says extra hot (the milk gauge's target). */
   | { type: 'make'; drink: DrinkType; milk?: Milk; extraHot?: boolean }
   | { type: 'serve'; customer: string }
+  /** A shot on the house for a waiting customer (core/rush/bench.ts). */
+  | { type: 'shout'; customer: string }
+  /** Send the takeaway window's round of espressos out. */
+  | { type: 'window' }
   | { type: 'bin' }
   | { type: 'next' }
   | { type: 'restart' }
@@ -113,6 +118,8 @@ export interface RushInput extends Omit<BaristaInput, 'next'> {
   /** The current line's audio is still loading: hold its timer, and the patience of the
    *  customer it belongs to (see core/speech.ts). */
   voiceHold?: boolean;
+  /** Shot bench buttons pressed this step, one bit per group. */
+  bench?: number;
   action: RushAction | null;
 }
 
@@ -151,7 +158,8 @@ export type RushEvent =
    *  (or dropped, choice null, when its customer left), and an event ended someone's service. */
   | { type: 'shiftEvent'; event: ShiftEventId; customer: string | null }
   | { type: 'shiftEventEnd'; event: ShiftEventId; choice: string | null }
-  | { type: 'refused'; customer: string };
+  | { type: 'refused'; customer: string }
+  | { type: 'bench'; event: RushBenchEvent };
 
 /** Week mode: which shift of the week this is and what's on the menu. Orders come from the
  *  generator (sim/listening/generate.ts) instead of each customer's curated lines. */
@@ -163,6 +171,8 @@ export interface RushWeek {
   /** Endless Rush: the same loop with arrivals that keep coming until the third walk-out, no
    *  shift events, and a report that isn't a week shift. */
   endless?: boolean;
+  /** The full café: Endless with the whole menu, open from the start and off the Scores board. */
+  fullMenu?: boolean;
   unlockedDrinks: readonly DrinkId[];
   /** Shift each event last fired in, from earlier shifts (cooldowns; absolute shift numbers). */
   eventCooldowns?: Partial<Record<ShiftEventId, number>>;
@@ -225,6 +235,8 @@ export interface Rush {
   praised: number;
   flags: Record<string, boolean>;
   shiftEvents: ShiftEvents;
+  /** The other two group heads, the rack and the takeaway window. */
+  bench: RushBench;
   /** Gaz's last sentence: he never says the same thing twice running. */
   lastGazText: string;
   events: RushEvent[];
@@ -259,6 +271,31 @@ export const registerBusy = (r: Rush): boolean =>
   r.customers.some(
     (c) => c.state === 'register' || c.state === 'ordering' || c.state === 'deciding',
   );
+
+/** Where the player is working (playtest 2026-11-02): at the register, or on a drink at the
+ *  machine. One at a time. From Make until the drink is on the pass (or binned) it's production:
+ *  the camera is on the station and only the station's controls act. The register panel (options,
+ *  Replay, Repeat, Ask, Ring up) is put away with whatever was chosen on it, and comes back as it
+ *  was once the drink is done. "Take order" stays open, as it always has: a customer can start
+ *  talking while the shot runs (REGISTER_DRAIN_BUSY), and the panel waits. A read-only view of the
+ *  state for the HUD, keys and camera: the sim doesn't gate on it, so the headless bots and the
+ *  Day 2 trace are unchanged. */
+export type RushContext = 'register' | 'production';
+
+const MAKING: ReadonlySet<StationPhase> = new Set<StationPhase>([
+  'grind',
+  'lock',
+  'ice',
+  'water',
+  'shot',
+  'shotSteam',
+  'steam',
+  'pour',
+]);
+
+export function rushContext(r: Rush): RushContext {
+  return r.phase === 'service' && MAKING.has(r.barista.phase) ? 'production' : 'register';
+}
 
 /** The customer at the register, if any (waiting for their order to be taken). */
 export function atRegister(r: Rush): RushCustomer | null {

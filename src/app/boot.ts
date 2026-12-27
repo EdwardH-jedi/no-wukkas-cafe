@@ -8,7 +8,6 @@ import { createMusic } from '../audio/music';
 import { createSfx } from '../audio/sfx';
 import { createClock } from '../core/clock';
 import { parseSeed } from '../core/rng';
-import { atCounter } from '../core/rush';
 import { createScoresStore } from '../core/save/scores';
 import { browserStorage, createSaveStore } from '../core/save/storage';
 import { createTrial, emptyInput } from '../core/trial';
@@ -21,6 +20,7 @@ import { createCameraRig } from '../world/camera';
 import { createCrowd } from '../world/crowd';
 import { createIbisView } from '../world/ibis';
 import { buildOwner } from '../world/owner';
+import { buildShotBench } from '../world/shotBench';
 import { buildStation } from '../world/station';
 import { reflectRoom } from '../world/util';
 import type { App, LateFields } from './context';
@@ -29,7 +29,7 @@ import { createFrameDriver } from './frame';
 import { installInput } from './input';
 import { replayLast, resumeAll, setPaused } from './pause';
 import { createPracticeView, startPractice } from './practiceWiring';
-import { createRushView, rushAct, startDay2, startRush } from './rushWiring';
+import { createRushView, rushReplay, startDay2, startRush } from './rushWiring';
 import { noteSubtitleOverride } from './scores';
 import { makeIbis } from './shared';
 import { createTelemetry, downloadLog, watchPageHide } from './telemetry';
@@ -72,6 +72,8 @@ export async function boot(): Promise<void> {
 
   const cafe = buildCafe(scene);
   const station = buildStation(scene);
+  const shotBench = buildShotBench(scene);
+  shotBench.update(null, 0);
   const owner = buildOwner(scene);
   reflectRoom(scene, reflections);
   void document.fonts.ready.then(() => {
@@ -133,6 +135,7 @@ export async function boot(): Promise<void> {
     camera,
     rig,
     station,
+    shotBench,
     owner,
     crowd,
     ibisView,
@@ -145,6 +148,7 @@ export async function boot(): Promise<void> {
     practiceAction: null,
     rush: null,
     rushAction: null,
+    benchPress: 0,
     ibis: makeIbis({ params, seed, rush: null }),
     ibisShoo: false,
     ibisNoticed: false,
@@ -196,7 +200,7 @@ export async function boot(): Promise<void> {
 
   app.audioPanel = createAudioPanel(uiRoot, audio, {
     replay: () => {
-      if (app.mode === 'rush' && app.rush && atCounter(app.rush)) rushAct(app, { type: 'replay' });
+      if (app.mode === 'rush' && app.rush) rushReplay(app, app.rush);
       else replay();
     },
     test: () => audio.say({ speaker: 'gaz', text: (GREETING[0] as { text: string }).text }),

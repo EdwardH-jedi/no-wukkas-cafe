@@ -2,8 +2,9 @@
 // count against today's behaviour (`from`); src/sim/shop.ts turns owned ones into the station.
 // Prices are in an average player's tips (`npm run balance`: about $10 a shift in week 1, $52 by
 // Friday): the docket rail after Monday–Tuesday, one station upgrade by the end of week 1, the
-// steam wand in week 2, the second group head the long goal. Money is integer cents.
-// The second group head changes nothing yet (one group head) and the docket rail only the view.
+// steam wand in week 2, the twin spouts the long goal. Money is integer cents.
+// Twin spouts work on the shot bench (sim/bench.ts); the docket rail only changes the view.
+// `secondGroup` is what saves call the twin spouts.
 
 export interface Upgrade {
   id: string;
@@ -11,7 +12,7 @@ export interface Upgrade {
   description: string;
   costCents: number;
   /** The station parameter it changes. */
-  param: 'grindSpeed' | 'groupHeads' | 'steamSpeed' | 'ticketsShown';
+  param: 'grindSpeed' | 'shotsPerPull' | 'steamSpeed' | 'ticketsShown';
   from: number;
   to: number;
 }
@@ -28,10 +29,10 @@ export const UPGRADES: readonly Upgrade[] = [
   },
   {
     id: 'secondGroup',
-    name: 'Second group head',
-    description: 'Pull two shots at once.',
+    name: 'Twin spouts',
+    description: 'Every quick shot fills two glasses, and the rack holds six.',
     costCents: 10_000,
-    param: 'groupHeads',
+    param: 'shotsPerPull',
     from: 1,
     to: 2,
   },

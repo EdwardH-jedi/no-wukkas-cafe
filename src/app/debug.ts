@@ -2,6 +2,7 @@
 // getter, read when asked, never a copy taken at boot.
 
 import * as THREE from 'three';
+import { rushContext } from '../core/rush';
 import { RIM, GROUP_SPOUT } from '../world/station';
 import type { App } from './context';
 
@@ -115,6 +116,8 @@ export function createDebugHandle(app: App) {
       const b = r.barista;
       return {
         phase: r.phase,
+        /** Register or production (core/rush rushContext): what the HUD and keys act on. */
+        context: rushContext(r),
         serviceTime: r.serviceTime,
         station: b.phase,
         stationTime: b.phaseTime,
@@ -127,6 +130,7 @@ export function createDebugHandle(app: App) {
         aeration: b.steam.aeration,
         steamDone: b.steam.done,
         water: b.water,
+        ice: b.ice,
         ready: b.ready
           ? { type: b.ready.type, temp: b.ready.temp, milkType: b.ready.milkType }
           : null,
@@ -149,6 +153,17 @@ export function createDebugHandle(app: App) {
           heard: c.heard ? { ...c.heard } : null,
           listen: { ...c.listen, clarified: [...c.listen.clarified] },
         })),
+        bench: {
+          groups: r.bench.bench.groups.map((g) => ({
+            state: g.state,
+            shotTime: g.espresso.shotTime,
+            grade: g.grade,
+          })),
+          rack: r.bench.bench.rack.map((s) => ({ perfect: s.perfect, age: s.age })),
+          run: r.bench.bench.run,
+          window: r.bench.window ? { ...r.bench.window } : null,
+          cents: r.bench.cents,
+        },
         difficulty: r.difficulty,
         week: r.week
           ? {
@@ -242,10 +257,18 @@ export function createDebugHandle(app: App) {
           band: r.band,
           faults: r.faults,
           art: r.pattern.art,
+          espresso: r.espresso,
         })),
         outcome: trial.outcome,
         line: trial.speech.current?.text ?? null,
         paused: clock.paused,
+        /** What the player is holding (a stuck hold would grind or steam by itself). */
+        input: {
+          held: app.held,
+          spaceHeld: app.spaceHeld,
+          keyHeight: app.keyHeight,
+          touchHeight: app.touchHeight,
+        },
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
       };

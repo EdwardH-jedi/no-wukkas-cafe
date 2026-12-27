@@ -7,6 +7,7 @@ import {
   atRegister,
   createRush,
   emptyRushInput,
+  rushContext,
   stepRush,
   type Rush,
   type RushAction,
@@ -28,6 +29,12 @@ import { noteSubtitleOverride, weekBest } from './scores';
 export function rushAct(app: App, a: RushAction): void {
   app.sfx.unlock();
   app.rushAction = a;
+}
+
+/** A shot bench button. Kept apart from rushAction so both groups can go in the same frame. */
+export function benchPress(app: App, group: number): void {
+  app.sfx.unlock();
+  app.benchPress |= 1 << group;
 }
 
 /** Start a rush: Day 2 (no week), a week shift or Endless. Called inside a click (iOS audio). */
@@ -74,6 +81,7 @@ export function createRushView(app: App): RushHud {
   };
   return createRushHud(app.hud2Root, {
     action: (a) => rushAct(app, a),
+    bench: (g) => benchPress(app, g),
     pause: (p) => app.setPaused(p),
     restart,
     title: () => app.nav.toTitle(),
@@ -90,19 +98,33 @@ export function createRushView(app: App): RushHud {
   });
 }
 
+/** Replay (R, the top bar's ↻): at the register it's the counted listening aid; while a drink is
+ *  being made the register's Replay waits with the rest of its panel; otherwise the last line. */
+export function rushReplay(app: App, r: Rush): void {
+  if (!atCounter(r)) app.replay();
+  else if (rushContext(r) === 'register') rushAct(app, { type: 'replay' });
+}
+
 /** Day 2 keys: T take order, R replay, Enter ring up / lock in / hand over, F/L make, B bin,
- *  1–3 answer the event card while it's up, else 1–6 serve or jug height. */
+ *  1–3 answer the event card while it's up, else 1–6 serve, shout a shot or jug height; Q/E the
+ *  shot bench's groups, G send the window's round. While a drink is being made (rushContext
+ *  'production'), Enter is the station's alone: it never rings up or takes an order, and R leaves
+ *  the register alone. */
 export function rushKey(app: App, r: Rush, k: string, e: KeyboardEvent): void {
   const { input } = app;
   const b = r.barista;
+  const making = rushContext(r) === 'production';
   if (k === 'enter') {
     const t = e.target as HTMLElement;
-    // Enter rings up even with a register option focused (it would just re-press it).
-    if (t.tagName === 'BUTTON' && !(t.closest('#pos') && atCounter(r))) return;
+    // Enter rings up even with a register option focused (it would just re-press it); mid-drink a
+    // register button (put away) never takes it either.
+    if (t.tagName === 'BUTTON' && !(t.closest('#pos') && (making || atCounter(r)))) return;
     e.preventDefault();
     // While steaming during the shot, Enter stops the shot (a click would just grab the jug).
     const stopShot = b.phase === 'shotSteam' && b.espresso.extracting;
-    if (b.phase === 'grind' || b.phase === 'pour' || stopShot) rushAct(app, { type: 'next' });
+    if (b.phase === 'grind' || b.phase === 'ice' || b.phase === 'pour' || stopShot)
+      rushAct(app, { type: 'next' });
+    else if (making) input.skip = true;
     else if (atCounter(r)) app.rushHud.ringUp();
     else if (atRegister(r)) rushAct(app, { type: 'takeOrder' });
     else input.skip = true;
@@ -117,7 +139,10 @@ export function rushKey(app: App, r: Rush, k: string, e: KeyboardEvent): void {
         milk: c.heard.milk ?? 'full',
         extraHot: c.heard.extraHot,
       });
-  } else if (k === 'b') rushAct(app, { type: 'bin' });
+  } else if (k === 'q' || k === 'e') {
+    if (!e.repeat) benchPress(app, k === 'q' ? 0 : 1);
+  } else if (k === 'g') rushAct(app, { type: 'window' });
+  else if (k === 'b') rushAct(app, { type: 'bin' });
   else if (k === 'i' && ibisPresent(app.ibis)) app.ibisShoo = true;
   else if (eventOwnsKey(r, k)) {
     // While an event card is up, 1–3 answer it (before serving a ticket or setting the jug).
@@ -128,6 +153,10 @@ export function rushKey(app: App, r: Rush, k: string, e: KeyboardEvent): void {
     else if (b.ready) {
       const c = railOrder(r)[Number(k) - 1];
       if (c) rushAct(app, { type: 'serve', customer: c.key });
+    } else {
+      // Nothing on the pass: the ticket's number shouts them a shot off the rack.
+      const c = railOrder(r)[Number(k) - 1];
+      if (c) rushAct(app, { type: 'shout', customer: c.key });
     }
   } else if (k === 'w' || k === 'arrowup') app.keyHeight = 1;
   else if (k === 's' || k === 'arrowdown') app.keyHeight = -1;
@@ -135,8 +164,7 @@ export function rushKey(app: App, r: Rush, k: string, e: KeyboardEvent): void {
   else if (k === 'v') app.audio.voiceEnabled = !app.audio.voiceEnabled;
   else if (k === 'r') {
     // At the register, Replay is part of listening (counted, costs patience): the sim does it.
-    if (atCounter(r)) rushAct(app, { type: 'replay' });
-    else app.replay();
+    rushReplay(app, r);
   }
 }
 
@@ -164,6 +192,7 @@ export function createRushLoop(app: App): RushLoop {
     rushIn.skip = input.skip;
     rushIn.voiceHold = input.voiceHold === true;
     rushIn.action = app.rushAction;
+    rushIn.bench = app.benchPress;
   };
 
   const step = (r: Rush): void => {
