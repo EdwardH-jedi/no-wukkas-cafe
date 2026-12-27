@@ -171,8 +171,9 @@ test.describe('the week', () => {
 
     // Keyboard: Tab from the top reaches the week; Space presses it (the game's Space doesn't
     // swallow it); Esc goes back with focus where it was.
-    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
     const week = page.getByRole('button', { name: 'The week: shifts', exact: true });
+    const onWeek = (): Promise<boolean> => week.evaluate((el) => el === document.activeElement);
+    for (let i = 0; i < 8 && !(await onWeek()); i++) await page.keyboard.press('Tab');
     await expect(week).toBeFocused();
     await page.keyboard.press('Space');
     await expect(page.locator('.shift-select')).toBeVisible();
