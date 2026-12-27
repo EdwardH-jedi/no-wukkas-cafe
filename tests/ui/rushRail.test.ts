@@ -116,7 +116,7 @@ describe('misheard marks on a ticket', () => {
       'flat white · <mark>extra hot (68–74 °C)</mark>',
     );
     expect(ticketOrderHtml(fw(), ['temp', 'heart'])).toBe(
-      'flat white · <mark>not extra hot</mark> · <mark>no heart</mark>',
+      'flat white · <mark>not extra hot</mark> · <mark>no art</mark>',
     );
     expect(ticketOrderHtml(fw({ heart: true }), ['heart'])).toBe(
       'flat white · <mark>heart on top</mark>',

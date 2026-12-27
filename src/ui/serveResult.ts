@@ -34,7 +34,7 @@ export const COMPLAINT_TEXT: Partial<Record<Complaint, string>> = {
   notHotEnough: `not extra hot (${EXTRA_HOT[0]}–${EXTRA_HOT[1]} °C)`,
   tooHot: 'too hot',
   lukewarm: 'went cold on the pass',
-  noHeart: 'no heart on top',
+  noHeart: 'not the latte art they asked for',
   messy: 'spilt or short of the rim',
   weak: 'too much water',
   strong: 'not enough water',

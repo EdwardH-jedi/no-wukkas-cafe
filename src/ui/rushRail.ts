@@ -5,7 +5,7 @@
 import { canShout, type Rush, type RushCustomer } from '../core/rush';
 import { wrongFields, type OrderField } from '../sim/listening';
 import { isMilkDrink, takesArt } from '../sim/recipes';
-import { DRINK_NAME, EXTRA_HOT, MILK_NAME, orderLabel, type Order } from '../sim/rush';
+import { artOf, DRINK_NAME, EXTRA_HOT, MILK_NAME, orderLabel, type Order } from '../sim/rush';
 import { MILK_ICON } from './gauges';
 import { esc } from './screens';
 
@@ -56,7 +56,7 @@ export function fieldText(o: Order, f: OrderField): string {
   if (!isMilkDrink(o.type)) return 'none';
   if (f === 'milk') return MILK_NAME[o.milk ?? 'full'];
   if (f === 'temp') return o.extraHot ? 'extra hot' : 'normal';
-  return o.heart ? 'heart' : 'no heart';
+  return artOf(o) ?? 'no art';
 }
 
 /** The ticket's order as HTML: orderLabel's words, with the `marked` fields wrapped in <mark>. A
@@ -80,8 +80,9 @@ export function ticketOrderHtml(o: Order, marked: readonly OrderField[]): string
   ];
   if (fw && o.extraHot) parts.push(m('temp', `extra hot (${EXTRA_HOT[0]}–${EXTRA_HOT[1]} °C)`));
   else if (fw && marked.includes('temp')) parts.push(m('temp', 'not extra hot'));
-  if (fw && o.heart) parts.push(m('heart', 'heart on top'));
-  else if (takesArt(o.type) && marked.includes('heart')) parts.push(m('heart', 'no heart'));
+  const art = artOf(o);
+  if (fw && art) parts.push(m('heart', `${art} on top`));
+  else if (takesArt(o.type) && marked.includes('heart')) parts.push(m('heart', 'no art'));
   return parts.join(' · ');
 }
 

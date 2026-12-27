@@ -12,6 +12,7 @@ import type { Difficulty, ListenRecord, OrderField, OrderLine } from '../../sim/
 import type { ScoreEntry } from '../../sim/scores';
 import type { Mood, OwnerState } from '../../sim/owner';
 import type {
+  Art,
   DrinkType,
   Milk,
   Order,
@@ -101,7 +102,7 @@ export type RushAction =
   /** Print the ticket with what the player heard. */
   | { type: 'ringUp'; order: Order }
   /** Make a ticket's drink: its carton, and whether it says extra hot (the milk gauge's target). */
-  | { type: 'make'; drink: DrinkType; milk?: Milk; extraHot?: boolean }
+  | { type: 'make'; drink: DrinkType; milk?: Milk; extraHot?: boolean; art?: Art | null }
   | { type: 'serve'; customer: string }
   /** A shot on the house for a waiting customer (core/rush/bench.ts). */
   | { type: 'shout'; customer: string }

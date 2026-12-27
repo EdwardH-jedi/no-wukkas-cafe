@@ -135,6 +135,11 @@ export function createRushFrame(app: App): (r: Rush, dt: number) => void {
     sv.steam = b.steam;
     sv.pour = b.pour;
     sv.pitcher = b.pitcher;
+    for (const m of b.moves.out) sfx.move(m.id, b.moves.combo, m.q);
+    b.moves.out.length = 0;
+    // Asked for a design, its outline shows faintly on the coffee until the drawing starts.
+    sv.guide = b.phase === 'pour' && b.art ? (b.pour.fill < 0.55 ? 0.6 : 0.25) : 0;
+    if (b.art) sv.guideDesign = b.art;
     sv.drink = b.drink;
     sv.water = b.water;
     sv.ice = b.ice;

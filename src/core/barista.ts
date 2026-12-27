@@ -23,8 +23,12 @@ import {
   stopShot,
 } from '../sim/espresso';
 import type { EspressoScore, EspressoState } from '../sim/espresso';
+import { createAssist, stepAssist, type Assist } from '../sim/latte/assist';
 import { createPourLog, trackPour, type PourLog } from '../sim/latte/coach';
+import { DESIGNS } from '../sim/latte/designs';
 import { createPour, ESPRESSO_FILL, type PourState } from '../sim/latte/field';
+import { judgeDesign } from '../sim/latte/judge';
+import { createMoveLog, trackMoves, type MoveLog } from '../sim/latte/moves';
 import {
   applyPourInput,
   createPitcher,
@@ -36,8 +40,8 @@ import {
 import type { PitcherControls, PitcherState, PourGate } from '../sim/latte/pitcher';
 import { scorePattern } from '../sim/latte/score';
 import type { MilkQuality } from '../sim/milk';
-import { ICE_MAX, isIced, isMilkDrink, RECIPES } from '../sim/recipes';
-import { COOL_RATE, type DrinkType, type MadeDrink, type Milk } from '../sim/rush';
+import { ICE_MAX, isIced, isMilkDrink, RECIPES, takesArt } from '../sim/recipes';
+import { COOL_RATE, type Art, type DrinkType, type MadeDrink, type Milk } from '../sim/rush';
 import { BASE_STATION, type StationParams } from '../sim/shop';
 import {
   createSteam,
@@ -169,6 +173,12 @@ export interface Barista {
   milkType: Milk | null;
   /** This flat white's ticket says extra hot: the milk gauge's target follows it (68–74 °C). */
   extraHot: boolean;
+  /** Latte art this drink's ticket asks for: the guide on the coffee and the jug's lift. */
+  art: Art | null;
+  /** One-hand pouring: the jug's height follows the hand until the player sets it. */
+  assist: Assist;
+  /** Leaves, pushes and pull-throughs in this pour. */
+  moves: MoveLog;
   espresso: EspressoState;
   espressoScore: EspressoScore | null;
   steam: SteamState;
@@ -211,6 +221,9 @@ export function createBarista(station: Readonly<StationParams> = BASE_STATION): 
     drink: null,
     milkType: null,
     extraHot: false,
+    art: null,
+    assist: createAssist(),
+    moves: createMoveLog(),
     espresso: createEspresso(),
     espressoScore: null,
     steam: createSteam(),
@@ -280,11 +293,15 @@ export function startDrink(
   out: BaristaEvent[],
   milk: Milk = 'full',
   extraHot = false,
+  art: Art | null = null,
 ): boolean {
   if (b.phase !== 'idle' || b.ready) return false;
   b.drink = type;
   b.milkType = isMilkDrink(type) ? milk : null;
   b.extraHot = isMilkDrink(type) && extraHot;
+  b.art = takesArt(type) ? art : null;
+  b.assist = createAssist();
+  b.moves = createMoveLog();
   b.espresso = createEspresso();
   b.espressoScore = null;
   b.banked = null;
@@ -365,12 +382,17 @@ function finishDrink(b: Barista, now: number, out: BaristaEvent[]): void {
     };
   } else {
     const milk = b.milk ?? milkQuality(b.steam);
+    const pattern = scorePattern(b.pour.foam);
     b.ready = {
       type: b.drink ?? 'flatWhite',
       milkType: b.milkType ?? 'full',
       espresso: esp,
       milk: b.milkScore ?? scoreMilk(milk, RECIPES[b.drink ?? 'flatWhite'].foam),
-      pattern: scorePattern(b.pour.foam),
+      pattern,
+      designs: {
+        tulip: judgeDesign(b.pour.foam, 'tulip', pattern).art,
+        rosetta: judgeDesign(b.pour.foam, 'rosetta', pattern).art,
+      },
       fill: b.pour.fill,
       spill: b.pour.spill,
       water: 0,
@@ -572,8 +594,10 @@ export function stepBarista(
     case 'pour': {
       const c = b.controls;
       applyPourInput(c, b.gate, input);
+      stepAssist(b.assist, c, b.pour, b.pitcher, input, dt, DESIGNS[b.art ?? 'heart'].lift);
       stepPourFrame(b.pour, b.pitcher, c, b.milk ?? milkQuality(b.steam), dt);
       trackPour(b.log, b.pour, b.pitcher);
+      trackMoves(b.moves, b.pour, b.pitcher, dt);
       const p = b.pour;
       const w = b.watch;
       const flowing = pitcherFlow(b.pitcher) > 0;
@@ -593,7 +617,9 @@ export function stepBarista(
       }
       if (!flowing && p.poured > 0) w.idle += dt;
       else w.idle = 0;
-      const full = p.fill >= 0.88 && w.idle >= 1.1;
+      // Poured one-handed, the pull-through ends it (a manual pour goes on to the brim).
+      const cut = b.moves.cuts > 0 && b.assist.mode !== 'manual' && p.fill >= 0.7;
+      const full = (p.fill >= 0.88 || cut) && w.idle >= 1.1;
       const dry = b.pitcher.milk <= 0 && w.idle >= 0.6;
       if (full || dry || (input.next && p.poured > 0) || b.phaseTime > 45) {
         c.holding = false;

@@ -20,6 +20,7 @@ import {
 import { createRng, type Rng } from '../../src/core/rng';
 import { CUSTOMERS, type CustomerId } from '../../src/data/customers';
 import { controlsAt, type TrackKey } from '../../src/sim/latte/demo';
+import { designTrack } from '../../src/sim/latte/designs';
 import { pitcherFlow } from '../../src/sim/latte/pitcher';
 import {
   difficultyScore,
@@ -28,7 +29,7 @@ import {
   type OrderField,
 } from '../../src/sim/listening';
 import { isMilkDrink, RECIPES, type DrinkType } from '../../src/sim/recipes';
-import type { Milk, Order } from '../../src/sim/rush';
+import { artOf, type Milk, type Order } from '../../src/sim/rush';
 
 /** The bot's pour: Gaz's demo as it was in Session A (lift, let go, sweep within 0.3 s). It still
  *  pours a heart with the pull-through cap, bit for bit as before, so `npm run pace` stays
@@ -47,6 +48,12 @@ export const BOT_POUR: readonly TrackKey[] = [
 
 /** When to sink the tip: once the drink's foam is in its zone (a flat white's 0.4, as before). */
 const foamStop = (d: DrinkType | null): number => (d ? RECIPES[d].foam[0] + 0.1 : 0.4);
+
+/** The pour for the art on the ticket: BOT_POUR's heart, or the design's own reference track. */
+const artPour = (o: Order): readonly TrackKey[] => {
+  const art = artOf(o);
+  return art === 'tulip' || art === 'rosetta' ? designTrack(art).keys : BOT_POUR;
+};
 
 /** The same pour for a smaller or bigger cup: the opening fill starts later or earlier. */
 function forCup(track: readonly TrackKey[], d: DrinkType): readonly TrackKey[] {
@@ -204,7 +211,7 @@ export function skillBot(skill: Skill, seed: number): ListenBot {
     handOver: skill.handOver,
     aids: (c) => [...plan(c).aids],
     heard: (c) => plan(c).order,
-    pour: () => (rng.next() < skill.art ? BOT_POUR : BOT_POUR_BLOB),
+    pour: () => (rng.next() < skill.art ? undefined : BOT_POUR_BLOB),
   };
 }
 
@@ -227,8 +234,8 @@ export interface ListenBot {
   overlap?: boolean;
   /** Hand the drink over as soon as the pour is done, instead of waiting for it to settle. */
   handOver?: boolean;
-  /** The pour for this customer's drink, chosen when it is started (default BOT_POUR). */
-  pour?: (c: RushCustomer) => readonly TrackKey[];
+  /** The pour for this customer's drink, chosen when it is started (default: the art on the ticket). */
+  pour?: (c: RushCustomer) => readonly TrackKey[] | undefined;
   seed?: number;
   maxSeconds?: number;
   /** Answer to a shift event on screen (week mode); default its first choice. */
@@ -315,7 +322,7 @@ function stationInput(r: Rush, o: ListenBot, m: Mem, i: RushInput): RushAction |
       const next = queue[0];
       if (!next?.heard || !stepReady(r, o, m, `make:${next.def.id}`)) return null;
       m.target = next;
-      m.track = forCup(o.pour?.(next) ?? BOT_POUR, next.heard.type);
+      m.track = forCup(o.pour?.(next) ?? artPour(next.heard), next.heard.type);
       return { type: 'make', drink: next.heard.type, milk: next.heard.milk ?? 'full' };
     }
     case 'grind':
@@ -360,7 +367,10 @@ function stationInput(r: Rush, o: ListenBot, m: Mem, i: RushInput): RushAction |
       i.holding = k.holding;
       i.heightDelta = k.targetHeight - b.controls.targetHeight;
       // The demo's last move is at 7.6 s; after that, once the stream has stopped, it's done.
-      const done = b.phaseTime - lag > 7.6 && pitcherFlow(b.pitcher) === 0 && b.pour.fill >= 0.88;
+      const done =
+        b.phaseTime - lag > (m.track.at(-1)?.t ?? 7.6) &&
+        pitcherFlow(b.pitcher) === 0 &&
+        b.pour.fill >= 0.88;
       return o.handOver && done ? { type: 'next' } : null;
     }
     case 'ready': {

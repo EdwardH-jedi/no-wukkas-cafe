@@ -6,7 +6,15 @@
 import { atCounter, type Rush, type RushAction, type RushCustomer } from '../core/rush';
 import { cueSpans, LISTEN_COST, MAX_REPEATS, wrongFields, type OrderField } from '../sim/listening';
 import { DRINK_TYPES, isMilkDrink, RECIPES, takesArt } from '../sim/recipes';
-import { MILK_NAME, orderLabel, type DrinkType, type Milk, type Order } from '../sim/rush';
+import {
+  ARTS,
+  MILK_NAME,
+  orderLabel,
+  type Art,
+  type DrinkType,
+  type Milk,
+  type Order,
+} from '../sim/rush';
 import { esc } from './screens';
 
 export interface Pos {
@@ -26,7 +34,7 @@ interface Sel {
   drink: DrinkType | null;
   milk: Milk;
   temp: 'normal' | 'extraHot';
-  heart: 'no' | 'yes';
+  heart: 'no' | Art;
 }
 
 /** A patience cost as the HUD shows it: "−3 s" (nothing when it's free). */
@@ -48,7 +56,7 @@ const FIELD_NAME: Record<OrderField, string> = {
   drink: 'drink',
   milk: 'milk',
   temp: 'temperature',
-  heart: 'heart',
+  heart: 'latte art',
 };
 
 export function marked(
@@ -77,7 +85,7 @@ function missNote(truth: Order, wrong: readonly OrderField[]): string {
         : 'no milk named means full cream',
     );
   if (wrong.includes('temp') && !truth.extraHot) notes.push('nobody said extra hot');
-  if (wrong.includes('heart') && !truth.heart) notes.push('nobody asked for a heart');
+  if (wrong.includes('heart') && !truth.heart) notes.push('nobody asked for art');
   return notes.length ? ` <small>(${esc(notes.join('; '))})</small>` : '';
 }
 
@@ -95,9 +103,9 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
     <div class="row"><span class="k">Drink</span>${DRINK_TYPES.map((d) => opt('drink', d, RECIPES[d].name.charAt(0).toUpperCase() + RECIPES[d].name.slice(1))).join('')}</div>
     <div class="row" data-row="milk"><span class="k">Milk</span>${opt('milk', 'full', 'Full cream')}${opt('milk', 'oat', 'Oat')}${opt('milk', 'soy', 'Soy')}${opt('milk', 'almond', 'Almond')}</div>
     <div class="row" data-row="temp"><span class="k">Temp</span>${opt('temp', 'normal', 'Normal')}${opt('temp', 'extraHot', 'Extra hot')}</div>
-    <div class="row" data-row="heart"><span class="k">Art</span>${opt('heart', 'no', 'No heart')}${opt('heart', 'yes', 'Heart')}</div>
+    <div class="row" data-row="heart"><span class="k">Art</span>${opt('heart', 'no', 'No art')}${ARTS.map((a) => opt('heart', a, a.charAt(0).toUpperCase() + a.slice(1))).join('')}</div>
     <div class="row ask"><button class="opt" data-a="replay" title="Hear it again${touch ? '' : ' (R)'}">↻ Replay${costPill(LISTEN_COST.replay)}</button><button class="opt" data-a="repeat">“Sorry, could you repeat that?” <small class="cost" title="Costs them ${LISTEN_COST.repeat} s of patience"></small></button></div>
-    <div class="row ask"><span class="k">Ask</span><button class="opt" data-q="drink">Drink?</button><button class="opt" data-q="milk">Milk?</button><button class="opt" data-q="temp">Hot?</button><button class="opt" data-q="heart">Heart?</button><small class="cost" title="Each question costs them ${LISTEN_COST.clarify} s of patience">${costLabel(LISTEN_COST.clarify)} each</small></div>
+    <div class="row ask"><span class="k">Ask</span><button class="opt" data-q="drink">Drink?</button><button class="opt" data-q="milk">Milk?</button><button class="opt" data-q="temp">Hot?</button><button class="opt" data-q="heart">Art?</button><small class="cost" title="Each question costs them ${LISTEN_COST.clarify} s of patience">${costLabel(LISTEN_COST.clarify)} each</small></div>
     <div class="asked" aria-live="polite"></div>
     <button class="btn small ring" data-a="ring" disabled>Ring it up${touch ? '' : ' <kbd>Enter</kbd>'}</button>`;
   const fb = document.createElement('div');
@@ -133,7 +141,10 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
           type: sel.drink,
           milk: isMilkDrink(sel.drink) ? sel.milk : null,
           extraHot: isMilkDrink(sel.drink) && sel.temp === 'extraHot',
-          heart: takesArt(sel.drink) && sel.heart === 'yes',
+          heart: takesArt(sel.drink) && sel.heart !== 'no',
+          ...(takesArt(sel.drink) && sel.heart !== 'no' && sel.heart !== 'heart'
+            ? { art: sel.heart }
+            : {}),
         }
       : null;
 

@@ -18,8 +18,10 @@ import {
   stopShot,
 } from '../sim/espresso';
 import type { EspressoScore, EspressoState } from '../sim/espresso';
+import { createAssist, stepAssist, type Assist } from '../sim/latte/assist';
 import { createPourLog, diagnose, trackPour, type Finding, type PourLog } from '../sim/latte/coach';
 import { createPour, type PourState } from '../sim/latte/field';
+import { createMoveLog, trackMoves, type MoveLog } from '../sim/latte/moves';
 import { createDemoPlayer, startDemo, stepDemoPlayer, type DemoPlayer } from '../sim/latte/demo';
 import {
   applyPourInput,
@@ -137,6 +139,10 @@ export interface Trial {
   milk: MilkQuality | null;
   milkScore: MilkScore | null;
   pour: PourState;
+  /** One-hand pouring: the jug's height follows the hand until the player sets it. */
+  assist: Assist;
+  /** Leaves, pushes and pull-throughs in this pour. */
+  moves: MoveLog;
   pitcher: PitcherState;
   controls: PitcherControls;
   /** A button held from before the pour began doesn't pour until let go (no accidental pours). */
@@ -182,6 +188,8 @@ export function createTrial(seed: number): Trial {
     milk: null,
     milkScore: null,
     pour: createPour(),
+    assist: createAssist(),
+    moves: createMoveLog(),
     pitcher: createPitcher(),
     controls: { targetX: 0, targetY: -0.2, targetHeight: HEIGHT_START, holding: false },
     gate: createPourGate(),
@@ -370,6 +378,8 @@ function enter(t: Trial, phase: Phase): void {
 
 function resetPour(t: Trial): void {
   t.pour = createPour();
+  t.assist = createAssist();
+  t.moves = createMoveLog();
   t.pitcher = createPitcher();
   t.controls = {
     targetX: t.pitcher.x,
@@ -658,9 +668,11 @@ function stepDemoPhase(t: Trial, input: TrialInput, dt: number): void {
 function stepPourPhase(t: Trial, input: TrialInput, dt: number): void {
   const c = t.controls;
   applyPourInput(c, t.gate, input);
+  stepAssist(t.assist, c, t.pour, t.pitcher, input, dt);
   const milk = t.milk ?? SILKY_MILK;
   stepPourFrame(t.pour, t.pitcher, c, milk, dt);
   trackPour(t.log, t.pour, t.pitcher);
+  trackMoves(t.moves, t.pour, t.pitcher, dt);
 
   const p = t.pour;
   const w = t.watch;
@@ -683,7 +695,8 @@ function stepPourPhase(t: Trial, input: TrialInput, dt: number): void {
   // When is the cup handed over?
   if (!flowing && p.poured > 0) w.idle += dt;
   else w.idle = 0;
-  const full = p.fill >= 0.88 && w.idle >= 1.1;
+  const cut = t.moves.cuts > 0 && t.assist.mode !== 'manual' && p.fill >= 0.7;
+  const full = (p.fill >= 0.88 || cut) && w.idle >= 1.1;
   const dry = t.pitcher.milk <= 0 && w.idle >= 0.6;
   if (full || dry || input.action === 'next' || t.phaseTime > 45) {
     c.holding = false;

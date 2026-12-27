@@ -29,7 +29,7 @@ export const PHYSICS = {
   source: 0.5,
   /** How much of the pitcher's motion the surface follows near the stream. */
   drag: 1.2,
-  liftDrag: 2.1,
+  liftDrag: 2.2,
   /** Share of its drag a lifted stream keeps once it runs off the white. */
   liftSlip: 0.3,
   /** Forward push from the stream's momentum (+y): foam rolls away from the spout. */
@@ -57,7 +57,7 @@ export const PHYSICS = {
    *  forward or back drags no line. */
   skinSpeed: 1.4,
   /** Seconds after a fresh low push starts during which it still draws the line. */
-  skinFresh: 0.4,
+  skinFresh: 0.46,
   /** Surface tension: soft edges snap back to crisp ones, per second. */
   tension: 9,
 };

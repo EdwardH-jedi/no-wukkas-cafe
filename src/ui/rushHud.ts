@@ -26,7 +26,15 @@ import {
   type ListenStage,
 } from '../sim/listening';
 import { isIced, isMilkDrink } from '../sim/recipes';
-import { DRINK_NAME, LUKEWARM, MELTED, MILK_NAME, orderLabel, type MadeDrink } from '../sim/rush';
+import {
+  artOf,
+  DRINK_NAME,
+  LUKEWARM,
+  MELTED,
+  MILK_NAME,
+  orderLabel,
+  type MadeDrink,
+} from '../sim/rush';
 import { createEventCard, EVENT_KEYS } from './eventCard';
 import { createGauges, MILK_ICON, type GaugeMode } from './gauges';
 import { instruction } from './instructions';
@@ -211,6 +219,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
         drink: c.heard.type,
         milk: c.heard.milk ?? 'full',
         extraHot: c.heard.extraHot,
+        art: artOf(c.heard),
       });
   };
 
