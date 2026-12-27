@@ -277,4 +277,20 @@
   #rbench.pouring .sbWindow {
     display: none;
   }
+  /* …and then beside the ticket, off the cup. */
+  .hudcol > #rbench.pouring {
+    position: fixed;
+    top: calc(62px + env(safe-area-inset-top, 0px));
+    right: 16px;
+    width: 172px;
+  }
+  #rbench.pouring .sbRack,
+  #rbench.pouring .sbDial .w {
+    display: none;
+  }
+  #ui #rbench.pouring .sbDial {
+    flex: 1;
+    justify-content: center;
+    width: auto;
+  }
 }
