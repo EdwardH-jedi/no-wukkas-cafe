@@ -88,7 +88,7 @@ export function createTopChips(root: HTMLElement): TopChips {
         walk.textContent = walkoutText(r, w);
         walkChip.classList.toggle('bad', w > 0);
       }
-      let t = 0;
+      let t = r.bench.cents;
       for (const x of r.records) t += x.tipCents;
       if (t !== cents) {
         cents = t;

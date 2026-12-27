@@ -71,9 +71,9 @@ export function buildShotBench(scene: THREE.Scene): ShotBenchView {
   const shells = inst(
     shellG,
     new THREE.MeshStandardMaterial({
-      color: '#e6f1f2',
+      color: '#f2ece2',
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.2,
       roughness: 0.08,
       side: THREE.DoubleSide,
       depthWrite: false,
@@ -82,7 +82,7 @@ export function buildShotBench(scene: THREE.Scene): ShotBenchView {
   shells.renderOrder = 2;
   const coffeeG = new THREE.CylinderGeometry(GLASS.r - 0.0025, GLASS.base - 0.0015, 1, 18);
   coffeeG.translate(0, 0.5, 0);
-  const coffee = inst(coffeeG, std({ color: '#2b1207', roughness: 0.35 }));
+  const coffee = inst(coffeeG, std({ color: '#5a2a12', roughness: 0.35 }));
   const cremaG = new THREE.CylinderGeometry(GLASS.r - 0.002, GLASS.r - 0.0025, 1, 18);
   cremaG.translate(0, 0.5, 0);
   const crema = inst(cremaG, std({ color: '#ffffff', roughness: 0.5 }));

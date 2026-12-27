@@ -187,6 +187,7 @@ export function createShotBenchHud(
             : '<span class="gl none"></span>';
         }
         glasses.innerHTML = html;
+        glasses.style.setProperty('--cols', String(size > 4 ? 3 : 4));
         glasses.setAttribute('aria-label', `${bench.rack.length} of ${size} shots on the rack`);
         run.textContent = bench.run > 1 ? `×${runMultiplier(bench.run)}` : '';
       }
