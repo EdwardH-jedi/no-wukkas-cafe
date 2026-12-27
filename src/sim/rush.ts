@@ -39,6 +39,8 @@ export interface MadeDrink {
   temp: number;
   /** Game time it was finished. */
   madeAt: number;
+  /** Made with a perfect shot off the rack (sim/bench.ts): a bigger tip. */
+  perfectShot?: boolean;
 }
 
 export type Complaint =

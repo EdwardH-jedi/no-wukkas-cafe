@@ -44,7 +44,7 @@ describe('upgrades at the station', () => {
   it("the save's upgrades reach the machine for a week shift, Endless and a restart", () => {
     const save = { ...newSave({ seed: 7 }), upgrades: ALL };
     const want = stationParams(ALL);
-    expect(want).toEqual({ grindSpeed: 1.4, groupHeads: 2, steamSpeed: 1.3, ticketsShown: 6 });
+    expect(want).toEqual({ grindSpeed: 1.4, shotsPerPull: 2, steamSpeed: 1.3, ticketsShown: 6 });
     const r = createRush(7, 'normal', {}, weekFor(save));
     expect(r.barista.station).toEqual(want);
     expect(createRush(7, 'normal', {}, endlessFor(save)).barista.station).toEqual(want);
@@ -105,6 +105,6 @@ describe('upgrades at the station', () => {
     expect(again.upgrades).toEqual(['secondGroup']);
     const price = UPGRADES.find((u) => u.id === 'secondGroup')?.costCents ?? NaN;
     expect(again.cents).toBe(130_000 - price);
-    expect(weekFor(again).station?.groupHeads).toBe(2);
+    expect(weekFor(again).station?.shotsPerPull).toBe(2);
   });
 });

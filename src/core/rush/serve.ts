@@ -4,6 +4,7 @@
 
 import { answerFor, wrongFields } from '../../sim/listening';
 import { addFrustration } from '../../sim/owner';
+import { PERFECT_TIP } from '../../sim/bench';
 import { evaluateServe, reactionFor, REJECT_PENALTY, type MadeDrink } from '../../sim/rush';
 import { returnReady, takeReady } from '../barista';
 import { eventHandedBack, regularServed } from './events';
@@ -89,6 +90,7 @@ export function serve(r: Rush, key: string): void {
     return;
   }
   c.outcome = 'served';
+  if (drink.perfectShot && result.correct) result.tipCents += PERFECT_TIP;
   c.result = result;
   regularServed(r, c, result.correct);
   setState(c, 'leaving');

@@ -11,6 +11,7 @@
 
 import {
   createEspresso,
+  DOSE_TARGET,
   scoreEspresso,
   SHOT_MAX,
   SHOT_TARGET,
@@ -177,6 +178,8 @@ export interface Barista {
   dispensing: boolean;
   /** The finished drink on the pass, if any. */
   ready: MadeDrink | null;
+  /** This drink's shot came off the rack (sim/bench.ts): no grind, no pull. */
+  banked: { perfect: boolean } | null;
   /** Drinks binned this shift. */
   binned: number;
   /** Click or hold, while a flat white's shot runs. */
@@ -216,6 +219,7 @@ export function createBarista(station: Readonly<StationParams> = BASE_STATION): 
     water: 0,
     dispensing: false,
     ready: null,
+    banked: null,
     binned: 0,
     press: createPress(),
     overlaps: 0,
@@ -271,6 +275,7 @@ export function startDrink(
   b.extraHot = type === 'flatWhite' && extraHot;
   b.espresso = createEspresso();
   b.espressoScore = null;
+  b.banked = null;
   b.steam = createSteam(); // a cold jug: the milk gauge shows during a flat white's shot
   b.milk = null;
   b.milkScore = null;
@@ -278,6 +283,25 @@ export function startDrink(
   b.dispensing = false;
   b.pour = createPour();
   go(b, 'grind', out);
+  return true;
+}
+
+/** Put a shot from the rack in the drink just started: straight to the milk, or for a long black to
+ *  the hot water. Only right after startDrink, before anything has been ground. */
+export function useBankedShot(
+  b: Barista,
+  shot: { espresso: EspressoScore; perfect: boolean },
+  out: BaristaEvent[],
+): boolean {
+  if (b.phase !== 'grind' || b.espresso.dose > 0) return false;
+  const e = b.espresso;
+  e.dose = (DOSE_TARGET[0] + DOSE_TARGET[1]) / 2;
+  e.shotTime = (SHOT_TARGET[0] + SHOT_TARGET[1]) / 2;
+  e.yield = 38;
+  e.done = true;
+  b.espressoScore = shot.espresso;
+  b.banked = { perfect: shot.perfect };
+  go(b, b.drink === 'longBlack' ? 'water' : 'steam', out);
   return true;
 }
 
@@ -340,6 +364,7 @@ function finishDrink(b: Barista, now: number, out: BaristaEvent[]): void {
       madeAt: now,
     };
   }
+  if (b.banked?.perfect) b.ready.perfectShot = true;
   out.push({ type: 'sfx', id: 'clink' });
   out.push({ type: 'ready' });
   go(b, 'ready', out);
@@ -447,7 +472,10 @@ export function stepBarista(
           live('water.overflow');
         }
       }
-      if (wasOn && !b.dispensing && b.water > 0.05) go(b, 'shot', out);
+      if (wasOn && !b.dispensing && b.water > 0.05) {
+        if (b.banked) finishDrink(b, now, out);
+        else go(b, 'shot', out);
+      }
       break;
     }
     case 'shot':
