@@ -16,6 +16,7 @@ export interface Order {
   milk: 'full' | 'oat' | 'soy' | 'almond' | null;
   extraHot: boolean;
   heart: boolean;
+  art?: 'tulip' | 'rosetta';
 }
 export interface Cust {
   id: string;
@@ -216,7 +217,16 @@ export async function playShift(page: Page, o: BotOptions = {}): Promise<Played>
       const milk = { full: 'Full cream', oat: 'Oat', soy: 'Soy', almond: 'Almond' };
       await click(milk[od.milk ?? 'full']);
       await click(od.extraHot ? 'Extra hot' : 'Normal');
-      if (takesArt(od.type)) await click(od.heart ? 'Heart' : 'No heart');
+      if (takesArt(od.type))
+        await click(
+          !od.heart
+            ? 'No art'
+            : od.art === 'tulip'
+              ? 'Tulip'
+              : od.art === 'rosetta'
+                ? 'Rosetta'
+                : 'Heart',
+        );
     }
     await page.keyboard.press('Enter');
     await until(page, (x) => x.customers.find((k) => k.key === c.key)?.state !== 'deciding', 8000);

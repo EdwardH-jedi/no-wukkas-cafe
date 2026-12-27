@@ -28,7 +28,13 @@ interface Cust {
   id: string;
   state: string;
   ticket: number | null;
-  order: { type: string; milk: string | null; extraHot: boolean; heart: boolean };
+  order: {
+    type: string;
+    milk: string | null;
+    extraHot: boolean;
+    heart: boolean;
+    art?: 'tulip' | 'rosetta';
+  };
   heard: Cust['order'] | null;
   listen: { replays: number; repeats: number; questions: number; clarified: string[] };
 }
@@ -226,7 +232,9 @@ async function ringUp(page: Page, o: Cust['order']): Promise<void> {
       { full: 'Full cream', oat: 'Oat', soy: 'Soy', almond: 'Almond' }[o.milk ?? 'full'] ?? '',
     );
     await click(o.extraHot ? 'Extra hot' : 'Normal');
-    await click(o.heart ? 'Heart' : 'No heart');
+    await click(
+      !o.heart ? 'No art' : o.art === 'tulip' ? 'Tulip' : o.art === 'rosetta' ? 'Rosetta' : 'Heart',
+    );
   }
   await page.keyboard.press('Enter');
 }

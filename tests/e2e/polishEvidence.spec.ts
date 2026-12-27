@@ -157,7 +157,15 @@ test.describe('Phase 1.5 evidence', () => {
             { full: 'Full cream', oat: 'Oat', soy: 'Soy', almond: 'Almond' }[order.milk ?? 'full'],
           );
           await click(order.extraHot ? 'Extra hot' : 'Normal');
-          await click(order.heart ? 'Heart' : 'No heart');
+          await click(
+            !order.heart
+              ? 'No art'
+              : order.art === 'tulip'
+                ? 'Tulip'
+                : order.art === 'rosetta'
+                  ? 'Rosetta'
+                  : 'Heart',
+          );
         }
         await page.keyboard.press('Enter');
         await until(

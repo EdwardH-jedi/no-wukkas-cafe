@@ -246,7 +246,7 @@
   }
 }
 /* Short laptops: the list tightens before the screen has to scroll. */
-@media (min-width: 760px) and (max-height: 700px) {
+@media (min-width: 760px) and (max-height: 800px) {
   .titleHead h1 {
     font-size: 40px;
     white-space: nowrap;
