@@ -33,6 +33,9 @@ export interface GenerateOptions {
   speakers: readonly CustomerId[];
   /** Latte art they may ask for besides a heart (default: none). */
   arts?: readonly Exclude<Art, 'heart'>[];
+  /** An art crowd: the chance a drink that takes art is asked for with some, in place of the
+   *  difficulty's own, and a menu that leans towards those drinks. */
+  artShare?: number;
 }
 
 /** How a difficulty shapes the orders (chances are per order). */
@@ -229,9 +232,16 @@ export function generateOrders(seed: number, o: GenerateOptions): OrderSpec[] {
   const drinks = o.unlockedDrinks.filter(isPlayable);
   if (drinks.length === 0 || o.speakers.length === 0) return [];
   const rng = createRng(shiftSeed(seed, o.shiftIndex));
-  const mix = ORDER_MIX[o.difficulty];
+  const base = ORDER_MIX[o.difficulty];
+  const mix =
+    o.artShare === undefined
+      ? base
+      : { ...base, heart: o.artShare, maxMods: Math.max(base.maxMods, 2) };
+  const menu =
+    o.artShare === undefined ? drinks : [...drinks, ...drinks.filter((d) => takesArt(d))];
   // The curated lines only know flat whites and long blacks: the longer the menu, the fewer of them.
-  const curatedShare = mix.curated * Math.min(1, (2 / drinks.length) ** 2);
+  const curatedShare =
+    o.artShare !== undefined ? 0 : mix.curated * Math.min(1, (2 / drinks.length) ** 2);
   const tiers = DIFFICULTY[o.difficulty].tiers;
   const used = new Set<string>();
   const out: OrderSpec[] = [];
@@ -240,7 +250,7 @@ export function generateOrders(seed: number, o: GenerateOptions): OrderSpec[] {
     const curated =
       rng.next() < curatedShare ? pickCurated(speaker, drinks, tiers, used, rng) : null;
     const id = `gen-${seed >>> 0}-${o.shiftIndex}-${i}`;
-    const spec = curated ?? generateOne(id, speaker, drinks, tiers, mix, used, rng, o.arts ?? []);
+    const spec = curated ?? generateOne(id, speaker, menu, tiers, mix, used, rng, o.arts ?? []);
     used.add(spec.text);
     out.push(spec);
   }

@@ -15,7 +15,7 @@ import {
   type CustomerId,
 } from '../../data/customers';
 import { ENDLESS_INTRO, RUSH_INTRO, WEEK_INTRO } from '../../data/ownerLines';
-import { PATIENCE_SCALE } from '../../data/week';
+import { FULL_MENU_ART, PATIENCE_SCALE } from '../../data/week';
 import { normaliseOrder, pickOrder, type Difficulty } from '../../sim/listening';
 import { generateOrders } from '../../sim/listening/generate';
 import { createOwner, endLines, type LineDef } from '../../sim/owner';
@@ -141,6 +141,8 @@ function weekVisits(
     count: endless ? ENDLESS_BATCH : d.customers,
     unlockedDrinks: week.unlockedDrinks,
     arts: artsFor(week, difficulty),
+    // The full café is where the pouring is: most cups that can carry a design are asked to.
+    ...(week.fullMenu ? { artShare: FULL_MENU_ART } : {}),
     // In cast order, cycled. Endless Rush has everyone; the week has its rotation (Kenji is
     // Endless only for now, data/customers.ts).
     speakers: (endless ? CUSTOMERS : WEEK_CUSTOMERS).map((c) => c.id),
