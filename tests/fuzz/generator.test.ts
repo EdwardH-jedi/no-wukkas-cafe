@@ -260,10 +260,7 @@ function checkSpec(o: OrderSpec, i: number, seed: number, g: GenerateOptions): s
     if (o.change.atSeconds !== 0) bad(`change at ${o.change.atSeconds} s`);
     if (o.change.patch.type === o.order.type) bad('changed to the same drink');
     if (first && o.change.patch.type) {
-      const want = coreKey(
-        o.change.patch.type,
-        isMilkDrink(o.change.patch.type) ? 'full' : null,
-      );
+      const want = coreKey(o.change.patch.type, isMilkDrink(o.change.patch.type) ? 'full' : null);
       if (first.key !== want) bad(`first said ${first.key}, patch says ${want}`);
     }
     if (o.change.transcript !== `make that ${final.text}`)

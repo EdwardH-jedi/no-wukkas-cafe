@@ -34,7 +34,7 @@ import {
   SEGMENT_MANIFEST,
 } from './voice-node.ts';
 
-const { voiceScript } = await import('../src/data/voice/script.ts');
+const { awaitingRender, voiceScript } = await import('../src/data/voice/script.ts');
 const { VOICE_PROFILES } = await import('../src/data/voice/profiles.ts');
 const { summarise, validateManifest } = await import('../src/data/voice/validate.ts');
 const { SEGMENT_INVENTORY } = await import('../src/data/voice/segments.ts');
@@ -56,6 +56,11 @@ const issues: Found[] = validateManifest(m, {
   profiles: VOICE_PROFILES,
   release,
 });
+// Lines written since the last recording session play as browser speech until they're rendered:
+// a warning while developing, still an error with --release.
+if (!release)
+  for (const i of issues)
+    if (i.code === 'missing-clip' && awaitingRender('', i.message)) i.level = 'warn';
 const sm = readSegmentManifest();
 const segIssues: Found[] = validateSegmentManifest(sm, {
   inventory: SEGMENT_INVENTORY,
