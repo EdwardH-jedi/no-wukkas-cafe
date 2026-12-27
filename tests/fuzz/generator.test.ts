@@ -22,6 +22,7 @@ import {
 } from '../../src/sim/listening';
 import { generateOrders, ORDER_MIX, type GenerateOptions } from '../../src/sim/listening/generate';
 import { coreKey, type CoreKey } from '../../src/sim/listening/phrase';
+import { isMilkDrink } from '../../src/sim/recipes';
 import type { Milk } from '../../src/sim/rush';
 
 /** 500 seeds, spread over the whole u32 range (0 and 2^32 - 1 included). */
@@ -144,8 +145,8 @@ function checkSpec(o: OrderSpec, i: number, seed: number, g: GenerateOptions): s
   if (!drinks.includes(o.order.type)) bad(`drink ${o.order.type} is not on the menu`);
   if (typeof o.order.extraHot !== 'boolean' || typeof o.order.heart !== 'boolean')
     bad('extraHot/heart are not booleans');
-  if (o.order.type === 'flatWhite' && !MILKS.includes(n.milk as Milk)) bad(`milk ${n.milk}`);
-  if (o.order.type === 'longBlack' && (n.milk !== null || n.extraHot || n.heart))
+  if (isMilkDrink(o.order.type) && !MILKS.includes(n.milk as Milk)) bad(`milk ${n.milk}`);
+  if (!isMilkDrink(o.order.type) && (n.milk !== null || n.extraHot || n.heart))
     bad('a long black with milk, temperature or a heart');
 
   // Difficulty fields.
@@ -165,7 +166,7 @@ function checkSpec(o: OrderSpec, i: number, seed: number, g: GenerateOptions): s
     if (cue !== undefined && (cue.length === 0 || !lower.includes(cue.toLowerCase())))
       bad(`cue ${f} "${cue}" is not in the words`);
   }
-  if (n.type === 'flatWhite' && n.milk !== 'full' && !o.cues.milk) bad('alt milk never said');
+  if (isMilkDrink(n.type) && n.milk !== 'full' && !o.cues.milk) bad('alt milk never said');
   if (n.extraHot && !o.cues.temp) bad('extra hot never said');
   if (n.heart && !o.cues.heart) bad('heart never said');
 
@@ -245,7 +246,7 @@ function checkSpec(o: OrderSpec, i: number, seed: number, g: GenerateOptions): s
   if ((count('heart') === 1) !== o.order.heart) bad('heart said ⇎ ticket heart');
   if ((o.cues.temp !== undefined) !== o.order.extraHot) bad('temp cue ⇎ extra hot');
   if ((o.cues.heart !== undefined) !== o.order.heart) bad('heart cue ⇎ heart');
-  const altMilk = o.order.type === 'flatWhite' && o.order.milk !== 'full';
+  const altMilk = isMilkDrink(o.order.type) && o.order.milk !== 'full';
   if ((o.cues.milk !== undefined) !== altMilk) bad('milk cue ⇎ alternative milk');
 
   // A change of mind: "<first drink>, actually, make that <the ticket's drink>".
@@ -259,10 +260,7 @@ function checkSpec(o: OrderSpec, i: number, seed: number, g: GenerateOptions): s
     if (o.change.atSeconds !== 0) bad(`change at ${o.change.atSeconds} s`);
     if (o.change.patch.type === o.order.type) bad('changed to the same drink');
     if (first && o.change.patch.type) {
-      const want = coreKey(
-        o.change.patch.type,
-        o.change.patch.type === 'flatWhite' ? 'full' : null,
-      );
+      const want = coreKey(o.change.patch.type, isMilkDrink(o.change.patch.type) ? 'full' : null);
       if (first.key !== want) bad(`first said ${first.key}, patch says ${want}`);
     }
     if (o.change.transcript !== `make that ${final.text}`)

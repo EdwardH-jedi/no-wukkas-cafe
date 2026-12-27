@@ -9,7 +9,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAST } from '../../src/data/voice/casting';
+import { dialogueId } from '../../src/data/voice/ids';
 import { segmentFile, type SegmentClip, type VoiceManifest } from '../../src/data/voice/manifest';
+import { voiceScript } from '../../src/data/voice/script';
 import { SEGMENT_INVENTORY } from '../../src/data/voice/segments';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -151,9 +153,25 @@ describe('npm run release:check: the per-speaker summary', () => {
   const committed = JSON.parse(
     readFileSync(join(root, 'src/data/voice/manifest.json'), 'utf8'),
   ) as VoiceManifest;
+  // Her lines still awaiting a render get a clip here too: one row has to be complete.
+  const pattern = committed.clips.find((c) => c.characterId === 'karen')!;
+  const listed = new Set(committed.clips.map((c) => c.dialogueId));
+  const rendered = voiceScript()
+    .filter((l) => l.speaker === 'karen')
+    .map((l) => ({ l, id: dialogueId(l.speaker, l.text, l.delivery) }))
+    .filter(({ id }) => !listed.has(id))
+    .map(({ l, id }) => ({
+      ...pattern,
+      dialogueId: id,
+      key: l.key,
+      delivery: l.delivery ?? 'normal',
+      transcript: l.text,
+      duration: l.text.split(' ').length / 2.5,
+      file: `assets/voice/karen/${id.split(':')[1]}.mp3`,
+    }));
   const manifest: VoiceManifest = {
     ...committed,
-    clips: committed.clips.map((c) =>
+    clips: [...committed.clips, ...rendered].map((c) =>
       c.characterId === 'karen'
         ? {
             ...c,

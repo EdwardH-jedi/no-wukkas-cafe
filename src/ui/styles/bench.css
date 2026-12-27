@@ -272,4 +272,9 @@
     margin: -6px -8px 6px;
     padding: 5px 8px 8px;
   }
+  /* The pour has the screen: the dials stay only while a shot is running. */
+  #rbench.pouring:not(.busy),
+  #rbench.pouring .sbWindow {
+    display: none;
+  }
 }

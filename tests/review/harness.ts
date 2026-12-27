@@ -398,6 +398,8 @@ export function createHarness(o: HarnessOptions = {}): Harness {
     camera,
     rig: { camera, update: noop, resize: noop },
     station,
+    shotBench: { update: noop, dispose: noop },
+    benchPress: 0,
     owner,
     crowd: { clear: noop, react: noop, update: noop, registerPos: () => false, count: 0 },
     ibisView: { update: noop, position: new THREE.Vector3() },
