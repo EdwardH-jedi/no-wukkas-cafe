@@ -13,7 +13,7 @@
 }
 .ticket {
   position: relative;
-  width: 156px;
+  width: 172px;
   background: var(--paper);
   color: var(--paper-ink);
   font-variant-numeric: tabular-nums;
@@ -70,7 +70,7 @@
     repeating-linear-gradient(-45deg, transparent 0 4px, rgba(0, 0, 0, 0.3) 4px 6px);
 }
 .ticket .tp i.bad {
-  background: var(--bad-ink, var(--flag))
+  background: var(--bad-ink, var(--red))
     repeating-linear-gradient(-45deg, transparent 0 2px, rgba(255, 255, 255, 0.45) 2px 3px);
 }
 /* After a misheard hand-back: the corrected fields marked on the ticket, and what was rung up

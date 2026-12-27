@@ -84,7 +84,7 @@
 }
 .bandTag.disaster,
 .bandTag.invalid {
-  background: var(--bad-ink, var(--flag));
+  background: var(--bad-ink, #b32b14);
 }
 /* Small light text on the tag: the palette's darker yellow-brown keeps it readable (5.2:1). */
 html[data-palette='cb'] .bandTag.almost {
@@ -200,7 +200,7 @@ html[data-palette='cb'] .bandTag.almost {
   color: var(--bad-ink, #a3321f);
 }
 .stamp.disaster {
-  color: var(--bad-ink, var(--flag));
+  color: var(--bad-ink, #b32b14);
 }
 .verdictCard .attempts {
   display: flex;

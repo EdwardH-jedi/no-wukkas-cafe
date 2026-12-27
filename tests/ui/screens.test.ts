@@ -42,17 +42,17 @@ describe('Day 1 result card', () => {
 describe('title screen', () => {
   const acts = (html: string) => [...html.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]);
 
-  it('has a Scores button between practice and settings', () => {
+  it('has a Scores button before settings', () => {
     const all = acts(titleHtml(false, null));
-    expect(all.slice(-3)).toEqual(['practice', 'scores', 'settings']);
+    expect(all.slice(-3)).toEqual(['endless', 'scores', 'settings']);
     expect(titleHtml(false, null)).toContain('aria-label="Scores"');
   });
 
-  it('leads with the listening challenge and Day 1, then every other mode', () => {
+  it('leads with the listening challenge, Day 1 and latte art, then every other mode', () => {
     const html = titleHtml(false, null);
     const [lead, more] = html.split('class="more"') as [string, string];
-    expect(acts(lead)).toEqual(['listen', 'start']);
-    expect(acts(more)).toEqual(['day2', 'shifts', 'endless', 'practice', 'scores', 'settings']);
+    expect(acts(lead)).toEqual(['listen', 'start', 'practice']);
+    expect(acts(more)).toEqual(['day2', 'shifts', 'endless', 'scores', 'settings']);
     expect(lead).toContain('Can you understand this order?');
     // A plain link on the same address, so it also opens in a new tab.
     expect(lead).toMatch(/<a [^>]*href="\?listen"[^>]*data-act="listen"/);
