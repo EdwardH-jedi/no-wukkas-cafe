@@ -415,7 +415,16 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
 }
 
 /* ---------- the register: buttons you can hit without looking ---------- */
-@media (min-width: 721px) {
+/* When the panel has to scroll, the button that sends the order stays in view. */
+#pos .ring {
+  position: sticky;
+  bottom: 0;
+}
+#ui #pos .ring:disabled {
+  background: #25392f;
+  opacity: 1;
+}
+@media (min-width: 721px) and (min-height: 740px) {
   #pos {
     width: 372px;
     padding: 16px 18px 18px;
