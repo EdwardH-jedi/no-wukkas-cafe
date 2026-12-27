@@ -29,8 +29,8 @@ describe('dailyChallenge', () => {
     expect(ids('2026-12-22')).toMatchInlineSnapshot(`
       [
         "beryl.3",
-        "mei.5",
-        "dazza.4",
+        "mei.6",
+        "kenji.7",
       ]
     `);
   });

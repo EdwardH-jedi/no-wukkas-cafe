@@ -1,5 +1,7 @@
 // Determinism guard for Day 2: the full event log, shift summary and listening records of seven
-// seeded headless shifts, hashed. Recorded on origin/main's Day 2 (first-shift pacing) after the rush.ts split; any
+// seeded headless shifts, hashed. Recorded on origin/main's Day 2 (first-shift pacing) after the
+// rush.ts split, and re-recorded on 2026-12-27 for the finer milk grid (in the normal shift only
+// the cups' quality moved, by 0.003; the idle shift, which pours nothing, kept its hash). Any
 // behaviour change in the rush machine changes a hash. If a change is intended, re-record.
 
 import { createHash } from 'node:crypto';
@@ -42,13 +44,13 @@ describe('rush trace', () => {
     const hashes = Object.fromEntries(Object.entries(PROFILES).map(([k, o]) => [k, trace(o)]));
     expect(hashes).toMatchInlineSnapshot(`
       {
-        "aids": "dbbb564067f0e0c74eb796726e3686f27618ada8",
-        "easy": "f4065c58885c4122e4c40ca5652e86af91f89348",
-        "hard": "884d6e217f4bd585a5f9b6978bc98a006cf38905",
-        "hurry": "d975462d381d8b61e57311db657d280d7a302bff",
+        "aids": "af1f21e1c65db0b3d642e120e8af76797a815f96",
+        "easy": "231e70b56532b7ebc44680097f2c4f6281cc58ce",
+        "hard": "92f388b235a5c0c729fb2265cbd1e0fbc0a87a50",
+        "hurry": "e20e2e88d69aee9caaecee2da20f3ced721b3735",
         "idle": "90a50992c8d385091bb9c22a3e4455d5d9b93c2f",
-        "misheard": "9cb0c12941833c576d9f797b618c271d93ddf528",
-        "normal": "c565b78d766c5ba56ecd8392abd023854b279cd1",
+        "misheard": "f62bad7cdedff94e1a77474309a27aaad0e89094",
+        "normal": "21b2b99fe92ac1c452baa25bed6b02b65fa17e33",
       }
     `);
   });
