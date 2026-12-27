@@ -6,7 +6,7 @@ import { createRush } from '../../src/core/rush';
 import { serve } from '../../src/core/rush/serve';
 import { createSaveStore } from '../../src/core/save/storage';
 import { finishShift, weekFor } from '../../src/core/week/session';
-import { CUSTOMERS, STORY_AT } from '../../src/data/customers';
+import { STORY_AT, WEEK_CUSTOMERS } from '../../src/data/customers';
 import { newSave } from '../../src/sim/contracts/save';
 import { beatsCrossed, shiftBeats } from '../../src/sim/story';
 import { drinkFor } from '../review/leftCustomerSilent';
@@ -67,7 +67,7 @@ describe('shiftBeats', () => {
 
 describe('story data', () => {
   it('every regular but Karen has one line per threshold', () => {
-    for (const c of CUSTOMERS)
+    for (const c of WEEK_CUSTOMERS)
       expect(c.story?.length ?? 0, c.id).toBe(c.id === 'karen' ? 0 : STORY_AT.length);
   });
 });

@@ -49,7 +49,7 @@ const DAY_1: Mode = {
 const POUR: Mode = {
   act: 'practice',
   name: 'Latte art practice',
-  sub: 'No customers, no clock. Just pour.',
+  sub: 'Hearts, tulips, rosettas, swans. Then the throwdown.',
 };
 
 /** The whole game at once, nothing to unlock. */

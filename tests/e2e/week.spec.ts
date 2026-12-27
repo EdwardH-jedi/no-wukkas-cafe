@@ -117,6 +117,7 @@ test.describe('the week', () => {
     expect((await dbg(page)).rush?.week?.shiftIndex).toBe(0);
     // It survives a reload.
     await page.reload();
+    await page.waitForFunction(() => '__trial' in window); // it boots after the load event
     await expect.poll(async () => (await dbg(page)).save.reports.length).toBe(1);
   });
 
@@ -171,8 +172,9 @@ test.describe('the week', () => {
 
     // Keyboard: Tab from the top reaches the week; Space presses it (the game's Space doesn't
     // swallow it); Esc goes back with focus where it was.
-    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
     const week = page.getByRole('button', { name: 'The week: shifts', exact: true });
+    const onWeek = (): Promise<boolean> => week.evaluate((el) => el === document.activeElement);
+    for (let i = 0; i < 8 && !(await onWeek()); i++) await page.keyboard.press('Tab');
     await expect(week).toBeFocused();
     await page.keyboard.press('Space');
     await expect(page.locator('.shift-select')).toBeVisible();

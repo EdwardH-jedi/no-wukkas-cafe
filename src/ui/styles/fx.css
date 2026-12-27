@@ -499,6 +499,12 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
     max-width: calc(100vw - 468px);
   }
 }
+/* Beside an open register there's no room next to the tickets, so the ibis hint goes under them. */
+@media (min-width: 721px) {
+  #ui:has(#pos:not(.hide)) > #ibisHint {
+    top: calc(232px + env(safe-area-inset-top, 0px));
+  }
+}
 /* Narrower windows: the order's instruction reaches the pass's place, so the pass sits above it. */
 @media (min-width: 721px) and (max-width: 1240px) {
   :has(> #pos:not(.hide)) > #pass {
@@ -528,6 +534,17 @@ html[data-palette='cb'] .gauge:not(:has(.vlabels)):has(.tag.bad) {
     font-size: 17px;
   }
 }
+/* ---------- latte art: the designs read over anything behind them ---------- */
+#ui #ppick .dcard:not([aria-pressed='true']) {
+  background: var(--glass2);
+}
+#ui #ppick .dcard:not([aria-pressed='true']):hover {
+  background: #1f3a2f;
+}
+#ppick .pnote {
+  background: var(--glass2);
+}
+
 /* ---------- something's come up: a note on white, two equal answers ---------- */
 #revent {
   background: var(--paper);
