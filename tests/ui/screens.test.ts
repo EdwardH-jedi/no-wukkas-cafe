@@ -48,10 +48,10 @@ describe('title screen', () => {
     expect(titleHtml(false, null)).toContain('aria-label="Scores"');
   });
 
-  it('leads with the listening challenge, Day 1 and latte art, then every other mode', () => {
+  it('leads with the listening challenge, Day 1, the full café and latte art, then every other mode', () => {
     const html = titleHtml(false, null);
     const [lead, more] = html.split('class="more"') as [string, string];
-    expect(acts(lead)).toEqual(['listen', 'start', 'practice']);
+    expect(acts(lead)).toEqual(['listen', 'start', 'fullCafe', 'practice']);
     expect(acts(more)).toEqual(['day2', 'shifts', 'endless', 'scores', 'settings']);
     expect(lead).toContain('Can you understand this order?');
     // A plain link on the same address, so it also opens in a new tab.
