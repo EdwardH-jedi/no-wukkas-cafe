@@ -42,6 +42,10 @@ export const FAULT_TEXT: Record<Fault, { label: string; tip: string }> = {
     tip: 'Let go of the button as the cup reaches the brim. The jug keeps dribbling for a moment.',
   },
   spill: { label: 'Spilled', tip: 'Keep the spout inside the rim.' },
+  shortCup: {
+    label: 'Short cup, capped at 59',
+    tip: 'Pour high until the cup is over 60% full, then drop low for the heart.',
+  },
   underfilled: { label: 'Not full', tip: 'Fill to the brim. A flat white goes right to the top.' },
   milkCold: { label: 'Milk too cold', tip: 'Keep steaming until the thermometer hits 55–65 °C.' },
   milkHot: { label: 'Milk too hot', tip: 'Close the valve at 60 °C. It keeps climbing a little.' },
@@ -67,7 +71,7 @@ export const FAULT_TEXT: Record<Fault, { label: string; tip: string }> = {
 export const INVALID_TEXT: Record<InvalidReason, string> = {
   nothingPoured: 'Nothing poured. Doesn’t count.',
   mostlySpilled: 'Mostly spilled. Doesn’t count.',
-  halfEmpty: 'Cup under 60% full. Doesn’t count.',
+  halfEmpty: 'Cup barely a third full. Doesn’t count.',
 };
 
 export const BAND_TEXT = {

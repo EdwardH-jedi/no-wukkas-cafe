@@ -4,6 +4,7 @@ import {
   bandFor,
   bestValidIndex,
   scoreAttempt,
+  SHORT_CUP_CAP,
   trialOutcome,
   type AttemptResult,
 } from '../../src/sim/attempt';
@@ -70,7 +71,35 @@ describe('scoreAttempt', () => {
     expect(scoreAttempt(pattern(), { ...pourOk, spill: 0.5 }, milk, esp).invalid).toBe(
       'mostlySpilled',
     );
-    expect(scoreAttempt(pattern(), { ...pourOk, fill: 0.5 }, milk, esp).invalid).toBe('halfEmpty');
+    expect(scoreAttempt(pattern(), { ...pourOk, fill: 0.3 }, milk, esp).invalid).toBe('halfEmpty');
+  });
+
+  // Playtest 2026-12-08: a first-timer's three cups at 36–40 points, all under 60% full, voided
+  // the trial and ended it in "Disaster". A short cup now counts, but can't pass.
+  it('judges a short cup but caps it below a passing band', () => {
+    const r = scoreAttempt(pattern({ art: 1 }), { ...pourOk, fill: 0.5 }, milk, esp);
+    expect(r.valid).toBe(true);
+    expect(r.invalid).toBeNull();
+    expect(r.total).toBe(SHORT_CUP_CAP);
+    expect(r.band).toBe('failed');
+    expect(r.faults[0]).toBe('shortCup');
+    expect(r.faults).not.toContain('underfilled');
+    const low = scoreAttempt(pattern({ art: 0.3 }), { ...pourOk, fill: 0.5 }, milk, esp);
+    expect(low.total).toBeLessThan(SHORT_CUP_CAP);
+    const full = scoreAttempt(pattern({ art: 1 }), { ...pourOk, fill: 0.8 }, milk, esp);
+    expect(full.faults).toContain('underfilled');
+    expect(full.faults).not.toContain('shortCup');
+  });
+
+  it('turns three short first-timer cups into a failed trial, not a disaster', () => {
+    const short = { ...pourOk, fill: 0.5 };
+    const results = [0.2, 0.25, 0.22].map((art) =>
+      scoreAttempt(pattern({ art, heartness: 0.2 }), short, { ...milk, total: 0.6 }, esp),
+    );
+    for (const r of results) expect(r.total).toBeGreaterThanOrEqual(25);
+    const o = trialOutcome(results);
+    expect(o.band).toBe('failed');
+    expect(o.bestIndex).toBe(1);
   });
 
   it('lists the worst fault first', () => {

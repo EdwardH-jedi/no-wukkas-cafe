@@ -493,6 +493,13 @@ Source: `docs/reviews/2026-10-17-main-1a54a00.md` (its ten red tests were the ac
       an entry filed under another board's key (`src/sim/scores.ts`).
 - [x] 6.18 P2 F3 the scores store keeps its last good read when storage starts failing, so a worse run never
       becomes the session's best (`src/core/save/scores.ts`).
+- Playtest 2026-12-08 (AI first-impressions pass on 2029744, `fix/playtest-hud-day1-pour`):
+- [x] 6.19 Rush: the register no longer covers the shot timer / milk gauge; while it is open on desktop the gauge
+      column steps left of it (`styles/rush.css`). E2E phoneHud "the shot timer stays clear of the desktop register".
+- [x] 6.20 Day 1: a cup 35–60% full is judged (capped at 59, fault `shortCup`) instead of voiding the attempt; only
+      under 35% doesn't count (`sim/attempt.ts`). Three short first-timer cups now give "Failed trial", not "Disaster".
+- [x] 6.21 Pour view: textured rubber bar mat (36 × 28 cm) instead of a black slab; ghost jug fades closer to the
+      spout; a puddle on the mat sits on top of it (`world/cafe.ts`, `world/station.ts`).
 - [ ] (playtest fixes, filled from Phase 5)
 - Evidence:
   - Unit: `npm run typecheck && npm run lint && npm test` at ef9071d → exit 0, `Test Files  96 passed (96)` ·

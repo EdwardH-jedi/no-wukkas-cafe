@@ -389,10 +389,9 @@ export function counterTop(b: Builders): void {
 
 /** The pour mat: ribbed rubber. The tops of the ribs are where LAYOUT.cup stands. */
 export function pourMat(b: Builders, x: number, z: number): void {
-  const w = 0.27;
-  const d = 0.21;
+  const { w, d } = POUR_MAT;
   b.props.box(w, 0.004, d, PAINT.rubber, x, CT + 0.002, z);
-  for (let i = 0; i < 23; i++)
+  for (let i = 0; i < Math.floor((w - 0.02) / 0.011); i++)
     b.props.box(0.005, 0.004, d - 0.02, PAINT.rubber, x - w / 2 + 0.014 + i * 0.011, CT + 0.006, z);
   for (const s of [-1, 1]) {
     b.props.box(w, 0.009, 0.007, PAINT.rubber, x, CT + 0.0045, z + s * (d / 2 - 0.0035));
