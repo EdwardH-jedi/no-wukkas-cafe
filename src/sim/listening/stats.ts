@@ -3,7 +3,8 @@
 // was heard right (a wrong drink trumps the rest, as in wrongFields()).
 
 import { diffTickets, type TicketField } from '../contracts/ticket';
-import { normaliseOrder, ORDER_FIELDS, type ListenRecord } from '../listening';
+import { isMilkDrink } from '../recipes';
+import { ORDER_FIELDS, type ListenRecord } from '../listening';
 
 export interface FieldAccuracy {
   /** Orders where this field could be heard right or wrong. */
@@ -23,7 +24,7 @@ export function accuracyByField(
     const wrong = diffTickets(r.truth, r.heard).map((d) => d.field);
     out.drink.total++;
     if (!wrong.includes('drink')) out.drink.correct++;
-    if (wrong.includes('drink') || normaliseOrder(r.truth).type !== 'flatWhite') continue;
+    if (wrong.includes('drink') || !isMilkDrink(r.truth.type)) continue;
     for (const f of ['milk', 'temp', 'heart'] as const) {
       out[f].total++;
       if (!wrong.includes(f)) out[f].correct++;

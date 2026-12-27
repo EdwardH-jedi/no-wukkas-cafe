@@ -4,6 +4,7 @@
 
 import type { Rush, RushCustomer } from '../core/rush';
 import { wrongFields, type OrderField } from '../sim/listening';
+import { isMilkDrink, takesArt } from '../sim/recipes';
 import { DRINK_NAME, EXTRA_HOT, MILK_NAME, orderLabel, type Order } from '../sim/rush';
 import { MILK_ICON } from './gauges';
 import { esc } from './screens';
@@ -52,7 +53,7 @@ export function ticketWho(r: Rush, c: RushCustomer): { name: string; tag: string
 /** How one field of an order reads on a ticket, defaults included ("full cream", "no heart"). */
 export function fieldText(o: Order, f: OrderField): string {
   if (f === 'drink') return DRINK_NAME[o.type];
-  if (o.type !== 'flatWhite') return 'none';
+  if (!isMilkDrink(o.type)) return 'none';
   if (f === 'milk') return MILK_NAME[o.milk ?? 'full'];
   if (f === 'temp') return o.extraHot ? 'extra hot' : 'normal';
   return o.heart ? 'heart' : 'no heart';
@@ -65,7 +66,7 @@ export function ticketOrderHtml(o: Order, marked: readonly OrderField[]): string
   if (marked.length === 0) return esc(orderLabel(o));
   const m = (f: OrderField, text: string): string =>
     marked.includes(f) ? `<mark>${esc(text)}</mark>` : esc(text);
-  const fw = o.type === 'flatWhite';
+  const fw = isMilkDrink(o.type);
   const drink = DRINK_NAME[o.type];
   const milk = MILK_NAME[o.milk ?? 'full'];
   const showMilk = fw && ((o.milk !== null && o.milk !== 'full') || marked.includes('milk'));
@@ -80,14 +81,14 @@ export function ticketOrderHtml(o: Order, marked: readonly OrderField[]): string
   if (fw && o.extraHot) parts.push(m('temp', `extra hot (${EXTRA_HOT[0]}–${EXTRA_HOT[1]} °C)`));
   else if (fw && marked.includes('temp')) parts.push(m('temp', 'not extra hot'));
   if (fw && o.heart) parts.push(m('heart', 'heart on top'));
-  else if (fw && marked.includes('heart')) parts.push(m('heart', 'no heart'));
+  else if (takesArt(o.type) && marked.includes('heart')) parts.push(m('heart', 'no heart'));
   return parts.join(' · ');
 }
 
 /** A flat white's carton on its ticket: the carton's shape and its name, full cream included, so
  *  the milk never rests on colour or on a word left unsaid (Phase 7). '' for a long black. */
 export function milkLine(o: Order): string {
-  if (o.type !== 'flatWhite') return '';
+  if (!isMilkDrink(o.type)) return '';
   const m = o.milk ?? 'full';
   const name = MILK_NAME[m];
   return `<div class="tk"><i aria-hidden="true">${MILK_ICON[m]}</i> ${esc(name.charAt(0).toUpperCase() + name.slice(1))}</div>`;

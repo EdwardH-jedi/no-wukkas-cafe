@@ -26,6 +26,7 @@ export function createRushFrame(app: App): (r: Rush, dt: number) => void {
     demoEndedAt: -1,
     drink: null,
     water: 0,
+    ice: 0,
     dispensing: false,
   };
   const ownerScene = {
@@ -119,6 +120,7 @@ export function createRushFrame(app: App): (r: Rush, dt: number) => void {
     sv.pitcher = b.pitcher;
     sv.drink = b.drink;
     sv.water = b.water;
+    sv.ice = b.ice;
     sv.dispensing = b.dispensing;
     station.update(sv, dt, viewTime);
     const customerTalking = r.speech.current !== null && r.speech.current.speaker !== 'gaz';

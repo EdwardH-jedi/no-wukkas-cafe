@@ -5,6 +5,7 @@
 import { answerFor, wrongFields } from '../../sim/listening';
 import { addFrustration } from '../../sim/owner';
 import { evaluateServe, reactionFor, REJECT_PENALTY, type MadeDrink } from '../../sim/rush';
+import { aboutDrink, isMilkDrink } from '../../sim/recipes';
 import { returnReady, takeReady } from '../barista';
 import { eventHandedBack, regularServed } from './events';
 import { customerSay, forgetCustomer, gaz, varsFor } from './speech';
@@ -25,7 +26,7 @@ export function fixMisheardTicket(
   const t = c.heard;
   if (!t) return false;
   const matchesTicket =
-    drink.type === t.type && (drink.type !== 'flatWhite' || drink.milkType === (t.milk ?? 'full'));
+    drink.type === t.type && (!isMilkDrink(drink.type) || drink.milkType === (t.milk ?? 'full'));
   if (!matchesTicket || wrongFields(t, c.order).length === 0) return false;
   if (wrongMilk) {
     const text = answerFor(c.def.answers, c.order, 'milk');
@@ -35,6 +36,14 @@ export function fixMisheardTicket(
   r.events.push({ type: 'ticketFixed', customer: c.key });
   gaz(r, 'rush.misheard', 'react', varsFor(c, drink.type));
   return true;
+}
+
+/** "That's not mine, I ordered a …", about the drink they did order. */
+function rejectedLine(c: RushCustomer): string {
+  const { type } = c.order;
+  const { rejected } = c.def.lines;
+  if (type === 'flatWhite' || type === 'longBlack') return rejected[type];
+  return aboutDrink(rejected[isMilkDrink(type) ? 'flatWhite' : 'longBlack'], type);
 }
 
 /** Hand the drink on the pass to the customer with this key. */
@@ -72,7 +81,7 @@ export function serve(r: Rush, key: string): void {
       r,
       c,
       wrongMilk ? `${c.def.id}.rejectedMilk` : `${c.def.id}.rejected`,
-      wrongMilk ? c.def.lines.rejectedMilk : c.def.lines.rejected[c.order.type],
+      wrongMilk ? c.def.lines.rejectedMilk : rejectedLine(c),
       'annoyed',
       'order',
     );

@@ -130,6 +130,7 @@ export function createDebugHandle(app: App) {
         aeration: b.steam.aeration,
         steamDone: b.steam.done,
         water: b.water,
+        ice: b.ice,
         ready: b.ready
           ? { type: b.ready.type, temp: b.ready.temp, milkType: b.ready.milkType }
           : null,

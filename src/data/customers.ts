@@ -5,7 +5,7 @@
 // to a background, and pace, politeness and fluency vary by person, not by accent.
 
 import type { ClarifyAnswers, OrderLine } from '../sim/listening';
-import type { Complaint, DrinkType, Reaction } from '../sim/rush';
+import type { Complaint, Reaction } from '../sim/rush';
 import { CLARIFY_ANSWERS, ORDER_LINES } from './orders';
 
 export type CustomerId = 'dazza' | 'priya' | 'beryl' | 'mei' | 'jiwoo' | 'karen' | 'kenji';
@@ -35,8 +35,9 @@ export interface CustomerLines {
   happy: Record<Reaction, string>;
   /** Drink-neutral: "fine, thanks". */
   okay: string;
-  /** Handed the wrong drink, by what they actually ordered. */
-  rejected: Record<DrinkType, string>;
+  /** Handed the wrong drink, by what they actually ordered (the other drinks on the menu are said
+   *  the same way: sim/recipes.ts aboutDrink). */
+  rejected: Record<'flatWhite' | 'longBlack', string>;
   /** Handed a flat white with the wrong milk. */
   rejectedMilk: string;
   walkout: string;

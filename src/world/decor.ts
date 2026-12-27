@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { CT } from './layout';
+import { CT, POUR_MAT } from './layout';
 import { decoRng as R, StaticBuilder, std } from './util';
 
 export const PAINT = {

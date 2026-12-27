@@ -67,7 +67,7 @@ const shotFor = (p: string, phaseTime: number): Shot => {
   // Inspection: a close look at the cup in Gaz's hands, then pull back for his reaction.
   if (p === 'inspect') return phaseTime < 2.3 ? 'closeUp' : 'inspect';
   // Day 2: the hot water is poured at the machine; the shift summary faces Gaz.
-  if (p === 'water') return 'shot';
+  if (p === 'water' || p === 'ice') return 'shot';
   if (p === 'summary' || p === 'wrapup') return 'verdict';
   return SHOTS.has(p) ? (p as Shot) : 'service';
 };

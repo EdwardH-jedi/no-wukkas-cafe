@@ -5,6 +5,7 @@
 
 import { atCounter, type Rush, type RushAction, type RushCustomer } from '../core/rush';
 import { cueSpans, LISTEN_COST, MAX_REPEATS, wrongFields, type OrderField } from '../sim/listening';
+import { DRINK_TYPES, isMilkDrink, RECIPES, takesArt } from '../sim/recipes';
 import { MILK_NAME, orderLabel, type DrinkType, type Milk, type Order } from '../sim/rush';
 import { esc } from './screens';
 
@@ -91,7 +92,7 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
     `<button class="opt" data-f="${f}" data-v="${v}" aria-pressed="false">${label}</button>`;
   el.innerHTML = `
     <div class="ph"><b>Register</b><span class="who"></span><span class="st"></span></div>
-    <div class="row"><span class="k">Drink</span>${opt('drink', 'flatWhite', 'Flat white')}${opt('drink', 'longBlack', 'Long black')}</div>
+    <div class="row"><span class="k">Drink</span>${DRINK_TYPES.map((d) => opt('drink', d, RECIPES[d].name.charAt(0).toUpperCase() + RECIPES[d].name.slice(1))).join('')}</div>
     <div class="row" data-row="milk"><span class="k">Milk</span>${opt('milk', 'full', 'Full cream')}${opt('milk', 'oat', 'Oat')}${opt('milk', 'soy', 'Soy')}${opt('milk', 'almond', 'Almond')}</div>
     <div class="row" data-row="temp"><span class="k">Temp</span>${opt('temp', 'normal', 'Normal')}${opt('temp', 'extraHot', 'Extra hot')}</div>
     <div class="row" data-row="heart"><span class="k">Art</span>${opt('heart', 'no', 'No heart')}${opt('heart', 'yes', 'Heart')}</div>
@@ -130,9 +131,9 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
     sel.drink
       ? {
           type: sel.drink,
-          milk: sel.drink === 'flatWhite' ? sel.milk : null,
-          extraHot: sel.drink === 'flatWhite' && sel.temp === 'extraHot',
-          heart: sel.drink === 'flatWhite' && sel.heart === 'yes',
+          milk: isMilkDrink(sel.drink) ? sel.milk : null,
+          extraHot: isMilkDrink(sel.drink) && sel.temp === 'extraHot',
+          heart: takesArt(sel.drink) && sel.heart === 'yes',
         }
       : null;
 
@@ -143,8 +144,10 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    const lb = sel.drink === 'longBlack';
-    for (const r of Object.values(rows)) r.classList.toggle('off', lb);
+    const black = sel.drink !== null && !isMilkDrink(sel.drink);
+    rows.milk.classList.toggle('off', black);
+    rows.temp.classList.toggle('off', black);
+    rows.heart.classList.toggle('off', sel.drink !== null && !takesArt(sel.drink));
     ring.disabled = !active || !deciding || sel.drink === null;
   };
 
@@ -194,6 +197,11 @@ export function createPos(root: HTMLElement, touch: boolean, act: (a: RushAction
           sel = { drink: null, milk: 'full', temp: 'normal', heart: 'no' };
           asked.textContent = '';
           who.textContent = c.def.name;
+          // Only what's on the menu so far (the week unlocks the rest).
+          const menu: readonly string[] = r.week?.unlockedDrinks ?? ['flatWhite', 'longBlack'];
+          el.querySelectorAll<HTMLElement>('button[data-f="drink"]').forEach((b) =>
+            b.classList.toggle('hide', !menu.includes(b.dataset.v ?? '')),
+          );
           stateKey = ''; // repaint: the last customer's choices must not stay lit
           fb.classList.add('hide');
         }

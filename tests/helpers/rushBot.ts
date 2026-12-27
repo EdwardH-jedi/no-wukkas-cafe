@@ -27,6 +27,7 @@ import {
   type Difficulty,
   type OrderField,
 } from '../../src/sim/listening';
+import { isMilkDrink, RECIPES, type DrinkType } from '../../src/sim/recipes';
 import type { Milk, Order } from '../../src/sim/rush';
 
 /** The bot's pour: Gaz's demo as it was in Session A (lift, let go, sweep within 0.3 s). It still
@@ -43,6 +44,16 @@ export const BOT_POUR: readonly TrackKey[] = [
   { t: 7.0, x: 0, y: 0.85, h: 3.6, hold: false },
   { t: 7.6, x: 0, y: 0.6, h: 8, hold: false },
 ];
+
+/** When to sink the tip: once the drink's foam is in its zone (a flat white's 0.4, as before). */
+const foamStop = (d: DrinkType | null): number => (d ? RECIPES[d].foam[0] + 0.1 : 0.4);
+
+/** The same pour for a smaller or bigger cup: the opening fill starts later or earlier. */
+function forCup(track: readonly TrackKey[], d: DrinkType): readonly TrackKey[] {
+  const extra = (RECIPES[d].shotFill - RECIPES.flatWhite.shotFill) / 0.12;
+  if (extra === 0) return track;
+  return track.map((k, i) => (i === 1 ? { ...k, t: Math.max(0.05, k.t + extra) } : k));
+}
 
 /** How long a human takes to act, in game seconds. Zero everywhere is the old instant bot. */
 export interface BotLatency {
@@ -164,7 +175,7 @@ function hear(skill: Skill, c: RushCustomer, rng: Rng): Heard {
     if (f === 'drink')
       Object.assign(
         order,
-        truth.type === 'flatWhite'
+        isMilkDrink(truth.type)
           ? { type: 'longBlack', milk: null, extraHot: false, heart: false }
           : { type: 'flatWhite', milk: 'full', extraHot: false, heart: false },
       );
@@ -304,12 +315,16 @@ function stationInput(r: Rush, o: ListenBot, m: Mem, i: RushInput): RushAction |
       const next = queue[0];
       if (!next?.heard || !stepReady(r, o, m, `make:${next.def.id}`)) return null;
       m.target = next;
-      m.track = o.pour?.(next) ?? BOT_POUR;
+      m.track = forCup(o.pour?.(next) ?? BOT_POUR, next.heard.type);
       return { type: 'make', drink: next.heard.type, milk: next.heard.milk ?? 'full' };
     }
     case 'grind':
       if (b.espresso.dose < 19) i.holding = stepReady(r, o, m, 'grind');
       else if (stepReady(r, o, m, 'lock')) return { type: 'next' };
+      return null;
+    case 'ice':
+      if (b.ice >= 3) return { type: 'next' };
+      i.pressed = stepReady(r, o, m, `ice${b.ice}`) && m.step % 10 === 0;
       return null;
     case 'water':
       i.holding = stepReady(r, o, m, 'water') && b.water < 0.65;
@@ -318,21 +333,21 @@ function stationInput(r: Rush, o: ListenBot, m: Mem, i: RushInput): RushAction |
     case 'shotSteam': {
       const e = b.espresso;
       if (!e.extracting && !e.done) i.pressed = stepReady(r, o, m, 'pump') && m.step % 10 === 0;
-      if (o.overlap && b.drink === 'flatWhite' && (e.extracting || b.phase === 'shotSteam')) {
+      if (o.overlap && isMilkDrink(b.drink) && (e.extracting || b.phase === 'shotSteam')) {
         // Hold to steam; let go for one step and click when the shot is in the window.
         const hot = m.target?.heard?.extraHot ? 71 : 60;
         const stop = e.extracting && e.shotTime >= 25.5;
         // (The click that started the pump is let go first, as a hand would.)
         i.holding = b.press.gate.armed && !stop && !b.steam.done && b.steam.temp < hot;
         i.pressed = stop;
-        i.jugDepth = b.steam.aeration < 0.4 ? 0.2 : 2.5;
+        i.jugDepth = b.steam.aeration < foamStop(b.drink) ? 0.2 : 2.5;
       } else if (e.extracting && e.shotTime >= 27) i.pressed = true;
       return null;
     }
     case 'steam': {
       const hot = m.target?.heard?.extraHot ? 71 : 60;
       i.holding = stepReady(r, o, m, 'steam') && !b.steam.done && b.steam.temp < hot;
-      i.jugDepth = b.steam.aeration < 0.4 ? 0.2 : 2.5;
+      i.jugDepth = b.steam.aeration < foamStop(b.drink) ? 0.2 : 2.5;
       return null;
     }
     case 'pour': {
@@ -359,7 +374,7 @@ function stationInput(r: Rush, o: ListenBot, m: Mem, i: RushInput): RushAction |
         !t.heard ||
         !d ||
         d.type !== t.heard.type ||
-        (d.type === 'flatWhite' && d.milkType !== t.heard.milk);
+        (isMilkDrink(d.type) && d.milkType !== t.heard.milk);
       return stale ? { type: 'bin' } : { type: 'serve', customer: t.key };
     }
     default:

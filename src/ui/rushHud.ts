@@ -24,7 +24,8 @@ import {
   subtitleKeep,
   type ListenStage,
 } from '../sim/listening';
-import { DRINK_NAME, LUKEWARM, MILK_NAME, orderLabel, type MadeDrink } from '../sim/rush';
+import { isIced, isMilkDrink } from '../sim/recipes';
+import { DRINK_NAME, LUKEWARM, MELTED, MILK_NAME, orderLabel, type MadeDrink } from '../sim/rush';
 import { createEventCard, EVENT_KEYS } from './eventCard';
 import { createGauges, MILK_ICON, type GaugeMode } from './gauges';
 import { instruction } from './instructions';
@@ -226,7 +227,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
   /** A flat white's shot shows the milk gauge under the timer: the milk can go on now. */
   const stationMode = (b: Barista): GaugeMode => {
     const p = b.phase;
-    if (p === 'shotSteam' || (p === 'shot' && b.drink === 'flatWhite')) return 'shotSteam';
+    if (p === 'shotSteam' || (p === 'shot' && isMilkDrink(b.drink))) return 'shotSteam';
     return p === 'grind' || p === 'shot' || p === 'steam' || p === 'pour' || p === 'water' ? p : '';
   };
 
@@ -365,14 +366,15 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
         passDrink = b.ready;
         passDeg = deg;
         if (b.ready) {
-          const cold = b.ready.temp < LUKEWARM + 4;
+          const iced = isIced(b.ready.type);
+          const cold = iced ? b.ready.temp > MELTED - 3 : b.ready.temp < LUKEWARM + 4;
           pass.classList.remove('hide');
           pass.classList.toggle('cold', cold);
           const m = b.ready.milkType;
           const icon = m ? `<i aria-hidden="true">${MILK_ICON[m]}</i> ` : '';
           // The carton's shape and its name, full cream too (Phase 7: never colour or absence alone).
           const milk = m ? `${MILK_NAME[m]} ` : '';
-          pass.innerHTML = `<span class="k">On the pass</span> ${icon}<b>${milk}${DRINK_NAME[b.ready.type]}</b> · ${deg} °C${cold ? ' · going cold!' : ''}`;
+          pass.innerHTML = `<span class="k">On the pass</span> ${icon}<b>${milk}${DRINK_NAME[b.ready.type]}</b> · ${deg} °C${cold ? (iced ? ' · melting!' : ' · going cold!') : ''}`;
         } else pass.classList.add('hide');
       }
 
@@ -380,7 +382,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
       const parts: string[] = [];
       // Their own shift event comes first: the order waits for the answer.
       const held = reg !== null && r.shiftEvents.current?.customer === reg;
-      let key = `${r.phase}|${b.phase}|${reg?.def.id ?? ''}|${held ? 1 : 0}|${b.ready ? 1 : 0}|${b.espresso.dose >= 8 && !b.espresso.grinding}|${b.pour.poured > 0}|${next?.def.id ?? ''}`;
+      let key = `${r.phase}|${b.phase}|${reg?.def.id ?? ''}|${held ? 1 : 0}|${b.ready ? 1 : 0}|${b.espresso.dose >= 8 && !b.espresso.grinding}|${b.pour.poured > 0}|${b.ice > 0}|${next?.def.id ?? ''}`;
       if (r.phase === 'service') {
         if (reg && !held)
           parts.push(btn('takeOrder', `Take ${reg.def.name.split(' ')[0]}'s order`, 'T'));
@@ -395,6 +397,8 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
             );
         } else if (b.phase === 'grind' && b.espresso.dose >= 8 && !b.espresso.grinding) {
           parts.push(btn('next', 'Tamp & lock in', 'Enter'));
+        } else if (b.phase === 'ice' && b.ice > 0) {
+          parts.push(btn('next', 'Add the water', 'Enter'));
         } else if (b.phase === 'pour' && b.pour.poured > 0)
           parts.push(btn('next', 'Hand it over', 'Enter'));
         if (b.phase !== 'idle')

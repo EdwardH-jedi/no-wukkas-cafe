@@ -31,7 +31,7 @@ describe('order bank', () => {
       const has = (cue: string | undefined): boolean =>
         !!cue && o.text.toLowerCase().includes(cue.toLowerCase());
       expect(has(o.cues.drink), `${o.id} drink cue`).toBe(true);
-      expect(o.cues.drink, o.id).toMatch(DRINK_WORDS[t.type]);
+      expect(o.cues.drink, o.id).toMatch(DRINK_WORDS[t.type as keyof typeof DRINK_WORDS]);
       if (t.milk && t.milk !== 'full') {
         expect(has(o.cues.milk), `${o.id} milk cue`).toBe(true);
         expect(o.cues.milk?.toLowerCase(), o.id).toContain(t.milk);

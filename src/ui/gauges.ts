@@ -14,6 +14,7 @@ import {
 } from '../sim/espresso';
 import { SURF_HIGH, SURF_LOW, type PourState } from '../sim/latte/field';
 import { HEIGHT_MAX, PITCHER_MILK, pitcherFlow, type PitcherState } from '../sim/latte/pitcher';
+import { RECIPES, type DrinkType } from '../sim/recipes';
 import { EXTRA_HOT, LONG_BLACK_WATER, MILK_NAME, type Milk } from '../sim/rush';
 import { AERATION_TARGET, TARGET_TEMP, type SteamState } from '../sim/steam';
 
@@ -28,6 +29,8 @@ export interface GaugeView {
   water?: number;
   /** Day 2: the carton in the jug for this flat white (from the ticket being made). */
   milkType?: Milk | null;
+  /** The drink being made: a cappuccino's milk wants far more foam. */
+  drink?: DrinkType | null;
   /** Day 2: the ticket being made says extra hot, so the milk's target is 68–74 °C. */
   extraHot?: boolean;
 }
@@ -150,13 +153,13 @@ const trainingShotCard = (): string => {
         <div class="stopCue hide" data-g="sb" role="status"></div>
         <p class="clockNote">${trainingClockNote()}</p></div>`;
 };
-const milkCard = (extraHot: boolean): string => {
+const milkCard = (extraHot: boolean, foam: readonly [number, number]): string => {
   const [lo, hi] = milkTarget(extraHot);
   return `<div class="gauge"><div class="k"><span>Milk<span data-g="mk"></span></span><span>${milkTargetLabel(extraHot)}</span></div>
         <div class="vgauge"><div class="vbar"><div class="zone" style="bottom:${pct(lo, 0, 85)}%;height:${pct(hi, 0, 85) - pct(lo, 0, 85)}%"></div><div class="needle" data-g="mtn"></div></div>
         <div style="flex:1"><div class="v" data-g="mv">5<small>°C</small></div>
-        <div class="k" style="margin-top:6px"><span>Foam</span><span>silky</span></div>
-        <div class="bar"><div class="zone" style="left:${AERATION_TARGET[0] * 100}%;width:${(AERATION_TARGET[1] - AERATION_TARGET[0]) * 100}%"></div><div class="needle" data-g="mfn"></div></div>
+        <div class="k" style="margin-top:6px"><span>Foam</span><span>${foam === AERATION_TARGET || foam[0] === AERATION_TARGET[0] ? 'silky' : 'thick'}</span></div>
+        <div class="bar"><div class="zone" style="left:${foam[0] * 100}%;width:${(foam[1] - foam[0]) * 100}%"></div><div class="needle" data-g="mfn"></div></div>
         <div class="tag" data-g="mt"></div></div></div></div>`;
 };
 
@@ -177,6 +180,8 @@ export function createGauges(
   let handsShown: Hands | null = null;
   // The ticket's extra hot the cards were built for (the milk card's target follows it).
   let hotBuilt = false;
+  // The foam zone they were built for (a cappuccino's is higher).
+  let foam: readonly [number, number] = AERATION_TARGET;
   const build = (mode: GaugeMode, hot: boolean): void => {
     gaugeMode = mode;
     hotBuilt = hot;
@@ -190,8 +195,8 @@ export function createGauges(
         <div class="tag" data-g="t"></div></div>`;
     else if (mode === 'shot') html = training ? trainingShotCard() : shotCard(touch);
     else if (mode === 'shotSteam')
-      html = `<div class="hands" role="status" data-g="hands"></div>${shotCard(touch)}${milkCard(hot)}`;
-    else if (mode === 'steam') html = milkCard(hot);
+      html = `<div class="hands" role="status" data-g="hands"></div>${shotCard(touch)}${milkCard(hot, foam)}`;
+    else if (mode === 'steam') html = milkCard(hot, foam);
     else if (mode === 'pour')
       html = `<div class="gauge"><div class="k"><span>Jug height</span><span data-g="hv"></span></div>
         <div class="vgauge"><div class="vbar"><div class="zone" style="bottom:0;height:${pct(SURF_LOW, 0, HEIGHT_MAX)}%"></div><div class="zone mid" style="bottom:${pct(SURF_LOW, 0, HEIGHT_MAX)}%;height:${pct(SURF_HIGH, 0, HEIGHT_MAX) - pct(SURF_LOW, 0, HEIGHT_MAX)}%"></div><div class="needle" data-g="hn"></div></div>
@@ -229,7 +234,10 @@ export function createGauges(
   return {
     update(mode, v, stoppable = false) {
       const hot = v.extraHot === true;
-      if (mode !== gaugeMode || hot !== hotBuilt) build(mode, hot);
+      const want = v.drink ? RECIPES[v.drink].foam : AERATION_TARGET;
+      const refoam = want[0] !== foam[0];
+      if (refoam) foam = want;
+      if (mode !== gaugeMode || hot !== hotBuilt || refoam) build(mode, hot);
       const e = v.espresso;
       if (mode === 'grind') {
         setText('v', `${e.dose.toFixed(1)}<small>g</small>`);

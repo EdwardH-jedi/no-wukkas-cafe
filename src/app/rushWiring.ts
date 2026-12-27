@@ -114,7 +114,8 @@ export function rushKey(app: App, r: Rush, k: string, e: KeyboardEvent): void {
     e.preventDefault();
     // While steaming during the shot, Enter stops the shot (a click would just grab the jug).
     const stopShot = b.phase === 'shotSteam' && b.espresso.extracting;
-    if (b.phase === 'grind' || b.phase === 'pour' || stopShot) rushAct(app, { type: 'next' });
+    if (b.phase === 'grind' || b.phase === 'ice' || b.phase === 'pour' || stopShot)
+      rushAct(app, { type: 'next' });
     else if (making) input.skip = true;
     else if (atCounter(r)) app.rushHud.ringUp();
     else if (atRegister(r)) rushAct(app, { type: 'takeOrder' });

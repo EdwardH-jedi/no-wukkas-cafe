@@ -4,7 +4,8 @@
 // how many modifiers), never from who says it: every accent group has easy and hard orders.
 
 import type { Rng } from '../core/rng';
-import type { DrinkType, Milk, Order } from './rush';
+import { aboutDrink, isMilkDrink, takesArt } from './recipes';
+import type { Milk, Order } from './rush';
 
 export type OrderField = 'drink' | 'milk' | 'temp' | 'heart';
 export const ORDER_FIELDS: readonly OrderField[] = ['drink', 'milk', 'temp', 'heart'];
@@ -35,7 +36,7 @@ export interface OrderLine {
 
 /** Short answers to "What milk was that?" and friends, in the customer's own words. */
 export interface ClarifyAnswers {
-  drink: Record<DrinkType, string>;
+  drink: Record<'flatWhite' | 'longBlack', string>;
   milk: Record<Milk | 'none', string>;
   temp: { normal: string; extraHot: string; none: string };
   heart: { yes: string; no: string; none: string };
@@ -49,11 +50,17 @@ export const CLARIFY_QUESTION: Record<OrderField, string> = {
   heart: 'Did you want a heart on top?',
 };
 
-/** Long blacks carry no milk/temperature/heart; flat whites default to full cream. */
+/** Black coffee carries no milk/temperature/heart; milk drinks default to full cream, and only the
+ *  ones with silky milk can have a heart. */
 export function normaliseOrder(o: Order): Order {
-  return o.type === 'longBlack'
-    ? { type: 'longBlack', milk: null, extraHot: false, heart: false }
-    : { type: 'flatWhite', milk: o.milk ?? 'full', extraHot: o.extraHot, heart: o.heart };
+  return !isMilkDrink(o.type)
+    ? { type: o.type, milk: null, extraHot: false, heart: false }
+    : {
+        type: o.type,
+        milk: o.milk ?? 'full',
+        extraHot: o.extraHot,
+        heart: takesArt(o.type) && o.heart,
+      };
 }
 
 /** Which parts of the ticket don't match what was said. A wrong drink trumps everything. */
@@ -61,7 +68,7 @@ export function wrongFields(heard: Order, truth: Order): OrderField[] {
   const h = normaliseOrder(heard);
   const t = normaliseOrder(truth);
   if (h.type !== t.type) return ['drink'];
-  if (t.type === 'longBlack') return [];
+  if (!isMilkDrink(t.type)) return [];
   const out: OrderField[] = [];
   if (h.milk !== t.milk) out.push('milk');
   if (h.extraHot !== t.extraHot) out.push('temp');
@@ -129,16 +136,18 @@ export function pickOrder(
 /** The customer's answer to a clarifying question, from the answer key. */
 export function answerFor(a: ClarifyAnswers, truth: Order, field: OrderField): string {
   const t = normaliseOrder(truth);
-  const lb = t.type === 'longBlack';
+  const lb = !isMilkDrink(t.type);
+  const about = (line: string): string =>
+    t.type === 'flatWhite' || t.type === 'longBlack' ? line : aboutDrink(line, t.type);
   switch (field) {
     case 'drink':
-      return a.drink[t.type];
+      return about(a.drink[lb ? 'longBlack' : 'flatWhite']);
     case 'milk':
-      return lb ? a.milk.none : a.milk[t.milk ?? 'full'];
+      return lb ? about(a.milk.none) : a.milk[t.milk ?? 'full'];
     case 'temp':
       return lb ? a.temp.none : t.extraHot ? a.temp.extraHot : a.temp.normal;
     case 'heart':
-      return lb ? a.heart.none : t.heart ? a.heart.yes : a.heart.no;
+      return lb ? about(a.heart.none) : t.heart ? a.heart.yes : a.heart.no;
   }
 }
 

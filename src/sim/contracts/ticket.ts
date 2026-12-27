@@ -10,9 +10,8 @@ export type Ticket = Order;
 export type TicketField = OrderField;
 export type MilkId = Milk;
 
-/** Week-1 unlocks that have no station recipe yet. A Ticket can only carry a playable drink. */
-export type FutureDrinkId = 'cappuccino' | 'latte' | 'piccolo' | 'icedLongBlack';
-export type DrinkId = DrinkType | FutureDrinkId;
+/** Every drink on the week's menu has a station recipe (sim/recipes.ts). */
+export type DrinkId = DrinkType;
 
 export interface DrinkInfo {
   name: string;
@@ -26,10 +25,10 @@ export interface DrinkInfo {
 export const DRINKS: Record<DrinkId, DrinkInfo> = {
   flatWhite: { name: 'flat white', milk: true, playable: true },
   longBlack: { name: 'long black', milk: false, playable: true },
-  cappuccino: { name: 'cappuccino', milk: true, playable: false },
-  latte: { name: 'latte', milk: true, playable: false },
-  piccolo: { name: 'piccolo', milk: true, playable: false },
-  icedLongBlack: { name: 'iced long black', milk: false, playable: false },
+  cappuccino: { name: 'cappuccino', milk: true, playable: true },
+  latte: { name: 'latte', milk: true, playable: true },
+  piccolo: { name: 'piccolo', milk: true, playable: true },
+  icedLongBlack: { name: 'iced long black', milk: false, playable: true },
 };
 
 export const DRINK_IDS = Object.keys(DRINKS) as DrinkId[];

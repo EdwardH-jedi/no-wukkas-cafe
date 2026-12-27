@@ -12,6 +12,7 @@ import {
   WEEK_INTRO,
 } from '../ownerLines';
 import { PACE_RATE, type Pace } from '../../sim/listening';
+import { aboutDrink, DRINK_TYPES, isMilkDrink } from '../../sim/recipes';
 import { DRINK_NAME } from '../../sim/rush';
 import type { Delivery } from './ids';
 
@@ -36,11 +37,16 @@ export const SLOW_RATE = 0.8;
  */
 export const AWAITING_RENDER: ReadonlySet<string> = new Set<string>([]);
 
+/** Lines naming a drink that joined the menu after the last recording session (2026-12-27): all of
+ *  them await a render, so they aren't listed one by one. Remove this once they're recorded. */
+const NEW_DRINK = /cappuccino|\blatte\b(?! art)|piccolo|iced long black/i;
+
 /** Is this line (a script or runtime key, or the manifest key of a clip it replaces) awaiting a
  *  render? An entry covers its own key and the keys under it ('dazza.3' covers 'dazza.3.slow',
  *  'jiwoo.happy' each drink's variant), and the clip of a line that was split into per-drink
  *  keys ('beryl.happy'). */
-export function awaitingRender(key: string): boolean {
+export function awaitingRender(key: string, text = ''): boolean {
+  if (NEW_DRINK.test(text)) return true;
   for (const k of AWAITING_RENDER)
     if (key === k || key.startsWith(`${k}.`) || k.startsWith(`${key}.`)) return true;
   return false;
@@ -91,6 +97,17 @@ export function voiceScript(): ScriptLine[] {
     for (const o of c.orders) {
       add(c.id, o.id, o.text, 'normal', o.pace);
       add(c.id, `${o.id}.slow`, o.text, 'slow', o.pace);
+    }
+    // The rest of the menu, said the way they say "flat white" and "long black".
+    for (const d of DRINK_TYPES) {
+      if (d === 'flatWhite' || d === 'longBlack') continue;
+      const base = isMilkDrink(d) ? 'flatWhite' : 'longBlack';
+      add(c.id, `${c.id}.answer.drink.${d}`, aboutDrink(c.answers.drink[base], d));
+      add(c.id, `${c.id}.rejected.${d}`, aboutDrink(c.lines.rejected[base], d));
+      if (base === 'longBlack') {
+        add(c.id, `${c.id}.answer.milk.${d}`, aboutDrink(c.answers.milk.none, d));
+        add(c.id, `${c.id}.answer.heart.${d}`, aboutDrink(c.answers.heart.none, d));
+      }
     }
     const a = c.answers;
     for (const [field, group] of Object.entries({

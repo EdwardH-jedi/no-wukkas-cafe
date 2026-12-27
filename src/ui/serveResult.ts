@@ -40,6 +40,8 @@ export const COMPLAINT_TEXT: Partial<Record<Complaint, string>> = {
   strong: 'not enough water',
   badShot: 'the shot ran off',
   slow: 'a long wait',
+  noFoam: 'not enough foam',
+  notCold: 'not cold enough',
 };
 
 /** The last card of a shift (Day 2 and the week, never Endless), whoever that last one was: a
@@ -114,7 +116,7 @@ export function serveResultCard(r: Rush, ev: ResultEvent): ResultCard | null {
     const drink = r.barista.ready;
     const why =
       drink && drink.type !== c.order.type
-        ? `They ordered a ${DRINK_NAME[c.order.type]}.`
+        ? `They ordered ${/^[aeiou]/.test(DRINK_NAME[c.order.type]) ? 'an' : 'a'} ${DRINK_NAME[c.order.type]}.`
         : `Wrong milk: they wanted ${MILK_NAME[c.order.milk ?? 'full']}.`;
     const fixed = ev.fixed ? ' You heard it wrong; the ticket is fixed.' : '';
     return {

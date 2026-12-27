@@ -273,6 +273,7 @@ export type RushContext = 'register' | 'production';
 const MAKING: ReadonlySet<StationPhase> = new Set<StationPhase>([
   'grind',
   'lock',
+  'ice',
   'water',
   'shot',
   'shotSteam',

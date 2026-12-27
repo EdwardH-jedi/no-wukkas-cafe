@@ -163,10 +163,7 @@ function isTicket(x: unknown): x is Ticket {
   if (!isObj(x)) return false;
   const milkOk = x.milk === null || ['full', 'oat', 'soy', 'almond'].includes(x.milk as string);
   return (
-    (x.type === 'flatWhite' || x.type === 'longBlack') &&
-    milkOk &&
-    typeof x.extraHot === 'boolean' &&
-    typeof x.heart === 'boolean'
+    isDrinkId(x.type) && milkOk && typeof x.extraHot === 'boolean' && typeof x.heart === 'boolean'
   );
 }
 

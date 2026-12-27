@@ -3,6 +3,7 @@
 import type { EspressoState } from '../sim/espresso';
 import { SURF_LOW, type PourState } from '../sim/latte/field';
 import type { PitcherState } from '../sim/latte/pitcher';
+import { ICE_TARGET, isMilkDrink, type DrinkType } from '../sim/recipes';
 import type { SteamState } from '../sim/steam';
 
 export interface Instruction {
@@ -14,7 +15,9 @@ export interface Instruction {
 export interface InstructionView {
   phase: string;
   /** Day 2: the drink being made (a flat white's milk can be steamed during its shot). */
-  drink?: string | null;
+  drink?: DrinkType | null;
+  /** Iced drinks: cubes in the glass. */
+  ice?: number;
   espresso: EspressoState;
   steam: SteamState;
   pour: PourState;
@@ -37,7 +40,7 @@ const twoHands = (touch: boolean, steaming: boolean): Instruction => ({
 export function instruction(t: InstructionView, touch: boolean): Instruction | null {
   const hold = touch ? 'Press and hold' : 'Hold the mouse button (or <kbd>Space</kbd>)';
   const e = t.espresso;
-  if (t.phase === 'shotSteam' || (t.phase === 'shot' && t.drink === 'flatWhite' && e.extracting))
+  if (t.phase === 'shotSteam' || (t.phase === 'shot' && isMilkDrink(t.drink) && e.extracting))
     return e.done
       ? instruction({ ...t, phase: 'steam' }, touch)
       : twoHands(touch, t.phase === 'shotSteam');
@@ -67,7 +70,22 @@ export function instruction(t: InstructionView, touch: boolean): Instruction | n
       const move = touch ? 'Drag' : 'Move the mouse';
       return {
         title: 'Steam the milk',
-        html: `${hold} to open the steam. ${move} <b>down</b> to bring the tip to the surface (<i>tss-tss</i> = air going in), <b>up</b> to sink it and spin. Let go at <b>55–65 °C</b>.`,
+        html:
+          t.drink === 'cappuccino'
+            ? `${hold} to open the steam. A cappuccino wants <b>lots of foam</b>: keep the tip at the surface (${move.toLowerCase()} <b>down</b>, <i>tss-tss</i>) until the foam bar is in the green, then let go at <b>55–65 °C</b>.`
+            : `${hold} to open the steam. ${move} <b>down</b> to bring the tip to the surface (<i>tss-tss</i> = air going in), <b>up</b> to sink it and spin. Let go at <b>55–65 °C</b>.`,
+      };
+    }
+    case 'ice': {
+      const n = t.ice ?? 0;
+      return {
+        title: 'Ice first',
+        html:
+          n < ICE_TARGET[0]
+            ? `${touch ? 'Tap' : 'Click (or <kbd>Space</kbd>)'} to drop in ice: <b>${ICE_TARGET[0]} or ${ICE_TARGET[1]} cubes</b> (${n} so far).`
+            : n <= ICE_TARGET[1]
+              ? `That's enough ice. <b>Add the water</b>${touch ? '' : ' (<kbd>Enter</kbd>)'}.`
+              : `That's a lot of ice. <b>Add the water</b>${touch ? '' : ' (<kbd>Enter</kbd>)'}.`,
       };
     }
     case 'water':
@@ -82,6 +100,13 @@ export function instruction(t: InstructionView, touch: boolean): Instruction | n
       };
     case 'pour': {
       const p = t.pour;
+      if (t.drink === 'cappuccino')
+        return p.fill < 0.92
+          ? {
+              title: 'Pour the foam',
+              html: `No latte art on a cappuccino. ${hold} and pour in the middle until the cup is full; the chocolate goes on top by itself.`,
+            }
+          : { title: 'Stop!', html: 'Cup is full. Let go.' };
       const height = touch
         ? 'the ▲▼ buttons'
         : '<kbd>1</kbd> high · <kbd>2</kbd> lift · <kbd>3</kbd> low (or scroll, <kbd>W</kbd>/<kbd>S</kbd>)';

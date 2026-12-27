@@ -31,7 +31,14 @@ export interface PaceRun {
 const IN_LINE = new Set(['queue', 'register', 'ordering', 'deciding']);
 
 export function paceRun(bot: ListenBot, seed: number, difficulty: Difficulty): PaceRun {
-  const make: PaceRun['make'] = { flatWhite: [], longBlack: [] };
+  const make: PaceRun['make'] = {
+    flatWhite: [],
+    longBlack: [],
+    cappuccino: [],
+    latte: [],
+    piccolo: [],
+    icedLongBlack: [],
+  };
   const left: PaceRun['left'] = {};
   let started: { at: number; drink: DrinkType } | null = null;
   let phase = 'idle';

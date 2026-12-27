@@ -13,6 +13,8 @@ import type {
   Phrasebook,
   Segment,
 } from '../../sim/listening/phrase';
+import { DRINK_TYPES, RECIPES } from '../../sim/recipes';
+import type { Milk } from '../../sim/rush';
 import type { CustomerId } from '../customers';
 import type { Accent } from './profiles';
 
@@ -32,7 +34,8 @@ interface BookSrc {
   leadChance: number;
   greet: Src[];
   lead: Array<{ text: string; ask: boolean; slang?: number }>;
-  core: Record<CoreKey, CoreSrc[]>;
+  /** The rest of the menu is said the way they say "flat white" and "long black" (`menuCores`). */
+  core: Record<BaseCore, CoreSrc[]>;
   vague: Array<{ text: string; article: string }>;
   hot: Src[];
   heart: Src[];
@@ -48,6 +51,32 @@ const fw = (text: string, milk?: string, slang?: number): CoreSrc => ({
   ...(milk ? { milk } : {}),
   ...(slang ? { slang } : {}),
 });
+/** The cores written out per speaker. */
+type BaseCore = `flatWhite.${Milk}` | 'longBlack';
+
+const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Every drink on the menu in one speaker's words: their flat whites (slang for that drink aside)
+ *  become cappuccinos, lattes and piccolos, their long black an iced one. */
+function menuCores(base: Record<BaseCore, CoreSrc[]>): Record<CoreKey, CoreSrc[]> {
+  const out: Partial<Record<CoreKey, CoreSrc[]>> = { ...base };
+  for (const d of DRINK_TYPES) {
+    if (d === 'flatWhite' || d === 'longBlack') continue;
+    const { name, milk } = RECIPES[d];
+    for (const [k, cs] of Object.entries(base) as Array<[BaseCore, CoreSrc[]]>) {
+      if (milk === (k === 'longBlack')) continue;
+      const said = cs
+        .filter((c) => !/flattie/i.test(c.text))
+        .map((c) => ({
+          ...c,
+          text: cap(c.text.replace(/flat white|long black/i, name)),
+          drink: name,
+        }));
+      out[k.replace(/^\w+/, d) as CoreKey] = said;
+    }
+  }
+  return out as Record<CoreKey, CoreSrc[]>;
+}
 const LB: CoreSrc[] = [{ text: 'Long black', drink: 'long black' }];
 
 const BOOKS: Record<CustomerId, BookSrc> = {
@@ -275,7 +304,10 @@ function build(speaker: CustomerId, b: BookSrc): Phrasebook {
     greet: list('greet', b.greet),
     lead,
     core: Object.fromEntries(
-      Object.entries(b.core).map(([k, cs]) => [k, cs.map((c, i) => core(`core.${k}`, c, i))]),
+      Object.entries(menuCores(b.core)).map(([k, cs]) => [
+        k,
+        cs.map((c, i) => core(`core.${k}`, c, i)),
+      ]),
     ) as Record<CoreKey, CoreSegment[]>,
     vague: b.vague.map((v, i) => core('vague', { text: v.text, drink: '' }, i, v.article)),
     hot: list('hot', b.hot),

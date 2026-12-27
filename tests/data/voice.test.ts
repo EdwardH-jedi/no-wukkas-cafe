@@ -39,7 +39,7 @@ describe('voice script and manifest', () => {
 
   it('every line in the script has a recording in the manifest (or is awaiting its render)', () => {
     const missing = script.filter(
-      (l) => !clipFor(l.speaker, l.text, l.delivery) && !awaitingRender(l.key),
+      (l) => !clipFor(l.speaker, l.text, l.delivery) && !awaitingRender(l.key, l.text),
     );
     expect(missing.map((l) => `${l.speaker}: ${l.text}`)).toEqual([]);
   });
