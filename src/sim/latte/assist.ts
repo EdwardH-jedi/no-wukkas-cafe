@@ -39,10 +39,23 @@ export interface Assist {
   lastX: number;
   lastY: number;
   seen: boolean;
+  /** Times the stream was let go since the drawing began. */
+  lets: number;
+  held: boolean;
 }
 
 export function createAssist(): Assist {
-  return { mode: 'fill', travel: 0, vx: 0, vy: 0, lastX: 0, lastY: 0, seen: false };
+  return {
+    mode: 'fill',
+    travel: 0,
+    vx: 0,
+    vy: 0,
+    lastX: 0,
+    lastY: 0,
+    seen: false,
+    lets: 0,
+    held: false,
+  };
 }
 
 /** Set the jug's target height from the hand. Call after applyPourInput; `lift` is the height of
@@ -69,6 +82,8 @@ export function stepAssist(
   a.seen = true;
   a.lastX = c.targetX;
   a.lastY = c.targetY;
+  if (a.held && !c.holding && a.mode !== 'fill') a.lets++;
+  a.held = c.holding;
 
   if (a.mode === 'fill') {
     if (pour.fill >= DROP_FILL || (pour.fill >= DROP_EARLY && !c.holding)) a.mode = 'draw';
@@ -81,7 +96,8 @@ export function stepAssist(
     a.mode = 'draw';
     a.travel = 0;
   }
-  c.cut = a.mode === 'cut';
+  // A swan's neck and head are drawn, not cut: past the wing the stream stays thin.
+  c.cut = a.mode === 'cut' || (lift < 2 && a.lets > 0);
   c.targetHeight = a.mode === 'fill' ? HEIGHT_PRESETS[0] : a.mode === 'draw' ? DRAW_HEIGHT : lift;
   c.targetHeight = clamp(c.targetHeight, 0.4, 10);
 }

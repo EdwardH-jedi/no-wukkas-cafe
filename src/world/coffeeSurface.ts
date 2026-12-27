@@ -204,7 +204,7 @@ diffuseColor.rgb = coffeeCol;`,
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-roughnessFactor = mix(0.24, 0.58, whiteF);`,
+roughnessFactor = mix(0.34, 0.6, whiteF);`,
       )
       .replace(
         '#include <normal_fragment_maps>',

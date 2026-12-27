@@ -148,9 +148,9 @@ export function createCameraRig(): CameraRig {
         // pulls the jug forward (the pull-through) and the heart's point grows up the screen.
         // The jug hangs off to the right. It never moves while you pour (steering maps the
         // pointer through this camera).
-        wantPos.copy(f.cupRim).add(tmp.set(-0.012, 0.19, 0.1));
-        wantTarget.copy(f.cupRim).add(tmp.set(0, -0.018, -0.004));
-        wantFov = 40;
+        wantPos.copy(f.cupRim).add(tmp.set(-0.006, 0.215, 0.066));
+        wantTarget.copy(f.cupRim).add(tmp.set(0, -0.018, -0.006));
+        wantFov = aspect < 1 ? 42 : 35;
         break;
       case 'review':
         // Practice: straight down on the cup so the heart reads undistorted, the cup shifted
