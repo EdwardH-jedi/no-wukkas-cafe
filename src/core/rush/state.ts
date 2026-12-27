@@ -171,6 +171,8 @@ export interface RushWeek {
   /** Endless Rush: the same loop with arrivals that keep coming until the third walk-out, no
    *  shift events, and a report that isn't a week shift. */
   endless?: boolean;
+  /** The full café: Endless with the whole menu, open from the start and off the Scores board. */
+  fullMenu?: boolean;
   unlockedDrinks: readonly DrinkId[];
   /** Shift each event last fired in, from earlier shifts (cooldowns; absolute shift numbers). */
   eventCooldowns?: Partial<Record<ShiftEventId, number>>;

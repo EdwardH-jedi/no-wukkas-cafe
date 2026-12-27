@@ -24,6 +24,7 @@ export function bump(el: HTMLElement): void {
 /** Which shift: "Day 2 · Morning rush", "Week 1 · Tuesday" or "Endless · Rush". */
 export function dayChip(r: Rush): [string, string] {
   if (!r.week) return ['Day 2', 'Morning rush'];
+  if (r.week.fullMenu) return ['Full café', 'Rush'];
   if (r.week.endless) return ['Endless', 'Rush'];
   return [`Week ${r.week.week ?? 1}`, shiftDef(r.week.shiftIndex).day];
 }

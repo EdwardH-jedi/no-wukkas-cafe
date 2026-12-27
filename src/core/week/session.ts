@@ -5,6 +5,7 @@
 
 import type { CustomerId } from '../../data/customers';
 import type { ShiftEventId } from '../../sim/contracts/events';
+import { DRINK_IDS } from '../../sim/contracts/ticket';
 import { REGULAR_IDS, type Save } from '../../sim/contracts/save';
 import type { ShiftSummary } from '../../sim/rush';
 import { stationParams } from '../../sim/shop';
@@ -53,6 +54,11 @@ export function endlessFor(save: Save): RushWeek {
     endless: true,
     station: stationParams(save.upgrades),
   };
+}
+
+/** The full café: Endless Rush with the whole menu and nothing to unlock first (off the board). */
+export function fullCafeFor(save: Save): RushWeek {
+  return { ...endlessFor(save), unlockedDrinks: [...DRINK_IDS], fullMenu: true };
 }
 
 /** Autosave after a week shift: the receipt and tips, the next shift on a pass (nextShift), and

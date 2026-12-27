@@ -3,7 +3,7 @@
 
 import type { Rush, RushEvent } from '../core/rush';
 import { endlessUnlocked } from '../core/week/progress';
-import { canPlay, endlessFor, finishShift, weekFor } from '../core/week/session';
+import { canPlay, endlessFor, finishShift, fullCafeFor, weekFor } from '../core/week/session';
 import { buyUpgrade } from '../sim/shop';
 import { focusQuietly } from '../ui/screens/keys';
 import { buyMessage } from '../ui/screens/labels';
@@ -33,6 +33,11 @@ export function startEndless(app: App): void {
   const save = app.store.load();
   if (!endlessUnlocked(save)) return;
   app.nav.startRush(endlessFor(save), save.seed);
+}
+
+/** The full café: everyone, everything on the menu, a different morning every time. */
+export function startFullCafe(app: App): void {
+  app.nav.startRush(fullCafeFor(app.store.load()), Date.now() >>> 0);
 }
 
 const note = (app: App): string => (app.store.memoryOnly ? SAVE_NOTE : '');

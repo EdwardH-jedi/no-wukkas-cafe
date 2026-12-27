@@ -16,6 +16,8 @@ export interface TitleCallbacks {
   shifts(): void;
   /** Endless Rush (only offered once it's unlocked). */
   endless(): void;
+  /** The full café: the whole menu, open from the start. */
+  fullCafe(): void;
   /** Why Endless Rush is still locked (one line), or null once it's open. Read on every draw. */
   endlessLock(): string | null;
   /** Latte-art practice. */
@@ -26,7 +28,8 @@ export interface TitleCallbacks {
   settings(): void;
 }
 
-type TitleAct = 'start' | 'day2' | 'shifts' | 'endless' | 'practice' | 'scores' | 'settings';
+type TitleAct =
+  'start' | 'day2' | 'shifts' | 'endless' | 'fullCafe' | 'practice' | 'scores' | 'settings';
 
 interface Mode {
   act: TitleAct;
@@ -47,6 +50,13 @@ const POUR: Mode = {
   act: 'practice',
   name: 'Latte art practice',
   sub: 'No customers, no clock. Just pour.',
+};
+
+/** The whole game at once, nothing to unlock. */
+const FULL: Mode = {
+  act: 'fullCafe',
+  name: 'Full café: the whole menu',
+  sub: 'All six drinks, the shot bench and the window. Three walk-outs and it’s over.',
 };
 
 /** Everything after Day 1. */
@@ -91,7 +101,7 @@ export function titleHtml(touch: boolean, endlessLock: string | null): string {
       <h1>No Wukkas Café</h1>
       <p class="hook">You’re the new barista in a Sydney café, taking coffee orders by ear: <strong>Can you understand this order?</strong></p>
     </header>
-    <nav class="modes" aria-label="Play">${LISTEN_LINK}${modeButton(DAY_1)}${modeButton(POUR)}</nav>
+    <nav class="modes" aria-label="Play">${LISTEN_LINK}${modeButton(DAY_1)}${modeButton(FULL)}${modeButton(POUR)}</nav>
     <nav class="more" aria-labelledby="title-more">
       <h2 id="title-more">More ways to play</h2>
       <div class="moreList">${moreModes(endlessLock).map(modeButton).join('')}</div>
@@ -113,6 +123,7 @@ export function renderTitle(el: HTMLElement, touch: boolean, cb: TitleCallbacks)
     endless: () => {
       if (cb.endlessLock() === null) cb.endless();
     },
+    fullCafe: () => cb.fullCafe(),
     practice: () => cb.practice(),
     scores: () => cb.scores(),
     settings: () => cb.settings(),

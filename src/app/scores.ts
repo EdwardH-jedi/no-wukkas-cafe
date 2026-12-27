@@ -48,7 +48,7 @@ export function noteSubtitleOverride(app: App, fresh: boolean): void {
 
 /** Put a finished shift on its board. Null when the rush has no report yet. */
 export function recordScore(store: ScoresStore, r: Rush, at: string): ScoreNote | null {
-  if (!r.summary) return null;
+  if (!r.summary || r.week?.fullMenu) return null;
   const w = r.week;
   const mode: ScoreMode = !w ? 'day2' : w.endless ? 'endless' : 'week';
   const entry = fromSummary(r.summary, {

@@ -11,6 +11,7 @@ import { releaseHands } from './pause';
 import { openScores } from './scores';
 import { makeIbis } from './shared';
 import { act } from './trialWiring';
+import { startFullCafe } from './weekWiring';
 
 /** The title screen's buttons (Start is the trial's own), for the Day 1 HUD that draws them. */
 export function titleCallbacks(app: App): Omit<TitleCallbacks, 'start'> {
@@ -18,6 +19,7 @@ export function titleCallbacks(app: App): Omit<TitleCallbacks, 'start'> {
     day2: () => app.nav.startDay2(),
     shifts: () => app.nav.openShifts(),
     endless: () => app.nav.startEndless(),
+    fullCafe: () => startFullCafe(app),
     endlessLock: () => endlessReason(app.store.load()),
     practice: () => app.nav.startPractice(),
     scores: () => openScores(app),
