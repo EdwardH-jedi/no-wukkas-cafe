@@ -1,8 +1,14 @@
 // What to do right now, in plain words. Derived from trial state each frame.
 
+import { DESIGN_COPY } from '../data/latteDesigns';
 import type { EspressoState } from '../sim/espresso';
+import type { Assist } from '../sim/latte/assist';
+import type { PourLog } from '../sim/latte/coach';
+import type { DesignId } from '../sim/latte/designs';
 import { SURF_LOW, type PourState } from '../sim/latte/field';
+import type { MoveLog } from '../sim/latte/moves';
 import type { PitcherState } from '../sim/latte/pitcher';
+import { designStep } from '../sim/latte/steps';
 import { ICE_TARGET, isMilkDrink, type DrinkType } from '../sim/recipes';
 import { EXTRA_HOT } from '../sim/rush';
 import { TARGET_TEMP, type SteamState } from '../sim/steam';
@@ -25,6 +31,11 @@ export interface InstructionView {
   steam: SteamState;
   pour: PourState;
   pitcher: PitcherState;
+  /** The shift: how this pour is going, to coach the design on the ticket (none asked: a heart). */
+  art?: DesignId | null;
+  assist?: Assist;
+  moves?: MoveLog;
+  log?: PourLog;
 }
 
 /** Day 2, a flat white's shot running: both hands. Once steaming, a click would just grab the jug,
@@ -111,6 +122,15 @@ export function instruction(t: InstructionView, touch: boolean): Instruction | n
               html: `No latte art on a cappuccino. ${hold} and pour in the middle until the cup is full; the chocolate goes on top by itself.`,
             }
           : { title: 'Stop!', html: 'Cup is full. Let go.' };
+      if (t.assist && t.moves && t.log && t.assist.mode !== 'manual') {
+        if (p.fill >= 0.97) return { title: 'Stop!', html: 'Cup is full. Let go.' };
+        const id = t.art ?? 'heart';
+        const { name, steps } = DESIGN_COPY[id];
+        const i = designStep(id, t.assist, t.moves, t.log, p, t.pitcher);
+        const s = steps[i];
+        if (!s) return { title: name, html: 'Nice. Let go and it goes on the pass.' };
+        return { title: `${name}: ${s.title.toLowerCase()}`, html: s.how };
+      }
       const height = touch
         ? 'the ▲▼ buttons'
         : '<kbd>1</kbd> high · <kbd>2</kbd> lift · <kbd>3</kbd> low (or scroll, <kbd>W</kbd>/<kbd>S</kbd>)';
