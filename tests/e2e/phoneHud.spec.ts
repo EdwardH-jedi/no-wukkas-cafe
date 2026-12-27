@@ -336,13 +336,15 @@ test.describe('phone HUD', () => {
     await toRegister(page);
     const pos = await box(page, '#pos');
     expect(pos).not.toBeNull();
-    // Measured before T2.4 on the same build: the phone change must not move it.
-    const before = { x: 662, y: 133.3, width: 346, height: 373.4 };
-    for (const k of ['x', 'y', 'width', 'height'] as const)
-      expect(
-        Math.abs(pos![k] - before[k]),
-        `#pos.${k} ${pos![k]} vs ${before[k]}`,
-      ).toBeLessThanOrEqual(2);
+    // 420 px wide since the 2026-12 redesign (the full menu in two rows of three): 16 px off the
+    // right edge, centred, and "Ring it up" whole inside the panel however many drinks there are.
+    expect(Math.abs(pos!.x + pos!.width - (1024 - 16))).toBeLessThanOrEqual(2);
+    expect(Math.abs(pos!.width - 420)).toBeLessThanOrEqual(2);
+    expect(Math.abs(pos!.y + pos!.height / 2 - 320)).toBeLessThanOrEqual(2);
+    const ring = await box(page, '#pos .ring');
+    expect(ring).not.toBeNull();
+    expect(ring!.y).toBeGreaterThan(pos!.y);
+    expect(ring!.y + ring!.height).toBeLessThanOrEqual(pos!.y + pos!.height);
     await ctx.close();
   });
 });
