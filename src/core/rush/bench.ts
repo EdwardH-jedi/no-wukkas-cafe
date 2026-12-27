@@ -58,8 +58,7 @@ export function createRushBench(seed: number, station: Readonly<StationParams>):
   };
 }
 
-const push = (r: Rush, event: RushBenchEvent): void =>
-  void r.events.push({ type: 'bench', event });
+const push = (r: Rush, event: RushBenchEvent): void => void r.events.push({ type: 'bench', event });
 
 function callWindow(b: RushBench): WindowOrder {
   const pool = WINDOW_PARTIES.filter((p) => p.id !== b.lastParty);

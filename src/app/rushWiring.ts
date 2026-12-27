@@ -30,6 +30,12 @@ export function rushAct(app: App, a: RushAction): void {
   app.rushAction = a;
 }
 
+/** A shot bench button. Kept apart from rushAction so both groups can go in the same frame. */
+export function benchPress(app: App, group: number): void {
+  app.sfx.unlock();
+  app.benchPress |= 1 << group;
+}
+
 /** Start a rush: Day 2 (no week), a week shift or Endless. Called inside a click (iOS audio). */
 export function startRush(app: App, week: RushWeek | null, rushSeed: number): void {
   const { audio, sfx } = app;
@@ -74,6 +80,7 @@ export function createRushView(app: App): RushHud {
   };
   return createRushHud(app.hud2Root, {
     action: (a) => rushAct(app, a),
+    bench: (g) => benchPress(app, g),
     pause: (p) => app.setPaused(p),
     restart,
     title: () => app.nav.toTitle(),
@@ -91,7 +98,8 @@ export function createRushView(app: App): RushHud {
 }
 
 /** Day 2 keys: T take order, R replay, Enter ring up / lock in / hand over, F/L make, B bin,
- *  1–3 answer the event card while it's up, else 1–6 serve or jug height. */
+ *  1–3 answer the event card while it's up, else 1–6 serve, shout a shot or jug height; Q/E the
+ *  shot bench's groups, G send the window's round. */
 export function rushKey(app: App, r: Rush, k: string, e: KeyboardEvent): void {
   const { input } = app;
   const b = r.barista;
@@ -117,7 +125,10 @@ export function rushKey(app: App, r: Rush, k: string, e: KeyboardEvent): void {
         milk: c.heard.milk ?? 'full',
         extraHot: c.heard.extraHot,
       });
-  } else if (k === 'b') rushAct(app, { type: 'bin' });
+  } else if (k === 'q' || k === 'e') {
+    if (!e.repeat) benchPress(app, k === 'q' ? 0 : 1);
+  } else if (k === 'g') rushAct(app, { type: 'window' });
+  else if (k === 'b') rushAct(app, { type: 'bin' });
   else if (k === 'i' && ibisPresent(app.ibis)) app.ibisShoo = true;
   else if (eventOwnsKey(r, k)) {
     // While an event card is up, 1–3 answer it (before serving a ticket or setting the jug).
@@ -128,6 +139,10 @@ export function rushKey(app: App, r: Rush, k: string, e: KeyboardEvent): void {
     else if (b.ready) {
       const c = railOrder(r)[Number(k) - 1];
       if (c) rushAct(app, { type: 'serve', customer: c.key });
+    } else {
+      // Nothing on the pass: the ticket's number shouts them a shot off the rack.
+      const c = railOrder(r)[Number(k) - 1];
+      if (c) rushAct(app, { type: 'shout', customer: c.key });
     }
   } else if (k === 'w' || k === 'arrowup') app.keyHeight = 1;
   else if (k === 's' || k === 'arrowdown') app.keyHeight = -1;
@@ -164,6 +179,7 @@ export function createRushLoop(app: App): RushLoop {
     rushIn.skip = input.skip;
     rushIn.voiceHold = input.voiceHold === true;
     rushIn.action = app.rushAction;
+    rushIn.bench = app.benchPress;
   };
 
   const step = (r: Rush): void => {

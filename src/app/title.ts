@@ -37,6 +37,7 @@ export function toTitle(app: App): void {
   app.crowd.clear();
   app.rush = null;
   app.practice = null;
+  app.shotBench.update(null, app.viewTime);
   app.mode = 'trial';
   Object.assign(app.trial, createTrial(app.seed));
   app.ibis = makeIbis(app);

@@ -149,6 +149,17 @@ export function createDebugHandle(app: App) {
           heard: c.heard ? { ...c.heard } : null,
           listen: { ...c.listen, clarified: [...c.listen.clarified] },
         })),
+        bench: {
+          groups: r.bench.bench.groups.map((g) => ({
+            state: g.state,
+            shotTime: g.espresso.shotTime,
+            grade: g.grade,
+          })),
+          rack: r.bench.bench.rack.map((s) => ({ perfect: s.perfect, age: s.age })),
+          run: r.bench.bench.run,
+          window: r.bench.window ? { ...r.bench.window } : null,
+          cents: r.bench.cents,
+        },
         difficulty: r.difficulty,
         week: r.week
           ? {

@@ -9,6 +9,7 @@ import {
   presentSpeaker,
   type Rush,
   type RushAction,
+  type RushBenchEvent,
   type RushCustomer,
   type RushPhase,
 } from '../core/rush';
@@ -31,6 +32,7 @@ import { createPos } from './pos';
 import { createRail, nextTicket, railOrder } from './rushRail';
 import { createTopChips, TOP_CHIPS_HTML } from './rushTopbar';
 import { esc } from './screens';
+import { createShotBenchHud } from './shotBench';
 import { renderShiftReport, type ShiftReportCallbacks } from './screens/shiftReport';
 import { subtitleMode, type ListenSettings } from './settings';
 import { reducedMotion } from '../world/motion';
@@ -39,6 +41,8 @@ export { nextTicket, railOrder } from './rushRail';
 
 export interface RushHudCallbacks {
   action(a: RushAction): void;
+  /** A shot bench group's button. */
+  bench(group: number): void;
   pause(p: boolean): void;
   restart(): void;
   title(): void;
@@ -68,6 +72,8 @@ export interface RushHud {
   onTicket(c: RushCustomer): void;
   /** A hand-back set a misheard ticket straight: mark what was misheard on it. */
   onTicketFixed(c: RushCustomer): void;
+  /** Something happened on the shot bench. */
+  onBench(e: RushBenchEvent): void;
   /** Enter at the register: ring up the selection. */
   ringUp(): boolean;
   setPaused(p: boolean): void;
@@ -93,6 +99,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
     <div id="pass" class="hide"></div>
     <div id="revent" class="hide" data-play role="group" aria-label="Something's come up"><div class="ek">Something's come up</div><div class="h"></div><div class="b"></div></div>
     <div id="rbl" class="hudcol">
+      <div id="rbench" class="hide" data-play role="group" aria-label="Shot bench"></div>
       <div id="rgauges" class="hide" data-play></div>
       <div id="ractions" data-play></div>
       <div id="rtouchHeight" class="hide" data-play><button data-h="1" aria-label="Raise jug">▲</button><button data-h="-1" aria-label="Lower jug">▼</button></div>
@@ -116,6 +123,12 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
     new ResizeObserver(() => root.style.setProperty('--rtl-h', `${rtl.offsetHeight}px`)).observe(
       rtl,
     );
+  const benchEl = $('#rbench');
+  if (typeof ResizeObserver !== 'undefined')
+    new ResizeObserver(() =>
+      root.style.setProperty('--bench-h', `${benchEl.offsetHeight}px`),
+    ).observe(benchEl);
+  const bench = createShotBenchHud(benchEl, touch, { press: cb.bench, action: cb.action });
   const actions = $('#ractions');
   const touchPad = $('#rtouchHeight');
   const subs = $('#rsubs');
@@ -190,6 +203,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
   const railView = createRail(rail, touch, {
     make: (c) => makeFor(c),
     serve: (key) => cb.action({ type: 'serve', customer: key }),
+    shout: (key) => cb.action({ type: 'shout', customer: key }),
   });
 
   let replayHold = 0;
@@ -247,6 +261,9 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
     onTicketFixed(c) {
       railView.onTicketFixed(c);
     },
+    onBench(e) {
+      bench.onEvent(e);
+    },
     ringUp() {
       return pos.ringUp();
     },
@@ -258,6 +275,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
       if (phase === 'intro') {
         endQuote = '';
         railView.reset();
+        bench.reset();
         chips.setDay(r);
       }
       topbar.classList.toggle('hide', phase === 'summary');
@@ -307,6 +325,7 @@ export function createRushHud(root: HTMLElement, cb: RushHudCallbacks): RushHud 
         subHideIn -= dt;
         if (subHideIn <= 0) subs.classList.add('gone');
       }
+      bench.update(r, dt);
       if (r.phase === 'summary') {
         railView.clear();
         actions.innerHTML = '';
