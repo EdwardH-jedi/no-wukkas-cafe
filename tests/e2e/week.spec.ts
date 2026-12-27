@@ -117,6 +117,7 @@ test.describe('the week', () => {
     expect((await dbg(page)).rush?.week?.shiftIndex).toBe(0);
     // It survives a reload.
     await page.reload();
+    await page.waitForFunction(() => '__trial' in window); // it boots after the load event
     await expect.poll(async () => (await dbg(page)).save.reports.length).toBe(1);
   });
 
