@@ -161,8 +161,12 @@ function flatWhiteQuality(d: MadeDrink, o: Order, out: Complaint[]): number {
     if (d.temp > 70) out.push('tooHot');
   }
   if (d.temp < LUKEWARM && !out.includes('notHotEnough')) out.push('lukewarm');
+  // A clean, pointed heart is a heart to a customer even when its dip is shallow (the practice
+  // review is the fussy one).
   const artOk =
-    want === 'heart' ? (d.pattern?.heartness ?? 0) >= 0.5 && heart >= 0.55 : art >= ART_PASS;
+    want === 'heart'
+      ? heart >= 0.55 && ((d.pattern?.heartness ?? 0) >= 0.5 || (d.pattern?.tip ?? 0) >= 0.7)
+      : art >= ART_PASS;
   if (want && !artOk) out.push('noHeart');
   // Poured what they asked for, a finger short of the rim is fine: that's where the art stopped.
   if (d.spill > 0.05 || d.fill < (want && artOk ? 0.7 : 0.8)) out.push('messy');

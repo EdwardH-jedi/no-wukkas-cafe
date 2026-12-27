@@ -138,6 +138,15 @@ describe('ordering art', () => {
     expect(evaluateServe(order('heart'), drink('rosetta'), ctx).complaints).toContain('noHeart');
   });
 
+  it('takes a pointed heart with a shallow dip, not a blob', () => {
+    const d = drink('heart');
+    const p = d.pattern as NonNullable<MadeDrink['pattern']>;
+    const shallow = { ...d, pattern: { ...p, art: 0.6, heartness: 0.2, tip: 1 } };
+    const blob = { ...d, pattern: { ...p, art: 0.6, heartness: 0.2, tip: 0.2 } };
+    expect(evaluateServe(order('heart'), shallow, ctx).complaints).not.toContain('noHeart');
+    expect(evaluateServe(order('heart'), blob, ctx).complaints).toContain('noHeart');
+  });
+
   it('reads on the ticket and counts as misheard when the design is wrong', () => {
     expect(artOf(order())).toBe('heart');
     expect(orderLabel(order('rosetta'))).toBe('flat white · rosetta on top');
