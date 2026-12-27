@@ -19,7 +19,6 @@ interface Order {
   milk: 'full' | 'oat' | 'soy' | 'almond' | null;
   extraHot: boolean;
   heart: boolean;
-  art?: 'tulip' | 'rosetta';
 }
 interface Cust {
   id: string;
@@ -163,9 +162,7 @@ async function ringUp(page: Page, o: Order): Promise<void> {
   if (o.type === 'flatWhite') {
     await click({ full: 'Full cream', oat: 'Oat', soy: 'Soy', almond: 'Almond' }[o.milk ?? 'full']);
     await click(o.extraHot ? 'Extra hot' : 'Normal');
-    await click(
-      !o.heart ? 'No art' : o.art === 'tulip' ? 'Tulip' : o.art === 'rosetta' ? 'Rosetta' : 'Heart',
-    );
+    await click(o.heart ? 'Heart' : 'No art');
   }
   await page.keyboard.press('Enter');
 }

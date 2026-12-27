@@ -304,7 +304,7 @@ export function diagnose(p: PatternScore, cup: CupTotals, log: PourLog | null): 
   }
   if (cup.overflow > 0.02) add('overflow', 0.45, pct(cup.overflow));
   if (cup.spill - cup.overflow > 0.04) add('spill', 0.4, pct(cup.spill - cup.overflow));
-  if (cup.fill < 0.85) add('underfilled', 0.3, pct(cup.fill));
+  if (cup.fill < 0.7) add('underfilled', 0.3, pct(cup.fill));
   out.sort((a, b) => b.severity - a.severity);
   if (out.length === 0 && p.art >= 0.85) add('textbook', 0, pct(p.art));
   return out;
