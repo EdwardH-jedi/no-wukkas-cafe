@@ -11,44 +11,19 @@
   max-width: calc(100vw - 260px);
   pointer-events: none;
 }
-/* The steel docket rail the tickets are tucked into. */
-#rail:has(.ticket)::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  top: -7px;
-  left: -6px;
-  right: -6px;
-  height: 11px;
-  border-radius: 3px;
-  background: linear-gradient(#eceeed, #a9adac 35%, #7d8281 75%, #5c6160);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
-}
 .ticket {
   position: relative;
   width: 156px;
   background: var(--paper);
   color: var(--paper-ink);
-  font-family: var(--mono);
-  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
   padding: 8px 10px 10px;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 20px rgba(6, 16, 12, 0.28);
   pointer-events: auto;
-  transform: rotate(-0.8deg);
-  transform-origin: 50% 0;
+  border-radius: 6px;
 }
-/* Torn off the printer. */
-.ticket::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 4px;
-  background: conic-gradient(from -45deg at 50% 100%, #0000 90deg, var(--paper) 0) 0 0 / 8px 4px;
-  pointer-events: none;
-}
-/* A new ticket feeds out from under the rail (only once: rushRail.ts marks it fresh). */
+/* A new ticket feeds out from the rail (only once: rushRail.ts marks it fresh). */
 .ticket.fresh {
   animation: docket 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
@@ -61,30 +36,25 @@
     clip-path: inset(0 -20px -30px);
   }
 }
-.ticket:nth-child(even) {
-  transform: rotate(0.7deg);
-}
 .ticket .tn {
   font-weight: 700;
   font-size: 12.5px;
 }
 .ticket .tt {
   color: var(--paper-dim);
-  font-size: 10px;
+  font-size: 12px;
   margin-bottom: 4px;
 }
 .ticket .to {
   font-family: var(--body);
   font-weight: 800;
   font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
   margin-bottom: 6px;
 }
 .ticket .tp {
   height: 6px;
   border-radius: 3px;
-  background: #ddd3c1;
+  background: #dbe3dd;
   overflow: hidden;
   margin-bottom: 7px;
 }
@@ -114,7 +84,7 @@
   text-underline-offset: 2px;
 }
 .ticket .tm {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--bad-ink, #a3321f);
   margin: -2px 0 6px;
@@ -127,18 +97,19 @@
   width: auto;
   align-self: flex-start;
   padding: 6px 10px;
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.85;
-  transform: none;
 }
 .ticket .serve {
   width: 100%;
-  box-shadow: 0 3px 0 #b8892a;
 }
 .ticket .serve:disabled {
-  opacity: 0.4;
-  box-shadow: none;
+  background: #e3eae5;
+  color: var(--paper-dim) !important;
   cursor: default;
+}
+.ticket .to::first-letter {
+  text-transform: uppercase;
 }
 #pass {
   position: absolute;
@@ -147,19 +118,17 @@
   bottom: calc(205px + env(safe-area-inset-bottom, 0px));
   background: var(--glass);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r);
   padding: 7px 14px;
   font-size: 14px;
 }
 #pass .k {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--txt-dim);
 }
 #pass.cold {
   border-color: var(--bad, var(--flag));
-  color: #ffd0c8;
+  color: #ffc4b7;
 }
 #ractions {
   flex-wrap: wrap;
@@ -168,7 +137,7 @@
   max-width: calc(100vw - 32px);
 }
 #rsubs.customer .who {
-  color: var(--harbour);
+  color: var(--txt);
 }
 @media (max-width: 720px) {
   #rail {
@@ -192,16 +161,13 @@
   z-index: 6;
   background: var(--glass2);
   border: 1px solid var(--line);
-  border-top: 4px solid var(--paper);
-  border-radius: 14px;
+  border-radius: var(--r);
   padding: 10px 12px 12px;
   pointer-events: auto;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 20px rgba(6, 16, 12, 0.28);
 }
 #revent .ek {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--txt-dim);
   margin-bottom: 2px;
 }
@@ -221,8 +187,8 @@
   margin-left: 4px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(22, 16, 12, 0.16);
-  font-size: 11px;
+  background: rgba(8, 19, 14, 0.16);
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -240,11 +206,10 @@
   width: min(320px, calc(100vw - 32px));
   background: var(--glass2);
   border: 1px solid var(--line);
-  border-top: 4px solid var(--harbour);
-  border-radius: 14px;
+  border-radius: var(--r);
   padding: 10px 12px 12px;
   pointer-events: auto;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 20px rgba(6, 16, 12, 0.28);
   z-index: 5;
 }
 #pos .ph {
@@ -255,10 +220,10 @@
 }
 #pos .ph b {
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 750;
+  letter-spacing: -0.02em;
   font-size: 14px;
-  letter-spacing: 0.06em;
-  color: var(--harbour);
+  color: var(--txt);
 }
 #pos .ph .who {
   font-weight: 800;
@@ -281,27 +246,25 @@
 }
 #pos .k {
   width: 40px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--txt-dim);
 }
 #pos .opt {
-  background: rgba(246, 237, 225, 0.06);
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  background: var(--raise);
+  border: 1px solid transparent;
+  border-radius: var(--r);
   padding: 5px 9px;
   font-size: 13px;
   font-weight: 600;
   min-height: 30px;
 }
 #pos .opt.on {
-  border-color: #8fc0e2;
-  background: #2f6f9d; /* harbour, deep enough for white text */
-  color: #fff;
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--paper-ink);
 }
 #pos .opt:not(.on):not(:disabled):hover {
-  background: rgba(246, 237, 225, 0.14);
+  background: rgba(255, 255, 255, 0.14);
 }
 #pos .opt:disabled {
   opacity: 0.4;
@@ -312,7 +275,7 @@
 /* What a listening aid costs the customer (LISTEN_COST in sim/listening.ts). */
 #pos .cost {
   margin-left: 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--gold);
   font-variant-numeric: tabular-nums;
@@ -337,9 +300,6 @@
   margin-top: 4px;
   font-size: 16px; /* the panel's height is pinned (tests/e2e/phoneHud.spec.ts) */
 }
-#pos .ring:disabled {
-  opacity: 0.45;
-}
 #posFeedback {
   position: absolute;
   left: 16px;
@@ -348,14 +308,16 @@
   width: min(340px, calc(100vw - 32px));
   background: var(--paper);
   color: var(--paper-ink);
-  border-radius: 10px;
+  border-radius: var(--r);
   padding: 10px 14px;
   pointer-events: auto;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 20px rgba(6, 16, 12, 0.28);
   z-index: 5;
 }
 #posFeedback .fh {
   font-family: var(--display);
+  font-weight: 750;
+  letter-spacing: -0.02em;
   font-size: 16px;
 }
 #posFeedback .fh small {
@@ -397,7 +359,7 @@
 }
 .ticket .btn.ghost.make {
   color: var(--paper-ink) !important;
-  border-color: #b9ab93;
+  border-color: var(--paper-line);
 }
 .ticket .make:disabled {
   opacity: 0.4;
@@ -408,9 +370,7 @@
 }
 :is(.misheard, .regulars) .mh {
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 11px;
+  font-size: 12px;
 }
 :is(.misheard, .regulars) ul {
   margin: 4px 0;
@@ -473,8 +433,7 @@
   max-width: calc(100vw - 32px);
   background: var(--glass2);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--paper);
-  border-radius: 12px;
+  border-radius: var(--r);
   padding: 8px 14px;
   font-size: 14px;
   pointer-events: none;
@@ -569,14 +528,13 @@
   }
 }
 
-/* A flat white's carton on its ticket: shape and name (Phase 7, not colour alone). */
+/* A flat white's carton on its ticket: in words (never colour alone). */
 .ticket .tk {
   font-family: var(--body);
   font-weight: 700;
-  font-size: 11.5px;
+  font-size: 12px;
   margin: -3px 0 6px;
 }
 .ticket .tk i {
-  font-style: normal;
-  margin-right: 2px;
+  display: none; /* the milk is named; no emoji on the docket */
 }

@@ -8,6 +8,7 @@ The first public web build: the Day 1 trial, the Day 2 rush, a playable week and
 
 ### Play
 
+- New look for every screen: bottle green, tile white and the machine's red, one clean typeface for headings, a title screen that leaves the café in view, and flat, easier-to-read panels during service.
 - Day 1 barista trial: grind, pull a shot, steam the milk and pour a heart for Gaz, three goes.
 - Day 2 morning rush: six customers order out loud; ring each order up by ear, make it, serve it, read the shift report.
 - The week: Monday to Friday shifts with generated orders, shift events, tips and an autosaved save.

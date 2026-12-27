@@ -4,6 +4,7 @@
 // loop). Both are loaded on demand, so neither downloads the other.
 
 import '@fontsource/bowlby-one/400.css';
+import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/figtree/400.css';
 import '@fontsource/figtree/600.css';
 import '@fontsource/figtree/800.css';

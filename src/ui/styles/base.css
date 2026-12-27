@@ -2,22 +2,30 @@
 
 :root {
   color-scheme: dark;
-  --ink: #16100c;
-  --glass: rgba(22, 16, 12, 0.78);
-  --glass2: rgba(36, 26, 20, 0.92);
-  --paper: #f5f0e5;
-  --paper-ink: #221a14;
-  --paper-dim: #8a7d6e;
-  --crema: #e3a55f;
-  --gum: #74a98c;
-  --harbour: #4f8fbd;
-  --flag: #e0513f;
-  --gold: #f3c450;
-  --txt: #f6ede1;
-  --txt-dim: #b9a998;
-  --line: rgba(246, 237, 225, 0.14);
-  --board: rgba(22, 41, 32, 0.95); /* the painted menu board */
-  --display: 'Bowlby One', 'Arial Black', Impact, sans-serif;
+  /* The palette is the room's: the joinery's bottle green for every surface, the wall tile's white
+     for paper and for whatever is chosen, and the machine's enamel red for the one thing to press.
+     Yellow is only ever a warning. */
+  --ink: #0c1b15;
+  --glass: rgba(12, 27, 21, 0.9);
+  --glass2: #0f221a;
+  --raise: rgba(255, 255, 255, 0.08); /* a quiet control on a dark surface */
+  --raise2: rgba(255, 255, 255, 0.15); /* …under the pointer */
+  --paper: #f7f9f6;
+  --paper-ink: #11231b;
+  --paper-dim: #5f6f66;
+  --paper-line: #d5ddd7;
+  --red: #d8371b;
+  --red2: #c22c12;
+  --gum: #7fc9a2;
+  --flag: #ff8a73;
+  --gold: #f2c94c;
+  --txt: #f3f7f4;
+  --txt-dim: #a9bbb1;
+  --line: rgba(255, 255, 255, 0.13);
+  --wall: #14392c; /* the full-screen menus */
+  --board: #0d271d; /* a card on the wall */
+  --r: 8px;
+  --display: 'Archivo Variable', 'Figtree', 'Arial', sans-serif;
   --body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
@@ -64,11 +72,14 @@ body {
   font: inherit;
   color: inherit;
 }
-/* Keyboard focus is always visible: a gold ring set off from the control, so it shows on the gold
-   buttons (through the gap), the paper receipts and the dark glass alike. */
+/* Keyboard focus is always visible: a ring set off from the control: white on the dark
+   surfaces, ink on paper. */
 #ui :is(button, input, select):focus-visible {
-  outline: 3px solid var(--gold);
-  outline-offset: 3px;
+  outline: 2px solid var(--txt);
+  outline-offset: 2px;
+}
+#ui :is(.paper, .ticket) :is(button, input, select):focus-visible {
+  outline-color: var(--paper-ink);
 }
 .hide {
   display: none !important;
@@ -76,62 +87,45 @@ body {
 
 /* ---------- buttons ---------- */
 .btn {
-  background: var(--gold);
-  color: var(--ink) !important;
+  background: var(--red);
+  color: #fff !important;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r);
   padding: 12px 20px;
   font-family: var(--body);
   font-weight: 800;
   font-size: 15px;
-  letter-spacing: 0.01em;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 5px 0 #b8892a,
-    0 9px 16px rgba(0, 0, 0, 0.28);
-  transition:
-    transform 0.08s,
-    box-shadow 0.08s,
-    background-color 0.12s;
+  transition: background-color 0.12s;
 }
-.btn:not(.ghost):not(:disabled):hover {
-  background: #f8d06a;
-}
-.btn:active {
-  transform: translateY(4px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 1px 0 #b8892a;
+.btn:not(.ghost):not(:disabled):is(:hover, :active) {
+  background: var(--red2);
 }
 .btn.ghost {
-  background: transparent;
+  background: var(--raise);
   color: var(--txt) !important;
-  border: 1.5px solid var(--line);
-  box-shadow: none;
 }
-.btn.ghost:hover {
-  border-color: rgba(246, 237, 225, 0.4);
+.btn.ghost:is(:hover, :active) {
+  background: var(--raise2);
 }
-.btn.ghost:active {
-  box-shadow: none;
+.btn:not(.ghost):disabled {
+  background: var(--raise);
+  color: var(--txt-dim) !important;
 }
 .btn.small {
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: 9px 14px;
+  font-size: 13.5px;
 }
 kbd {
-  font-family: var(--mono);
+  font-family: var(--body);
   font-size: 0.85em;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  padding: 0 5px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.16);
+  border: 0;
+  border-radius: 4px;
+  padding: 1px 6px;
 }
-/* Ink keycaps on the gold buttons. */
 .btn:not(.ghost) kbd {
-  background: rgba(22, 16, 12, 0.12);
-  border-color: rgba(22, 16, 12, 0.4);
+  background: rgba(0, 0, 0, 0.22);
 }
 
 .titleBtns {

@@ -10,33 +10,31 @@
   max-height: calc(100vh - 80px);
   overflow: auto;
   pointer-events: auto;
-  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.5));
-  transform: rotate(0.6deg);
+  filter: drop-shadow(0 6px 20px rgba(6, 16, 12, 0.3));
 }
 .paper {
   background: var(--paper);
   color: var(--paper-ink);
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
-  padding: 14px 16px 22px;
-  -webkit-mask: radial-gradient(circle at 6px 100%, transparent 5px, #000 5.5px) -6px 0/12px 100%
-    repeat-x;
-  mask: radial-gradient(circle at 6px 100%, transparent 5px, #000 5.5px) -6px 0/12px 100% repeat-x;
+  padding: 18px 18px 20px;
+  border-radius: var(--r);
 }
 .paper .hd {
   text-align: center;
-  border-bottom: 1px dashed var(--paper-dim);
+  border-bottom: 1px solid var(--paper-line);
   padding-bottom: 8px;
   margin-bottom: 10px;
 }
 .paper .hd b {
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 750;
+  letter-spacing: -0.02em;
   font-size: 18px;
   display: block;
 }
 .paper .hd span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--paper-dim);
 }
 .scoreRow {
@@ -50,12 +48,14 @@
   border-radius: 50%;
   flex: none;
   box-shadow:
-    0 0 0 6px #fbfaf6,
-    0 0 0 7px #d9d1c2;
+    0 0 0 6px #fff,
+    0 0 0 7px #d5ddd7;
   margin: 8px;
 }
 .bigScore {
   font-family: var(--display);
+  font-weight: 750;
+  letter-spacing: -0.02em;
   font-size: 46px;
   line-height: 1;
 }
@@ -65,10 +65,8 @@
 }
 .bandTag {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   padding: 3px 7px;
   border-radius: 4px;
   background: var(--paper-ink);
@@ -79,10 +77,10 @@
   background: var(--ok-ink, #3d6b55);
 }
 .bandTag.almost {
-  background: #b8892a;
+  background: #8a6400;
 }
 .bandTag.failed {
-  background: var(--bad-ink, #8a3b1c);
+  background: var(--bad-ink, #a3321f);
 }
 .bandTag.disaster,
 .bandTag.invalid {
@@ -93,7 +91,7 @@ html[data-palette='cb'] .bandTag.almost {
   background: #8a5a00;
 }
 .rows {
-  border-top: 1px dashed var(--paper-dim);
+  border-top: 1px solid var(--paper-line);
   margin-top: 10px;
   padding-top: 8px;
 }
@@ -108,7 +106,7 @@ html[data-palette='cb'] .bandTag.almost {
   display: block;
   height: 6px;
   border-radius: 3px;
-  background: #ddd3c1;
+  background: #dbe3dd;
   overflow: hidden;
 }
 .rows .r i b {
@@ -120,7 +118,7 @@ html[data-palette='cb'] .bandTag.almost {
   text-align: right;
 }
 .faults {
-  border-top: 1px dashed var(--paper-dim);
+  border-top: 1px solid var(--paper-line);
   margin-top: 10px;
   padding-top: 8px;
 }
@@ -132,7 +130,7 @@ html[data-palette='cb'] .bandTag.almost {
   font-size: 12px;
 }
 .faults .f span {
-  color: #5a4d40;
+  color: #4b5b52;
   font-family: var(--body);
   font-size: 12.5px;
   line-height: 1.35;
@@ -147,8 +145,9 @@ html[data-palette='cb'] .bandTag.almost {
   flex: 1 1 auto;
 }
 .cardBtns .btn.ghost {
+  background: #e3eae5;
   color: var(--paper-ink) !important;
-  border-color: rgba(34, 26, 20, 0.3);
+  border-color: rgba(17, 35, 27, 0.3);
 }
 
 /* ---------- verdict ---------- */
@@ -164,7 +163,7 @@ html[data-palette='cb'] .bandTag.almost {
   overscroll-behavior: contain;
   touch-action: pan-y;
   padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
-  background: radial-gradient(ellipse at 50% 50%, rgba(22, 16, 12, 0.2), rgba(22, 16, 12, 0.8));
+  background: radial-gradient(ellipse at 50% 50%, rgba(8, 19, 14, 0.2), rgba(8, 19, 14, 0.8));
   pointer-events: auto;
 }
 .verdictCard {
@@ -175,6 +174,8 @@ html[data-palette='cb'] .bandTag.almost {
 }
 .verdictCard .stamp {
   font-family: var(--display);
+  font-weight: 750;
+  letter-spacing: -0.02em;
   font-size: clamp(34px, 7vw, 54px);
   line-height: 1;
   text-align: center;
@@ -193,10 +194,10 @@ html[data-palette='cb'] .bandTag.almost {
   color: var(--ok-ink, #3d6b55);
 }
 .stamp.almost {
-  color: var(--warn-ink, #b8892a);
+  color: var(--warn-ink, #8a6400);
 }
 .stamp.failed {
-  color: var(--bad-ink, #8a3b1c);
+  color: var(--bad-ink, #a3321f);
 }
 .stamp.disaster {
   color: var(--bad-ink, var(--flag));
@@ -209,7 +210,7 @@ html[data-palette='cb'] .bandTag.almost {
 }
 .verdictCard .attempts div {
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
 }
 .verdictCard .attempts canvas {
   width: 72px;
@@ -217,11 +218,11 @@ html[data-palette='cb'] .bandTag.almost {
   border-radius: 50%;
   display: block;
   margin: 0 auto 4px;
-  box-shadow: 0 0 0 3px #fbfaf6;
+  box-shadow: 0 0 0 3px #fff;
 }
 .verdictCard .attempts .best canvas {
   box-shadow:
-    0 0 0 3px #fbfaf6,
+    0 0 0 3px #fff,
     0 0 0 5px var(--gold);
 }
 .verdictCard .quote {
@@ -229,14 +230,13 @@ html[data-palette='cb'] .bandTag.almost {
   font-size: 15px;
   line-height: 1.4;
   text-align: center;
-  font-style: italic;
-  margin: 10px 4px;
+  margin: 12px 4px;
 }
 
 @media (min-width: 900px) {
   #verdict {
     padding-right: 40px;
-    background: linear-gradient(90deg, rgba(22, 16, 12, 0) 30%, rgba(22, 16, 12, 0.75));
+    background: linear-gradient(90deg, rgba(8, 19, 14, 0) 30%, rgba(8, 19, 14, 0.75));
   }
   #verdict .verdictCard {
     margin-right: 0;
@@ -247,7 +247,7 @@ html[data-palette='cb'] .bandTag.almost {
 @media (min-width: 900px) and (min-aspect-ratio: 13/10) {
   #rsummary {
     padding-right: 40px;
-    background: linear-gradient(90deg, rgba(22, 16, 12, 0) 30%, rgba(22, 16, 12, 0.75));
+    background: linear-gradient(90deg, rgba(8, 19, 14, 0) 30%, rgba(8, 19, 14, 0.75));
   }
   #rsummary .verdictCard {
     margin-right: 0;
@@ -301,7 +301,7 @@ html[data-palette='cb'] .bandTag.almost {
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  background: rgba(22, 16, 12, 0.6);
+  background: rgba(8, 19, 14, 0.6);
   pointer-events: auto;
   z-index: 30;
   padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
@@ -311,17 +311,18 @@ html[data-palette='cb'] .bandTag.almost {
   flex: none;
   margin: auto;
   width: min(420px, 100%);
-  background: #241a14; /* solid: the title reads through glass */
+  background: var(--glass2); /* solid: the title reads through glass */
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r);
   padding: 18px 20px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 20px rgba(6, 16, 12, 0.28);
 }
 #audioPanel h3 {
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 750;
+  letter-spacing: -0.02em;
   font-size: 28px;
-  margin: 0 0 6px;
+  margin: 0 0 14px;
 }
 #audioPanel .astatus {
   font-size: 13px;
@@ -337,13 +338,15 @@ html[data-palette='cb'] .bandTag.almost {
   font-size: 14px;
   margin: 8px 0;
 }
+#audioPanel input {
+  accent-color: var(--red);
+}
 #audioPanel input[type='range'] {
   width: 100%;
-  accent-color: var(--crema);
 }
 #audioPanel output {
   text-align: right;
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--txt-dim);
 }
@@ -360,7 +363,7 @@ html[data-palette='cb'] .bandTag.almost {
   margin-top: 12px;
 }
 #audioPanel .fine {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--txt-dim);
   margin: 12px 0 0;
 }
@@ -371,8 +374,8 @@ html[data-palette='cb'] .bandTag.almost {
   transform: translateX(-50%);
   max-width: calc(100vw - 32px);
   background: var(--glass2);
-  border: 1px solid var(--gold);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--r);
   padding: 10px 14px;
   font-size: 14px;
   pointer-events: auto;
@@ -385,14 +388,17 @@ html[data-palette='cb'] .bandTag.almost {
   pointer-events: none;
 }
 #audioPanel h4 {
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--crema);
-  margin: 16px 0 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--txt);
+  margin: 22px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 #audioPanel h3 + h4 {
   margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
 }
 #audioPanel .sel {
   display: grid;
@@ -421,7 +427,7 @@ html[data-palette='cb'] .bandTag.almost {
   text-align: center;
 }
 .paper kbd {
-  background: rgba(34, 26, 20, 0.08);
-  border-color: rgba(34, 26, 20, 0.3);
+  background: rgba(17, 35, 27, 0.08);
+  border-color: rgba(17, 35, 27, 0.3);
   color: var(--paper-ink);
 }
